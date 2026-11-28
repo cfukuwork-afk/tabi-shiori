@@ -39,6 +39,28 @@ async function api(path: string, init?: RequestInit, ms = 20000) {
   }
   throw last;
 }
+// サーバーが天気を取れなかったとき（提供元の回数制限など）は、端末から直接 Open-Meteo に取りに行く（サーバーと同じ形にまとめる）
+const W_MODELS = ['ecmwf_ifs025', 'icon_seamless', 'gfs_seamless'];
+const W_VARS = ['cloud_cover', 'cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high', 'precipitation', 'showers', 'visibility', 'temperature_2m'];
+async function directWeather(lat: number, lon: number) {
+  const q = `latitude=${lat.toFixed(1)}&longitude=${lon.toFixed(1)}&hourly=${W_VARS.join(',')}&models=${W_MODELS.join(',')}&timezone=GMT&forecast_days=3&past_hours=2`;
+  const ac = new AbortController(); const timer = setTimeout(() => ac.abort(), 15000);
+  try {
+    const r = await fetch('https://api.open-meteo.com/v1/forecast?' + q, { signal: ac.signal });
+    if (!r.ok) return null;
+    const H = (await r.json()).hourly; if (!H?.time) return null;
+    const from = Date.now() - 3 * 3600e3, lim = Date.now() + 72 * 3600e3;
+    const hours = H.time.map((tm: string, i: number) => {
+      const o: any = { t: tm + ':00Z' };
+      for (const v of W_VARS) {
+        const xs = W_MODELS.map((m) => H[v + '_' + m]?.[i]).filter((x: any) => x != null) as number[];
+        o[v] = xs.length ? { mean: Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10, min: Math.min(...xs), max: Math.max(...xs), n: xs.length } : null;
+      }
+      return o;
+    }).filter((o: any) => { const x = Date.parse(o.t); return x >= from && x <= lim; });
+    return hours.length ? { models: W_MODELS, hours, retrieved_at: new Date().toISOString() } : null;
+  } catch { return null; } finally { clearTimeout(timer); }
+}
 async function userId() {
   let id = await AsyncStorage.getItem('uid');
   if (!id) { id = Date.now().toString(36) + Math.random().toString(36).slice(2, 10); await AsyncStorage.setItem('uid', id); }
@@ -99,9 +121,12 @@ function Main({ onLang }: { onLang: (l: Lang) => void }) {
     if (!loc) return;
     setBusy(true); setErr(false);
     try {
-      const j = await api(`/api/sky?lat=${loc.lat.toFixed(3)}&lon=${loc.lon.toFixed(3)}`);
-      setData({ weather: j.weather, aurora: j.aurora, kp_forecast: j.kp_forecast, calibration: j.calibration ?? null });
-      setMeta({ issued_at: j.issued_at });
+      let j: any = null;
+      try { j = await api(`/api/sky?lat=${loc.lat.toFixed(3)}&lon=${loc.lon.toFixed(3)}`); } catch {}
+      const weather = j?.weather?.hours?.length ? j.weather : await directWeather(loc.lat, loc.lon);
+      if (!j && !weather) throw new Error('offline');
+      setData({ weather, aurora: j?.aurora ?? null, kp_forecast: j?.kp_forecast ?? null, calibration: j?.calibration ?? null });
+      setMeta({ issued_at: j?.issued_at ?? new Date().toISOString() });
       setAt(new Date());
     } catch { setErr(true); }
     setBusy(false);
