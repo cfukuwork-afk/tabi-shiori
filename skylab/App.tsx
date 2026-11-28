@@ -673,7 +673,7 @@ const st = StyleSheet.create({
   repTile: { width: '33.33%', padding: 5 },
   repImg: { width: '100%', height: 70, borderRadius: 12 },
   repLabel: { color: C.text, fontSize: 12, textAlign: 'center', marginTop: 4 },
-  calCell: { width: `${100 / 7}%`, alignItems: 'center', paddingVertical: 3 },
+  calCell: { width: '14.28%', alignItems: 'center', paddingVertical: 3 },
   calDay: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   calDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: C.fair, marginTop: 1 },
   btn: { backgroundColor: '#7C6CFF', borderRadius: 14, paddingVertical: 14, paddingHorizontal: 20, alignItems: 'center', marginTop: 16 },
