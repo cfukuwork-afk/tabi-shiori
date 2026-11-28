@@ -469,7 +469,7 @@ function Settings({ prefs, setPrefs, onLang }: { prefs: typeof DEFAULT_PREFS; se
       <View style={[st.card, { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }]}>
         {LANGS.map((l) => (
           <Pressable key={l.id} onPress={() => onLang(l.id)} style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: l.id === lang ? C.accent : 'rgba(255,255,255,0.18)', backgroundColor: l.id === lang ? 'rgba(255,255,255,0.10)' : 'transparent' }}>
-            <Text style={[st.line, { color: l.id === lang ? C.accent : undefined }]}>{l.name}</Text>
+            <Text style={[st.line, l.id === lang && { color: C.accent, fontWeight: '700' }]}>{l.name}</Text>
           </Pressable>
         ))}
       </View>
