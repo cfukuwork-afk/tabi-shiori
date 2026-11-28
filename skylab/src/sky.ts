@@ -248,9 +248,10 @@ export const SHOWERS = [
 export function meteorShowers(lat: number, lon: number, now: Date) {
   const o = obsOf(lat, lon);
   return SHOWERS.map((s) => {
-    // SearchSunLongitude は開始日が目標の直前だと見落とすことがあるため、40 日前から探して、過ぎていれば翌年を探す
-    let peak = A.SearchSunLongitude(s.lam, new Date(now.getTime() - 40 * 86400e3), 370)!.date;
-    if (peak.getTime() < now.getTime() - 2 * 86400e3) peak = A.SearchSunLongitude(s.lam, new Date(peak.getTime() + 300 * 86400e3), 120)!.date;
+    // 2 日前から 1 年分探す（過ぎた極大は翌年になる）。見つからないときは 1 日ずつずらして探し直す
+    let peak: Date | null = null;
+    for (let k = 0; k < 5 && !peak; k++) peak = A.SearchSunLongitude(s.lam, new Date(now.getTime() - (2 - k) * 86400e3), 380)?.date ?? null;
+    if (!peak) return null;
     // 極大の夜の、放射点が最も高い時刻（暗い時間のうち）と、そのときの月
     let best = { t: peak, alt: -90 };
     for (let k = -14; k <= 14; k++) {
@@ -263,7 +264,7 @@ export function meteorShowers(lat: number, lon: number, now: Date) {
     // 見える数の目安：ZHR × sin(放射点高度)（限界等級 6.5 等の空での理論値。街明かり・月明かりで減る）
     const rate = best.alt > 0 ? Math.round(s.zhr * Math.sin((best.alt * Math.PI) / 180)) : 0;
     return { ...s, peak, best: best.t, radiantAlt: best.alt, rate, moonFrac: mp.frac, moonUp: mp.alt > 0 };
-  }).sort((a, b) => a.peak.getTime() - b.peak.getTime());
+  }).filter((x): x is NonNullable<typeof x> => !!x).sort((a, b) => a.peak.getTime() - b.peak.getTime());
 }
 
 // 日食・月食（この先 3 年）
