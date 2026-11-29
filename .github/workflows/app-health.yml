@@ -27,6 +27,7 @@ jobs:
             npx expo install --fix || true
             # 入れないとアプリが落ちることがある、必須の相方パッケージ
             if grep -q '"@expo/vector-icons"' package.json && ! grep -q '"expo-font"' package.json; then npx expo install expo-font; fi
+            if grep -q 'expo-splash-screen' app.json && ! grep -q '"expo-splash-screen"' package.json; then npx expo install expo-splash-screen; fi
           fi
           npx expo install --check > ../health_${{ strategy.job-index }}.txt 2>&1 || true
           npx expo-doctor >> ../health_${{ strategy.job-index }}.txt 2>&1 || true
@@ -35,5 +36,5 @@ jobs:
         if: inputs.fix == 'true'
         run: |
           git config user.name app-bot && git config user.email app-bot@users.noreply.github.com
-          git add ${{ matrix.app }}/package.json ${{ matrix.app }}/package-lock.json
+          git add ${{ matrix.app }}/package.json ${{ matrix.app }}/package-lock.json ${{ matrix.app }}/app.json
           git diff --cached --quiet || (git commit -m "Fix Expo SDK package versions (${{ matrix.app }})" && for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done)

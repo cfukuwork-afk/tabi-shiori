@@ -9,11 +9,6 @@
     "scheme": "nowmoji",
     "owner": "chihayax",
     "backgroundColor": "#FFF6EE",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#FFF6EE"
-    },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.fukuda.nowmoji",
@@ -131,7 +126,16 @@
       "expo-iap",
       "expo-localization",
       "expo-background-task",
-      "@bacons/apple-targets"
+      "@bacons/apple-targets",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#FFF6EE"
+        }
+      ]
     ],
     "extra": {
       "eas": {

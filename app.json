@@ -26,11 +26,6 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#13141B"
-    },
     "backgroundColor": "#F4F3EF",
     "runtimeVersion": {
       "policy": "appVersion"
@@ -94,7 +89,16 @@
           "faceIDPermission": "Tripfold uses Face ID to open your important documents (such as passport copies)."
         }
       ],
-      "expo-iap"
+      "expo-iap",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#13141B"
+        }
+      ]
     ],
     "owner": "chihayax",
     "extra": {

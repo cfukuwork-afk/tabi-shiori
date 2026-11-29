@@ -9,11 +9,6 @@
     "scheme": "hush",
     "owner": "chihayax",
     "backgroundColor": "#1B1A26",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#1B1A26"
-    },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.fukuda.hush",
@@ -41,7 +36,16 @@
     },
     "plugins": [
       "expo-notifications",
-      "expo-localization"
+      "expo-localization",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#F6F0E6"
+        }
+      ]
     ],
     "extra": {
       "eas": {
