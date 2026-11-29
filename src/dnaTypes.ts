@@ -46,10 +46,10 @@ export const AXIS_NAMES: { l: [L10, L10] }[] = [
 
 // 4つのグループ（1・2文字目で決まる）
 export const FAMILIES: Record<string, { color: string; soft: string; name: L10 }> = {
-  HG: { color: '#E8553D', soft: '#FDE3DC', name: { ja: '冒険派', en: 'Trailblazers', ko: '모험파', 'zh-Hans': '冒险派', 'zh-Hant': '冒險派', es: 'Aventureros', fr: 'Aventuriers', de: 'Abenteurer', it: 'Avventurieri', pt: 'Aventureiros' } },
-  HC: { color: '#3E7BDB', soft: '#DFEAFB', name: { ja: '周遊派', en: 'Wanderers', ko: '방랑파', 'zh-Hans': '漫游派', 'zh-Hant': '漫遊派', es: 'Errantes', fr: 'Vagabonds', de: 'Wanderer', it: 'Viandanti', pt: 'Andarilhos' } },
-  DG: { color: '#1F9E74', soft: '#D8F2E7', name: { ja: '探究派', en: 'Deep Divers', ko: '탐구파', 'zh-Hans': '探究派', 'zh-Hant': '探究派', es: 'Exploradores', fr: 'Explorateurs', de: 'Entdecker', it: 'Esploratori', pt: 'Exploradores' } },
-  DC: { color: '#E3A21A', soft: '#FCEFCF', name: { ja: '滞在派', en: 'Slow Travellers', ko: '체류파', 'zh-Hans': '慢旅派', 'zh-Hant': '慢旅派', es: 'Viajeros lentos', fr: 'Voyageurs lents', de: 'Langsamreisende', it: 'Viaggiatori lenti', pt: 'Viajantes lentos' } },
+  HG: { color: '#E8553D', soft: '#FDD2C9', name: { ja: '冒険派', en: 'Trailblazers', ko: '모험파', 'zh-Hans': '冒险派', 'zh-Hant': '冒險派', es: 'Aventureros', fr: 'Aventuriers', de: 'Abenteurer', it: 'Avventurieri', pt: 'Aventureiros' } },
+  HC: { color: '#3E7BDB', soft: '#D8E5F9', name: { ja: '周遊派', en: 'Wanderers', ko: '방랑파', 'zh-Hans': '漫游派', 'zh-Hant': '漫遊派', es: 'Errantes', fr: 'Vagabonds', de: 'Wanderer', it: 'Viandanti', pt: 'Andarilhos' } },
+  DG: { color: '#1F9E74', soft: '#D8EEE4', name: { ja: '探究派', en: 'Deep Divers', ko: '탐구파', 'zh-Hans': '探究派', 'zh-Hant': '探究派', es: 'Exploradores', fr: 'Explorateurs', de: 'Entdecker', it: 'Esploratori', pt: 'Exploradores' } },
+  DC: { color: '#E3A21A', soft: '#FDE9C1', name: { ja: '滞在派', en: 'Slow Travellers', ko: '체류파', 'zh-Hans': '慢旅派', 'zh-Hant': '慢旅派', es: 'Viajeros lentos', fr: 'Voyageurs lents', de: 'Langsamreisende', it: 'Viaggiatori lenti', pt: 'Viajantes lentos' } },
 };
 
 type TypeText = { name: L10; line: L10 };

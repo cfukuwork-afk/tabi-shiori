@@ -1,11 +1,11 @@
 // 旅のDNAの画面：16タイプ（4文字）とキャラクター、4つの軸。画像で共有、友達と相性を見る。くわしい15の特徴も見られる
 import { forwardRef, useMemo, useRef, useState } from 'react';
 import { Pressable, Share, Text, TextInput, View } from 'react-native';
-import Svg, { G, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { ClipPath, Defs, G, Image as SvgImage, Rect, Text as SvgText } from 'react-native-svg';
 import { Trip, RateInfo } from './data';
 import { AXES, compareDna, computeDna, decodeDna } from './dna';
 import { ALL_CODES, AXIS_NAMES, dnaAxes, dnaCode4, dnaFamily, FAMILIES, LETTERS, pick, TYPES } from './dnaTypes';
-import { DnaChar } from './DnaChar';
+import { DNA_IMG, DnaPic } from './DnaChar';
 import { getLang, t } from './i18n';
 import { shareImage } from './files';
 import { SITE } from './sync';
@@ -18,23 +18,30 @@ const CJK = /[぀-ヿ㐀-鿿가-힯]/;
 
 /** 共有画像用の折り返し（日本語・中国語・韓国語は文字数、ほかは単語で） */
 function wrap(s: string, max: number): string[] {
-  const cjk = CJK.test(s);
   const out: string[] = [];
-  if (cjk) {
+  if (!s.includes(' ')) {
+    // 日本語・中国語：文字数で折り返し、句読点や1〜2文字だけが次の行に残らないようにする
     let cur = '';
     for (const ch of s) {
-      cur += ch;
       if (cur.length >= max && !/[、。，！？」』）]/.test(ch)) {
         out.push(cur);
         cur = '';
       }
+      cur += ch;
     }
     if (cur) out.push(cur);
+    if (out.length > 1 && out[out.length - 1].length <= 3) {
+      const all = out.join('');
+      const half = Math.ceil(all.length / out.length);
+      return wrap(all, half);
+    }
     return out;
   }
+  // 単語で折り返す（韓国語は1文字が広いので短めに）
+  const lim = CJK.test(s) ? max : max * 1.85;
   let cur = '';
   for (const w of s.split(' ')) {
-    if ((cur + ' ' + w).trim().length > max * 1.9) {
+    if ((cur + ' ' + w).trim().length > lim) {
       out.push(cur.trim());
       cur = w;
     } else cur += ' ' + w;
@@ -76,58 +83,60 @@ export const DnaCard = forwardRef(function DnaCard({ c4, ax, lang, code }: { c4:
   const fam = dnaFamily(c4);
   const name = pick(TYPES[c4].name, lang);
   const line = pick(TYPES[c4].line, lang);
-  const lines = wrap(line, CJK.test(line) ? 15 : 15);
+  const lines = wrap(line, CJK.test(line) ? 26 : 26);
   const dna = { code };
+  const famName = pick(fam.name, lang);
+  const famW = famName.length * (CJK.test(famName) ? 28 : 15) + 48;
   return (
     <Svg ref={ref} width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
+      <Defs>
+        <ClipPath id="pic">
+          <Rect x={210} y={370} width={660} height={660} rx={48} />
+        </ClipPath>
+      </Defs>
       <Rect x={0} y={0} width={W} height={H} fill={fam.soft} />
-      <Rect x={0} y={0} width={W} height={18} fill={fam.color} />
-      <SvgText fontFamily={FONT} x={80} y={120} fill={fam.color} fontSize={30} fontWeight="800" letterSpacing={6}>
-        {t('dnaMyType').toUpperCase()}
+      <SvgText fontFamily={FONT} x={80} y={112} fill={fam.color} fontSize={28} fontWeight="800" letterSpacing={4}>
+        {t('dnaMyType')}
       </SvgText>
-      <SvgText fontFamily={FONT} x={80} y={250} fill={fam.color} fontSize={150} fontWeight="900" letterSpacing={10}>
+      <Rect x={W - 80 - famW} y={78} width={famW} height={50} rx={25} fill={fam.color} />
+      <SvgText fontFamily={FONT} x={W - 80 - famW / 2} y={112} fill="#fff" fontSize={26} fontWeight="800" textAnchor="middle">
+        {famName}
+      </SvgText>
+      <SvgText fontFamily={FONT} x={W / 2} y={250} fill={fam.color} fontSize={140} fontWeight="900" letterSpacing={14} textAnchor="middle">
         {c4}
       </SvgText>
-      <SvgText fontFamily={FONT} x={80} y={345} fill="#2B2633" fontSize={name.length > 12 ? 60 : 76} fontWeight="900">
+      <SvgText fontFamily={FONT} x={W / 2} y={335} fill="#2B2633" fontSize={name.length > 14 ? 54 : 66} fontWeight="900" textAnchor="middle">
         {name}
       </SvgText>
-      <Rect x={80} y={380} width={Math.max(220, pick(fam.name, lang).length * (CJK.test(pick(fam.name, lang)) ? 34 : 19) + 60)} height={56} rx={28} fill={fam.color} />
-      <SvgText fontFamily={FONT} x={110} y={418} fill="#fff" fontSize={28} fontWeight="800">
-        {pick(fam.name, lang)}
-      </SvgText>
-      <G>
-        <DnaChar code={c4} x={600} y={300} size={440} />
-      </G>
-      {lines.slice(0, 5).map((l, i) => (
-        <SvgText key={i} fontFamily={FONT} x={80} y={520 + i * 50} fill="#2B2633" fontSize={34} fontWeight="600">
+      <SvgImage href={DNA_IMG[c4]} x={210} y={370} width={660} height={660} preserveAspectRatio="xMidYMid slice" clipPath="url(#pic)" />
+      {lines.slice(0, 2).map((l, i) => (
+        <SvgText key={i} fontFamily={FONT} x={W / 2} y={1088 + i * 44} fill="#2B2633" fontSize={32} fontWeight="600" textAnchor="middle">
           {l}
         </SvgText>
       ))}
       {ax.map((x, i) => {
         const left = x >= 50;
         const pct = left ? x : 100 - x;
-        const Y = 860 + i * 92;
-        const bw = W - 160;
+        const cw = 440;
+        const X = 80 + (i % 2) * (cw + 40);
+        const Y = 1196 + Math.floor(i / 2) * 64;
         return (
           <G key={i}>
-            <SvgText fontFamily={FONT} x={80} y={Y} fill={left ? fam.color : '#9A93A3'} fontSize={28} fontWeight={left ? '900' : '600'}>
-              {`${LETTERS[i][0]}  ${pick(AXIS_NAMES[i].l[0], lang)}`}
+            <SvgText fontFamily={FONT} x={X} y={Y} fill={fam.color} fontSize={24} fontWeight="900">
+              {`${LETTERS[i][left ? 0 : 1]}  ${pick(AXIS_NAMES[i].l[left ? 0 : 1], lang)}`}
             </SvgText>
-            <SvgText fontFamily={FONT} x={W - 80} y={Y} fill={!left ? fam.color : '#9A93A3'} fontSize={28} fontWeight={!left ? '900' : '600'} textAnchor="end">
-              {`${pick(AXIS_NAMES[i].l[1], lang)}  ${LETTERS[i][1]}`}
-            </SvgText>
-            <Rect x={80} y={Y + 16} width={bw} height={28} rx={14} fill="#FFFFFF" opacity={0.85} />
-            <Rect x={left ? 80 : 80 + bw * (1 - pct / 100)} y={Y + 16} width={(bw * pct) / 100} height={28} rx={14} fill={fam.color} />
-            <SvgText fontFamily={FONT} x={left ? 80 + (bw * pct) / 100 - 14 : 80 + bw * (1 - pct / 100) + 14} y={Y + 37} fill="#fff" fontSize={20} fontWeight="900" textAnchor={left ? 'end' : 'start'}>
+            <SvgText fontFamily={FONT} x={X + cw} y={Y} fill="#2B2633" fontSize={24} fontWeight="900" textAnchor="end">
               {`${pct}%`}
             </SvgText>
+            <Rect x={X} y={Y + 12} width={cw} height={12} rx={6} fill="#FFFFFF" opacity={0.9} />
+            <Rect x={X} y={Y + 12} width={(cw * pct) / 100} height={12} rx={6} fill={fam.color} />
           </G>
         );
       })}
-      <SvgText fontFamily={FONT} x={80} y={1290} fill="#2B2633" fontSize={36} fontWeight="900">
+      <SvgText fontFamily={FONT} x={80} y={1318} fill="#2B2633" fontSize={26} fontWeight="900">
         Tripfold
       </SvgText>
-      <SvgText fontFamily={FONT} x={W - 80} y={1290} fill="#7D7589" fontSize={24} fontWeight="700" textAnchor="end">
+      <SvgText fontFamily={FONT} x={W - 80} y={1318} fill="#2B2633" opacity={0.55} fontSize={20} fontWeight="700" textAnchor="end">
         {`tripfold.net/dna/${dna.code}`}
       </SvgText>
     </Svg>
@@ -205,9 +214,7 @@ export function DnaView({ trips, rate, friendCode }: { trips: Trip[]; rate: Rate
                 const w = (boxW - 8) / 2;
                 return (
                   <View key={k} style={{ width: w, backgroundColor: F.soft, borderRadius: 16, padding: 10, borderWidth: k === c4 ? 2.5 : 0, borderColor: F.color }}>
-                    <Svg width={w - 20} height={(w - 20) * 0.75} viewBox="20 30 170 200">
-                      <DnaChar code={k} />
-                    </Svg>
+                    <DnaPic code={k} size={w - 20} />
                     <Text style={{ color: F.color, fontWeight: '900', fontSize: 13, marginTop: 4 }}>{k}{k === c4 ? `  ★ ${t('dnaYou')}` : ''}</Text>
                     <Text style={{ color: C.ink, fontWeight: '900', fontSize: 14 }}>{pick(TYPES[k].name, lang)}</Text>
                     <Text style={{ color: C.ink, fontSize: 12, lineHeight: 17, marginTop: 4, opacity: 0.8 }}>{pick(TYPES[k].line, lang)}</Text>
@@ -253,9 +260,7 @@ export function DnaView({ trips, rate, friendCode }: { trips: Trip[]; rate: Rate
       />
       {cmp && friend && f4 && (
         <View style={{ marginTop: 12, backgroundColor: C.card, borderRadius: 16, padding: 16, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-          <Svg width={72} height={86} viewBox="20 30 170 200">
-            <DnaChar code={f4} />
-          </Svg>
+          <DnaPic code={f4} size={84} />
           <View style={{ flex: 1 }}>
             <Text style={{ color: dnaFamily(f4).color, fontWeight: '900', fontSize: 34 }}>{cmp.score}%</Text>
             <Text style={{ color: C.ink, fontWeight: '800', fontSize: 15, marginTop: 2 }}>{t("dnaMatchWith", { type: `${f4} ${pick(TYPES[f4].name, lang)}` })}</Text>
