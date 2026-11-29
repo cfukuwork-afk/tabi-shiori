@@ -15,7 +15,8 @@ export function keepFile(uri: string, name: string): string {
     if (!dir.exists) dir.create();
     const ext = (name.split('.').pop() || 'bin').slice(0, 6).toLowerCase();
     const dest = new FSFile(dir, `f${Date.now()}${Math.random().toString(36).slice(2, 6)}.${ext}`);
-    new FSFile(uri).copy(dest);
+    // 共有メニューから来たファイルは「/private/var/...」の形のこともある
+    new FSFile(uri.startsWith('/') ? 'file://' + uri : uri).copy(dest);
     return dest.uri;
   } catch {
     return uri;

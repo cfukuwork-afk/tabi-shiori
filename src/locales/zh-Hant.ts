@@ -48,6 +48,7 @@ export default {
   gifts: '伴手禮', giftHint: '記下給誰買什麼。買了就勾選，也能留照片', giftFor: '給{who}', giftWhoPh: '給誰？（例：媽媽、同事）', giftPh: '買什麼？（例：抹茶點心）',
   fromAi: '匯入 AI 生成的行程', fromAiSub: '把 ChatGPT 等的「第1天 10:00 …」一次變成行程', aiHint: '貼上 ChatGPT、Gemini 等生成的行程，會整理成按日期和時間的行程。用 × 去掉不需要的再新增',
   aiPh: '例）第1天\n10:00 故宮\n12:30 王府井午餐\n第2天\n上午：長城', aiNone: '沒有找到行程。「第1天」「10:00 ○○」這樣的格式最好', aiAdd: '新增 {n} 個行程',
+  fileMissing: "找不到檔案", fileMissingSub: "這台裝置上已沒有該檔案，請從「PDF・登機證」重新加入。",
   pdfAttached: '已附上 PDF 票券。填好日期和編號後儲存（可在預訂頁開啟）', fileAttached: '已附上檔案', fromFile: '登機牌·PDF 票券', fromFileSub: '錢包裡的登機牌（.pkpass）可讀取航班號和座位',
   addToWallet: '開啟·新增到錢包', attachFile: 'PDF·登機牌', theme: '外觀', themeAuto: '自動', themeLight: '淺色', themeDark: '深色', countries: '去過的國家（至今）',
   vault: '重要證件', vaultOpen: '用 Face ID 開啟（護照、保險影印件）', vaultHint: '用 Face ID 鎖住儲存護照、簽證、旅行保險的影印件。丟失時可備用', vaultPh: '證件名稱（例：護照）',

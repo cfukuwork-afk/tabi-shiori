@@ -48,6 +48,7 @@ export default {
   gifts: '기념품', giftHint: '누구에게 무엇을 살지 메모. 사면 체크, 사진도 남길 수 있어요', giftFor: '{who}에게', giftWhoPh: '누구에게? (예: 엄마·회사)', giftPh: '무엇을? (예: 말차 과자)',
   fromAi: 'AI로 만든 일정 가져오기', fromAiSub: 'ChatGPT 등의 「1일차 10:00 …」를 한 번에 일정으로', aiHint: 'ChatGPT·Gemini 등이 만든 일정을 붙여넣으면 날짜·시간별 일정으로 정리해요. 필요 없는 것은 ×로 빼고 추가하세요',
   aiPh: '예) 1일차\n10:00 경복궁\n12:30 인사동에서 점심\n2일차\n오전: 북촌 산책', aiNone: '일정을 찾지 못했어요. 「1일차」「10:00 ○○」 같은 형식이면 읽을 수 있어요', aiAdd: '일정 {n}개 추가',
+  fileMissing: "파일을 찾을 수 없어요", fileMissingSub: "이 기기에 파일이 남아 있지 않아요. 「PDF・탑승권」에서 다시 첨부해 주세요.",
   pdfAttached: 'PDF 티켓을 첨부했어요. 날짜와 번호를 넣고 저장하세요 (예약 화면에서 열 수 있어요)', fileAttached: '파일을 첨부했어요', fromFile: '탑승권·PDF 티켓', fromFileSub: '지갑의 탑승권(.pkpass)은 편명·좌석까지 읽어요',
   addToWallet: '열기·지갑에 추가', attachFile: 'PDF·탑승권', theme: '화면 색', themeAuto: '자동', themeLight: '라이트', themeDark: '다크', countries: '가 본 나라 (지금까지)',
   vault: '중요 서류', vaultOpen: 'Face ID로 열기 (여권·보험 사본)', vaultHint: '여권·비자·여행자 보험 사본 등을 Face ID로 잠가 저장해요. 잃어버렸을 때 대비용', vaultPh: '서류 이름 (예: 여권)',

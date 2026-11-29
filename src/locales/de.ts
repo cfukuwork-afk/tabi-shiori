@@ -48,6 +48,7 @@ export default {
   gifts: 'Mitbringsel', giftHint: 'Für wen und was – abhaken, wenn gekauft, Foto möglich', giftFor: 'Für {who}', giftWhoPh: 'Für wen? (z. B. Mama, Büro)', giftPh: 'Was? (z. B. Matcha-Süßes)',
   fromAi: 'KI-Reiseplan importieren', fromAiSub: 'Tag-für-Tag-Plan im ChatGPT-Stil einfügen', aiHint: 'Füge einen Plan von ChatGPT, Gemini usw. ein. Er wird zu Plänen nach Tag und Uhrzeit – entferne, was du nicht willst, und füge hinzu',
   aiPh: 'z. B. Tag 1\n09:00 Brandenburger Tor\n13:00 Mittagessen in …\nTag 2 …', aiNone: 'Keine Pläne gefunden. Zeilen wie „Tag 1“ und „10:00 …“ funktionieren am besten', aiAdd: '{n} Pläne hinzufügen',
+  fileMissing: "Datei nicht gefunden", fileMissingSub: "Die Datei ist nicht mehr auf diesem Gerät. Bitte über „PDF / Bordkarte“ erneut anhängen.",
   pdfAttached: 'PDF-Ticket angehängt. Datum und Nummer eintragen und speichern (in der Buchung öffnen)', fileAttached: 'Datei angehängt', fromFile: 'Bordkarte / PDF-Ticket', fromFileSub: 'Wallet-Karten (.pkpass) werden automatisch gelesen',
   addToWallet: 'Öffnen / Zu Wallet', attachFile: 'PDF / Karte', theme: 'Erscheinungsbild', themeAuto: 'Automatisch', themeLight: 'Hell', themeDark: 'Dunkel', countries: 'Besuchte Länder',
   vault: 'Wichtige Dokumente', vaultOpen: 'Mit Face ID öffnen (Pass, Versicherung)', vaultHint: 'Kopien von Pass, Visum und Versicherung mit Face ID geschützt – falls etwas verloren geht', vaultPh: 'Name (z. B. Reisepass)',

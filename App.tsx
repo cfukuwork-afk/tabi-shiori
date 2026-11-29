@@ -110,7 +110,8 @@ import { dropVaultImage, keepVaultImage, loadVault, saveVault, unlock, VaultDoc 
 import { myTz } from './src/airports';
 import { isPdf, isPkpass, keepFile, readPkpass, TicketFile } from './src/pkpass';
 import { pickAnyFile, shareTextFile } from './src/files';
-import { fixLocal } from './src/localpath';
+import { fixLocal, localExists } from './src/localpath';
+import { openPdf, PdfHost } from './src/PdfViewer';
 import { buildIcs } from './src/ics';
 import { mailAddress, fetchMail, ackMail, pickTripFor, mailText } from './src/mailin';
 import * as Sharing from 'expo-sharing';
@@ -293,6 +294,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <Main />
+      <PdfHost />
     </SafeAreaProvider>
   );
 }
@@ -4353,8 +4355,12 @@ function VaultSheet({ onClose }: { onClose: () => void }) {
 async function openTicketFile(f: { name: string; uri: string; mime?: string }) {
   try {
     if (Platform.OS === 'web') return Linking.openURL(f.uri);
+    if (!localExists(f.uri)) return Alert.alert(t('fileMissing'), t('fileMissingSub'));
+    if (isPdf(f.name, f.mime)) return openPdf(f);
     await Sharing.shareAsync(fixLocal(f.uri), { mimeType: f.mime ?? (isPdf(f.name) ? 'application/pdf' : 'application/vnd.apple.pkpass'), UTI: isPkpass(f.name, f.mime) ? 'com.apple.pkpass' : isPdf(f.name, f.mime) ? 'com.adobe.pdf' : undefined, dialogTitle: f.name });
-  } catch {}
+  } catch {
+    Alert.alert(t('fileMissing'), t('fileMissingSub'));
+  }
 }
 /** 前の予定からの行き方（所要時間の目安つき） */
 function HowTo({ fromQ, toQ, label }: { fromQ: string; toQ: string; label: string }) {

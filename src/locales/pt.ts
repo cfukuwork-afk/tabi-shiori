@@ -48,6 +48,7 @@ export default {
   gifts: 'Lembrancinhas', giftHint: 'Para quem e o quê — marque ao comprar e adicione uma foto', giftFor: 'Para {who}', giftWhoPh: 'Para quem? (ex.: mãe, trabalho)', giftPh: 'O quê? (ex.: doces de matcha)',
   fromAi: 'Importar roteiro de IA', fromAiSub: 'Cole um plano dia a dia no estilo ChatGPT', aiHint: 'Cole um plano do ChatGPT, Gemini etc. Ele vira planos por dia e horário — tire o que não quiser e adicione',
   aiPh: 'ex.: Dia 1\n09:00 Torre de Belém\n13:00 Almoço em …\nDia 2 …', aiNone: 'Nenhum plano encontrado. Linhas como “Dia 1” e “10:00 …” funcionam melhor', aiAdd: 'Adicionar {n} planos',
+  fileMissing: "Arquivo não encontrado", fileMissingSub: "O arquivo não está mais neste aparelho. Anexe de novo em «PDF / cartão de embarque».",
   pdfAttached: 'Ingresso em PDF anexado. Preencha a data e o número e salve (abra pela reserva)', fileAttached: 'Arquivo anexado', fromFile: 'Cartão de embarque / ingresso PDF', fromFileSub: 'Cartões da Wallet (.pkpass) são lidos automaticamente',
   addToWallet: 'Abrir / Adicionar à Wallet', attachFile: 'PDF / cartão', theme: 'Aparência', themeAuto: 'Automático', themeLight: 'Claro', themeDark: 'Escuro', countries: 'Países visitados',
   vault: 'Documentos importantes', vaultOpen: 'Abrir com Face ID (cópias de passaporte e seguro)', vaultHint: 'Guarde cópias de passaporte, visto e seguro protegidas por Face ID, caso perca algo', vaultPh: 'Nome (ex.: Passaporte)',
