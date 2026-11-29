@@ -9,6 +9,7 @@ export default {
   packBeach: 'Roupa de banho,Protetor solar,Óculos de sol,Sandálias,Chapéu,Camiseta UV', packCold: 'Jaqueta,Luvas,Cachecol,Roupa térmica,Aquecedor de mãos,Protetor labial', packCamp: 'Barraca,Saco de dormir,Lanterna,Repelente,Bateria externa,Capa de chuva', packKids: 'Fraldas,Lenços umedecidos,Roupa extra,Lanches,Brinquedos,Caderneta de saúde',
   allTitle: "Todas as minhas viagens", allChip: "Tudo",
   dnaMyType: 'Meu tipo de viajante', dnaAll16: 'Os 16 tipos', dnaYou: 'Você', dnaDetail: '15 traços em detalhe',
+  dnaMatchCardTitle: 'Combinações de viagem', dnaMatchSec: 'Com quem viajar', dnaMatchSub: 'A combinação depende de quais letras são diferentes. Toque num tipo para ver por quê.', dnaMatchShare: 'Compartilhar combinações', dnaChart: 'Tabela dos 16 tipos', dnaChartTap: 'Toque num quadrado para ver como esses dois tipos viajam juntos',
   yearTitle: 'Seu {y} em viagens', ysTrips: 'Viagens', ysNights: 'Noites', ysPlaces: 'Cidades', ysCountries: 'Países', ysFlights: 'Voos', tzDiff: 'Fuso', depMine: 'Partida (seu horário)', arrMine: 'Chegada (seu horário)',
   sendSettle: 'Enviar o acerto', openInApp: 'Abrir no Tripfold:', memories: 'Memórias', coverHint: 'Toque para escolher uma capa (segure para remover)', photosN: 'fotos',
   journal: 'Memórias do dia', journalPh: 'Como foi o dia? O que comeu, aonde foi, como se sentiu', addMemory: 'Adicionar memória (fotos e notas)', freeDay: 'Dia livre',

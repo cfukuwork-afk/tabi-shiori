@@ -9,6 +9,7 @@ export default {
   packBeach: 'Badesachen,Sonnencreme,Sonnenbrille,Sandalen,Hut,UV-Shirt', packCold: 'Daunenjacke,Handschuhe,Schal,Thermowäsche,Taschenwärmer,Lippenbalsam', packCamp: 'Zelt,Schlafsack,Laterne,Mückenspray,Powerbank,Regenkleidung', packKids: 'Windeln,Feuchttücher,Wechselkleidung,Snacks,Spielzeug,Impfpass',
   allTitle: "Alle meine Reisen", allChip: "Gesamt",
   dnaMyType: 'Mein Reisetyp', dnaAll16: 'Alle 16 Typen', dnaYou: 'Du', dnaDetail: '15 Merkmale im Detail',
+  dnaMatchCardTitle: 'Reise-Matches', dnaMatchSec: 'Mit wem reisen', dnaMatchSub: 'Das Match hängt davon ab, welche der vier Buchstaben sich unterscheiden. Tippe auf einen Typ.', dnaMatchShare: 'Meine Matches teilen', dnaChart: 'Alle 16 × 16 Matches', dnaChartTap: 'Tippe auf ein Feld, um zu sehen, wie die zwei Typen zusammen reisen',
   yearTitle: 'Reisejahr {y}', ysTrips: 'Reisen', ysNights: 'Nächte', ysPlaces: 'Städte', ysCountries: 'Länder', ysFlights: 'Flüge', tzDiff: 'Zeitunterschied', depMine: 'Abflug (deine Zeit)', arrMine: 'Ankunft (deine Zeit)',
   sendSettle: 'Abrechnung senden', openInApp: 'In Tripfold öffnen:', memories: 'Erinnerungen', coverHint: 'Tippen, um ein Titelbild zu wählen (lange drücken zum Zurücksetzen)', photosN: 'Fotos',
   journal: 'Erinnerungen des Tages', journalPh: 'Wie war der Tag? Was du gegessen, gesehen, gefühlt hast', addMemory: 'Erinnerung hinzufügen (Fotos & Notizen)', freeDay: 'Freier Tag',

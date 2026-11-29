@@ -9,6 +9,7 @@ export default {
   packBeach: '수영복,선크림,선글라스,샌들,모자,래시가드', packCold: '패딩,장갑,목도리,발열 내의,핫팩,립밤', packCamp: '텐트,침낭,랜턴,벌레 퇴치제,보조 배터리,우비', packKids: '기저귀,물티슈,여벌 옷,간식,장난감,아기 수첩',
   allTitle: "지금까지의 여행", allChip: "전체",
   dnaMyType: '나의 여행 타입', dnaAll16: '16가지 타입 보기', dnaYou: '나', dnaDetail: '자세한 15가지 특징',
+  dnaMatchCardTitle: '여행 궁합 목록', dnaMatchSec: '여행 궁합', dnaMatchSub: '네 글자 중 어디가 다른지로 함께 여행할 때의 궁합이 정해져요. 타입을 누르면 설명이 나와요.', dnaMatchShare: '궁합 목록 이미지로 공유', dnaChart: '16타입 궁합표', dnaChartTap: '칸을 누르면 두 타입의 관계가 나와요',
   yearTitle: '{y}년 여행 정리', ysTrips: '여행', ysNights: '숙박', ysPlaces: '도시', ysCountries: '나라', ysFlights: '항공편', tzDiff: '시차', depMine: '출발 (내 시간)', arrMine: '도착 (내 시간)',
   sendSettle: '정산을 메신저로 보내기', openInApp: 'Tripfold에서 열기:', memories: '추억', coverHint: '탭해서 사진으로 표지 선택 (길게 눌러 초기화)', photosN: '장',
   journal: '이날의 추억', journalPh: '어떤 하루였나요? 먹은 것, 간 곳, 느낀 점', addMemory: '추억 남기기 (사진·메모)', freeDay: '자유 일정',

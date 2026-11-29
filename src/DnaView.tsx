@@ -6,6 +6,8 @@ import { Trip, RateInfo } from './data';
 import { AXES, compareDna, computeDna, decodeDna } from './dna';
 import { ALL_CODES, AXIS_NAMES, dnaAxes, dnaCode4, dnaFamily, FAMILIES, LETTERS, pick, TYPES } from './dnaTypes';
 import { DNA_IMG, DnaPic } from './DnaChar';
+import { LEVEL_TEXT, MatchSection } from './DnaMatch';
+import { relOf } from './dnaRelations';
 import { getLang, t } from './i18n';
 import { shareImage } from './files';
 import { SITE } from './sync';
@@ -90,7 +92,7 @@ export const DnaCard = forwardRef(function DnaCard({ c4, ax, lang, code }: { c4:
   return (
     <Svg ref={ref} width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
       <Defs>
-        <ClipPath id="pic">
+        <ClipPath id={`${c4}pic`}>
           <Rect x={210} y={370} width={660} height={660} rx={48} />
         </ClipPath>
       </Defs>
@@ -108,7 +110,7 @@ export const DnaCard = forwardRef(function DnaCard({ c4, ax, lang, code }: { c4:
       <SvgText fontFamily={FONT} x={W / 2} y={335} fill="#2B2633" fontSize={name.length > 14 ? 54 : 66} fontWeight="900" textAnchor="middle">
         {name}
       </SvgText>
-      <SvgImage href={DNA_IMG[c4]} x={210} y={370} width={660} height={660} preserveAspectRatio="xMidYMid slice" clipPath="url(#pic)" />
+      <SvgImage href={DNA_IMG[c4]} x={210} y={370} width={660} height={660} preserveAspectRatio="xMidYMid slice" clipPath={`url(#${c4}pic)`} />
       {lines.slice(0, 2).map((l, i) => (
         <SvgText key={i} fontFamily={FONT} x={W / 2} y={1088 + i * 44} fill="#2B2633" fontSize={32} fontWeight="600" textAnchor="middle">
           {l}
@@ -200,6 +202,8 @@ export function DnaView({ trips, rate, friendCode }: { trips: Trip[]; rate: Rate
         <Text style={{ color: C.ink, fontWeight: '800', fontSize: 15 }}>{t('dnaInvite')}</Text>
       </Pressable>
 
+      <MatchSection c4={c4} lang={lang} boxW={boxW} />
+
       {/* 16タイプの一覧 */}
       <Pressable onPress={() => setShowAll(!showAll)} style={{ marginTop: 22, flexDirection: 'row', justifyContent: 'space-between' }}>
         <Text style={{ color: C.ink, fontWeight: '800', fontSize: 16 }}>{t('dnaAll16')}</Text>
@@ -264,6 +268,10 @@ export function DnaView({ trips, rate, friendCode }: { trips: Trip[]; rate: Rate
           <View style={{ flex: 1 }}>
             <Text style={{ color: dnaFamily(f4).color, fontWeight: '900', fontSize: 34 }}>{cmp.score}%</Text>
             <Text style={{ color: C.ink, fontWeight: '800', fontSize: 15, marginTop: 2 }}>{t("dnaMatchWith", { type: `${f4} ${pick(TYPES[f4].name, lang)}` })}</Text>
+            <Text style={{ color: LEVEL_TEXT[relOf(c4, f4).hearts], fontWeight: '900', fontSize: 13, marginTop: 6 }}>
+              {'♥'.repeat(relOf(c4, f4).hearts)}  {pick(relOf(c4, f4).name, lang)}
+            </Text>
+            <Text style={{ color: C.ink, fontSize: 13, lineHeight: 19, marginTop: 2 }}>{pick(relOf(c4, f4).tip, lang)}</Text>
             {cmp.same.length > 0 && <Text style={{ color: C.ink, fontSize: 14, marginTop: 8 }}>{t('dnaSame', { x: cmp.same.map(label).join('・') })}</Text>}
             {cmp.apart.length > 0 && <Text style={{ color: C.ink, fontSize: 14, marginTop: 4 }}>{t('dnaApart', { x: cmp.apart.map(label).join('・') })}</Text>}
             <Text style={{ color: C.sub, fontSize: 12, marginTop: 8 }}>{cmp.score >= 80 ? t('dnaHint80') : cmp.score >= 60 ? t('dnaHint60') : t('dnaHintLow')}</Text>

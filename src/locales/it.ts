@@ -9,6 +9,7 @@ export default {
   packBeach: 'Costume,Crema solare,Occhiali da sole,Sandali,Cappello,Maglia anti-UV', packCold: 'Piumino,Guanti,Sciarpa,Intimo termico,Scaldamani,Burrocacao', packCamp: 'Tenda,Sacco a pelo,Lanterna,Antizanzare,Power bank,Abbigliamento antipioggia', packKids: 'Pannolini,Salviette,Cambio vestiti,Merende,Giochi,Libretto sanitario',
   allTitle: "Tutti i miei viaggi", allChip: "Da sempre",
   dnaMyType: 'Il mio tipo di viaggiatore', dnaAll16: 'Tutti i 16 tipi', dnaYou: 'Tu', dnaDetail: '15 tratti nel dettaglio',
+  dnaMatchCardTitle: 'Affinità di viaggio', dnaMatchSec: 'Con chi viaggiare', dnaMatchSub: 'L’affinità dipende da quali lettere sono diverse. Tocca un tipo per capire perché.', dnaMatchShare: 'Condividi le mie affinità', dnaChart: 'Tabella dei 16 tipi', dnaChartTap: 'Tocca una casella per vedere come viaggiano insieme quei due tipi',
   yearTitle: 'Il tuo {y} in viaggio', ysTrips: 'Viaggi', ysNights: 'Notti', ysPlaces: 'Città', ysCountries: 'Paesi', ysFlights: 'Voli', tzDiff: 'Fuso', depMine: 'Partenza (tua ora)', arrMine: 'Arrivo (tua ora)',
   sendSettle: 'Invia i conti', openInApp: 'Apri in Tripfold:', memories: 'Ricordi', coverHint: 'Tocca per scegliere una copertina (tieni premuto per rimuoverla)', photosN: 'foto',
   journal: 'Ricordi del giorno', journalPh: 'Com’è andata? Cosa hai mangiato, dove sei stato, come ti sei sentito', addMemory: 'Aggiungi un ricordo (foto e note)', freeDay: 'Giorno libero',

@@ -9,6 +9,7 @@ export default {
   packBeach: '泳衣,防曬霜,太陽鏡,涼鞋,帽子,防曬衣', packCold: '羽絨服,手套,圍巾,保暖內衣,暖寶寶,潤唇膏', packCamp: '帳篷,睡袋,營地燈,驅蟲劑,充電寶,雨具', packKids: '紙尿褲,溼巾,替換衣物,零食,玩具,疫苗本',
   allTitle: "至今的旅行", allChip: "全部",
   dnaMyType: '我的旅行類型', dnaAll16: '全部16種類型', dnaYou: '你', dnaDetail: '15項詳細特徵',
+  dnaMatchCardTitle: '旅行契合度一覽', dnaMatchSec: '旅行契合度', dnaMatchSub: '四個字母哪裡不同，決定了一起旅行時的契合度。點擊類型查看說明。', dnaMatchShare: '以圖片分享契合度', dnaChart: '16類型契合度速查表', dnaChartTap: '點擊格子查看這兩種類型的關係',
   yearTitle: '{y}年旅行總結', ysTrips: '旅行', ysNights: '住宿', ysPlaces: '城市', ysCountries: '國家', ysFlights: '航班', tzDiff: '時差', depMine: '出發（我的時間）', arrMine: '到達（我的時間）',
   sendSettle: '透過聊天軟體傳送結算', openInApp: '在 Tripfold 中開啟：', memories: '回憶', coverHint: '點按從照片中選擇封面（長按恢復）', photosN: '張',
   journal: '這一天的回憶', journalPh: '這一天過得怎麼樣？吃了什麼、去了哪裡、有什麼感受', addMemory: '記錄回憶（照片·文字）', freeDay: '自由活動',

@@ -9,6 +9,7 @@ export default {
   packBeach: 'Maillot de bain,Crème solaire,Lunettes de soleil,Sandales,Chapeau,T-shirt anti-UV', packCold: 'Doudoune,Gants,Écharpe,Sous-vêtements thermiques,Chaufferettes,Baume à lèvres', packCamp: 'Tente,Sac de couchage,Lampe,Anti-moustique,Batterie externe,Vêtements de pluie', packKids: 'Couches,Lingettes,Vêtements de rechange,Goûters,Jouets,Carnet de santé',
   allTitle: "Tous mes voyages", allChip: "Depuis toujours",
   dnaMyType: 'Mon type de voyageur', dnaAll16: 'Les 16 types', dnaYou: 'Vous', dnaDetail: '15 traits en détail',
+  dnaMatchCardTitle: 'Affinités de voyage', dnaMatchSec: 'Avec qui voyager', dnaMatchSub: 'L’affinité dépend des lettres qui diffèrent. Touchez un type pour comprendre.', dnaMatchShare: 'Partager mes affinités', dnaChart: 'Tableau des 16 types', dnaChartTap: 'Touchez une case pour voir comment ces deux types voyagent ensemble',
   yearTitle: '{y} en voyages', ysTrips: 'Voyages', ysNights: 'Nuits', ysPlaces: 'Villes', ysCountries: 'Pays', ysFlights: 'Vols', tzDiff: 'Décalage', depMine: 'Départ (votre heure)', arrMine: 'Arrivée (votre heure)',
   sendSettle: 'Envoyer les comptes', openInApp: 'Ouvrir dans Tripfold :', memories: 'Souvenirs', coverHint: 'Touchez pour choisir une couverture (appui long pour la retirer)', photosN: 'photos',
   journal: 'Souvenirs du jour', journalPh: 'Comment était la journée ? Ce que vous avez mangé, vu, ressenti', addMemory: 'Ajouter un souvenir (photos et notes)', freeDay: 'Journée libre',

@@ -9,6 +9,7 @@ export default {
   packBeach: '泳衣,防晒霜,太阳镜,凉鞋,帽子,防晒衣', packCold: '羽绒服,手套,围巾,保暖内衣,暖宝宝,润唇膏', packCamp: '帐篷,睡袋,营地灯,驱虫剂,充电宝,雨具', packKids: '纸尿裤,湿巾,替换衣物,零食,玩具,疫苗本',
   allTitle: "至今的旅行", allChip: "全部",
   dnaMyType: '我的旅行类型', dnaAll16: '全部16种类型', dnaYou: '你', dnaDetail: '15项详细特征',
+  dnaMatchCardTitle: '旅行契合度一览', dnaMatchSec: '旅行契合度', dnaMatchSub: '四个字母哪里不同，决定了一起旅行时的契合度。点击类型查看说明。', dnaMatchShare: '以图片分享契合度', dnaChart: '16类型契合度速查表', dnaChartTap: '点击格子查看这两种类型的关系',
   yearTitle: '{y}年旅行总结', ysTrips: '旅行', ysNights: '住宿', ysPlaces: '城市', ysCountries: '国家', ysFlights: '航班', tzDiff: '时差', depMine: '出发（我的时间）', arrMine: '到达（我的时间）',
   sendSettle: '通过聊天软件发送结算', openInApp: '在 Tripfold 中打开：', memories: '回忆', coverHint: '点按从照片中选择封面（长按恢复）', photosN: '张',
   journal: '这一天的回忆', journalPh: '这一天过得怎么样？吃了什么、去了哪里、有什么感受', addMemory: '记录回忆（照片·文字）', freeDay: '自由活动',
