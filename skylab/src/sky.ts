@@ -11,14 +11,15 @@ export type Calib = { by_lead: Record<string, { table: { lo: number; hi: number;
 export type Conf = 'high' | 'mid' | 'low';
 export type Factor = { key: string; v: number }; // 0〜1
 export function pClear(cloud: number | null, leadH: number, cal: Calib): { p: number | null; calibrated: boolean } {
-  if (cloud == null) return { p: null, calibrated: false };
+  if (cloud == null || !isFinite(cloud)) return { p: null, calibrated: false };
+  cloud = Math.max(0, Math.min(100, cloud));
   const leads = cal ? Object.keys(cal.by_lead).map(Number).sort((a, b) => a - b) : [];
   if (leads.length) {
     const day = Math.max(1, Math.round(leadH / 24));
     const L = leads.reduce((a, b) => (Math.abs(b - day) < Math.abs(a - day) ? b : a));
-    const tab = cal!.by_lead[String(L)].table;
-    const row = tab[Math.min(tab.length - 1, Math.floor(cloud / 10))];
-    return { p: row.p, calibrated: true };
+    const tab = cal!.by_lead[String(L)]?.table || [];
+    const row = tab.find((r) => cloud! >= r.lo && cloud! < r.hi) || tab[Math.min(tab.length - 1, Math.floor(cloud / 10))];
+    if (row && isFinite(row.p)) return { p: Math.max(0, Math.min(1, row.p)), calibrated: true };
   }
   return { p: Math.max(0, Math.min(1, 1 - cloud / 100)), calibrated: false };
 }
@@ -343,8 +344,8 @@ export function withProb(items: Item[], lat: number, lon: number, d: SkyData, no
       case 'sunset': case 'sunrise': {
         const x = it.extra || {};
         if (x.low == null) { it.p = null; it.conf = 'low'; break; }
-        const lowOK = 1 - x.low / 100, upper = Math.max(x.mid, x.high) / 100, dry = 1 - clamp01(x.pr);
-        const canvas = 1 - Math.abs(upper - 0.5) / 0.5; // 中・上層の雲が半分くらいのとき最も色づきやすいとする（研究段階の仮定）
+        const lowOK = clamp01(1 - x.low / 100), upper = clamp01(Math.max(x.mid ?? 0, x.high ?? 0) / 100), dry = 1 - clamp01(x.pr ?? 0);
+        const canvas = clamp01(1 - Math.abs(upper - 0.5) / 0.5); // 中・上層の雲が半分くらいのとき最も色づきやすいとする（研究段階の仮定）
         F.push({ key: 'lowcloud', v: lowOK }, { key: 'canvas', v: canvas });
         it.p = clamp01(lowOK * (0.25 + 0.75 * canvas) * dry); it.conf = 'low';
         break;
