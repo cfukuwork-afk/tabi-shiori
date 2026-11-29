@@ -1,4 +1,5 @@
 // Apple ウォレットの搭乗券・チケット（.pkpass）を読む：中の pass.json から便名・区間・座席などを取り出す
+import { fixLocal } from './localpath';
 import { Platform } from 'react-native';
 import { unzipSync, strFromU8 } from 'fflate';
 import { Directory, File as FSFile, Paths } from 'expo-file-system';
@@ -31,7 +32,7 @@ export async function readPkpass(uri: string): Promise<Partial<Booking> | null> 
   try {
     let bytes: Uint8Array;
     if (Platform.OS === 'web') bytes = new Uint8Array(await (await fetch(uri)).arrayBuffer());
-    else bytes = await new FSFile(uri).bytes();
+    else bytes = await new FSFile(fixLocal(uri)).bytes();
     return parsePkpass(bytes);
   } catch {
     return null;

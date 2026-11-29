@@ -110,6 +110,7 @@ import { dropVaultImage, keepVaultImage, loadVault, saveVault, unlock, VaultDoc 
 import { myTz } from './src/airports';
 import { isPdf, isPkpass, keepFile, readPkpass, TicketFile } from './src/pkpass';
 import { pickAnyFile, shareTextFile } from './src/files';
+import { fixLocal } from './src/localpath';
 import { buildIcs } from './src/ics';
 import { mailAddress, fetchMail, ackMail, pickTripFor, mailText } from './src/mailin';
 import * as Sharing from 'expo-sharing';
@@ -4311,7 +4312,7 @@ function VaultSheet({ onClose }: { onClose: () => void }) {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, marginTop: 8 }}>
               {d.photos.map((p, i) => (
                 <Pressable key={p} onPress={() => setView(d.photos.slice(i).concat(d.photos.slice(0, i)))}>
-                  <Image source={{ uri: p }} style={s.ticketThumb} />
+                  <Image source={imgSrc(p)} style={s.ticketThumb} />
                 </Pressable>
               ))}
               <Pressable
@@ -4352,7 +4353,7 @@ function VaultSheet({ onClose }: { onClose: () => void }) {
 async function openTicketFile(f: { name: string; uri: string; mime?: string }) {
   try {
     if (Platform.OS === 'web') return Linking.openURL(f.uri);
-    await Sharing.shareAsync(f.uri, { mimeType: f.mime ?? (isPdf(f.name) ? 'application/pdf' : 'application/vnd.apple.pkpass'), UTI: isPkpass(f.name, f.mime) ? 'com.apple.pkpass' : isPdf(f.name, f.mime) ? 'com.adobe.pdf' : undefined, dialogTitle: f.name });
+    await Sharing.shareAsync(fixLocal(f.uri), { mimeType: f.mime ?? (isPdf(f.name) ? 'application/pdf' : 'application/vnd.apple.pkpass'), UTI: isPkpass(f.name, f.mime) ? 'com.apple.pkpass' : isPdf(f.name, f.mime) ? 'com.adobe.pdf' : undefined, dialogTitle: f.name });
   } catch {}
 }
 /** 前の予定からの行き方（所要時間の目安つき） */

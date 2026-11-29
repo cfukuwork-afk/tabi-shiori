@@ -1,4 +1,5 @@
 // 思い出カード：行った国の形を、旅の写真のモザイクで埋めた1枚の画像（1080×1350・SNS向け）
+import { localPhoto } from './sync';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native';
 import Svg, { ClipPath, Defs, G, Image as SvgImage, Path, Rect, Text as SvgText } from 'react-native-svg';
@@ -120,7 +121,7 @@ export function MemoryCard({ trip, onDone }: { trip: Trip; onDone?: () => void }
         try {
           if (Platform.OS === 'web') out.push(u);
           else {
-            const r = await manipulateAsync(u, [{ resize: { width: Math.min(400, lay.cell * 2) } }], { compress: 0.7, format: SaveFormat.JPEG, base64: true });
+            const r = await manipulateAsync(localPhoto(u), [{ resize: { width: Math.min(400, lay.cell * 2) } }], { compress: 0.7, format: SaveFormat.JPEG, base64: true });
             if (r.base64) out.push(`data:image/jpeg;base64,${r.base64}`);
           }
         } catch {}

@@ -1,4 +1,5 @@
 // バックアップ：旅行と写真を1つのファイルに書き出す／読み込む（機種変更・アプリの削除に備える）
+import { fixLocal } from './localpath';
 import { Platform } from 'react-native';
 import { Directory, File as FSFile, Paths } from 'expo-file-system';
 import { Trip, normalizeTrip } from './data';
@@ -27,7 +28,7 @@ export async function exportBackup(trips: Trip[], withPhotos = true) {
   if (withPhotos && Platform.OS !== 'web') {
     for (const u of localUris(trips)) {
       try {
-        const f = new FSFile(u);
+        const f = new FSFile(fixLocal(u));
         if (f.exists) files[u] = await f.base64();
       } catch {}
     }

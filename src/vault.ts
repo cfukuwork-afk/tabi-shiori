@@ -1,4 +1,5 @@
 // 大事な書類（パスポート・保険証書の写しなど）：Face ID で開く。旅行の共有やバックアップには入れない
+import { fixLocal } from './localpath';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
@@ -46,7 +47,7 @@ export function keepVaultImage(uri: string) {
 export function dropVaultImage(uri: string) {
   if (Platform.OS === 'web') return;
   try {
-    const f = new FSFile(uri);
+    const f = new FSFile(fixLocal(uri));
     if (f.exists) f.delete();
   } catch {}
 }

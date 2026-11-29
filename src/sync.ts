@@ -2,6 +2,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import { Trip, normalizeTrip } from './data';
+import { fixLocal } from './localpath';
 
 // サーバーから来た旅行を、アプリが落ちない形に（壊れていたら同期しない）
 const safe = (x: any): Trip => {
@@ -53,7 +54,7 @@ export async function loadPhotoMap() {
 }
 const savePhotoMap = () => AsyncStorage.setItem(K_PHOTOS, JSON.stringify(photoMap)).catch(() => {});
 /** サーバーの写真を、端末に保存済みならその場所に置き換える */
-export const localPhoto = (u: string) => photoMap[u] ?? photoMap[netUrl(u)] ?? netUrl(u);
+export const localPhoto = (u: string) => fixLocal(photoMap[u] ?? photoMap[netUrl(u)] ?? netUrl(u));
 
 const isLocalUri = (u?: string) => !!u && !/^https?:/.test(u) && !u.startsWith('asset:');
 const isServerUri = (u?: string) => !!u && (u.startsWith(SERVER) || u.startsWith(LEGACY));
@@ -83,7 +84,7 @@ async function uploadOne(code: string, uri: string): Promise<string | null> {
     if (Platform.OS === 'web') body = await (await fetch(uri)).blob();
     else {
       const { File } = require('expo-file-system');
-      body = new File(uri);
+      body = new File(fixLocal(uri));
     }
     const ext = uri.toLowerCase().split('?')[0].split('.').pop();
     const type = ext === 'png' ? 'image/png' : ext === 'heic' ? 'image/heic' : 'image/jpeg';
@@ -125,7 +126,9 @@ async function uploadPhotos(trip: Trip, code: string): Promise<Trip> {
 /** 相手が足した写真を端末に保存しておく（電波がなくても見られるように） */
 async function downloadPhotos(trip: Trip) {
   if (Platform.OS === 'web') return;
-  const need = [...new Set(allPhotos(trip).filter((u) => isServerUri(u) && !photoMap[u]))];
+  // 端末の保存が消えていたもの（容量不足で消された等）も、もう一度取り直す
+  const gone = (u: string) => { try { const { File } = require('expo-file-system'); return !new File(fixLocal(photoMap[u])).exists; } catch { return false; } };
+  const need = [...new Set(allPhotos(trip).filter((u) => isServerUri(u) && (!photoMap[u] || gone(u))))];
   if (!need.length) return;
   try {
     const { File, Directory, Paths } = require('expo-file-system');
