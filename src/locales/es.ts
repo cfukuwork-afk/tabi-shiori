@@ -7,6 +7,8 @@ export default {
   noExp: 'Aún no hay gastos', psAbroad: 'Extranjero', psBiz: 'Trabajo', psBeach: 'Playa', psCold: 'Frío', psCamp: 'Camping', psKids: 'Con niños',
   packAbroad: 'Pasaporte,ESTA / visado,Seguro de viaje,Adaptador de enchufe,eSIM / SIM,Tarjeta de crédito,Efectivo local', packBiz: 'Portátil,Cargador del portátil,Tarjetas de visita,Chaqueta,Documentos,Auriculares',
   packBeach: 'Bañador,Protector solar,Gafas de sol,Sandalias,Gorro,Camiseta de licra', packCold: 'Plumífero,Guantes,Bufanda,Ropa térmica,Calentadores de manos,Bálsamo labial', packCamp: 'Tienda,Saco de dormir,Linterna,Repelente,Batería externa,Chubasquero', packKids: 'Pañales,Toallitas,Ropa de repuesto,Merienda,Juguetes,Cartilla de salud',
+  allTitle: "Todos mis viajes", allChip: "Todo",
+  dnaMyType: 'Mi tipo de viajero', dnaAll16: 'Los 16 tipos', dnaYou: 'Tú', dnaDetail: '15 rasgos en detalle',
   yearTitle: '{y} en viajes', ysTrips: 'Viajes', ysNights: 'Noches', ysPlaces: 'Ciudades', ysCountries: 'Países', ysFlights: 'Vuelos', tzDiff: 'Diferencia horaria', depMine: 'Salida (tu hora)', arrMine: 'Llegada (tu hora)',
   sendSettle: 'Enviar las cuentas', openInApp: 'Abrir en Tripfold:', memories: 'Recuerdos', coverHint: 'Toca para elegir una portada (mantén pulsado para quitarla)', photosN: 'fotos',
   journal: 'Recuerdos del día', journalPh: '¿Qué tal el día? Qué comiste, adónde fuiste, cómo te sentiste', addMemory: 'Añadir un recuerdo (fotos y notas)', freeDay: 'Día libre',

@@ -1,0 +1,125 @@
+// 旅のDNAの16タイプ：15軸（dna.ts）を4つの軸にまとめ、英字4文字のタイプにする
+//  1. H 周遊（たくさんの街・遠く）  ↔ D 滞在（ひとつの場所をじっくり）
+//  2. G アクティブ（早起き・詰め込み）↔ C のんびり
+//  3. P 計画派                      ↔ I 気まま派
+//  4. T みんなで                    ↔ S ひとり（または少人数）
+import { AXES } from './dna';
+
+export type Lang = 'ja' | 'en' | 'ko' | 'zh-Hans' | 'zh-Hant' | 'es' | 'fr' | 'de' | 'it' | 'pt';
+type L10 = Record<Lang, string>;
+const ix = (k: string) => AXES.findIndex((a) => a.k === k);
+const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+
+/** 4つの軸の値（0〜100。50以上なら左の文字） */
+export function dnaAxes(v: number[]) {
+  const g = (k: string) => v[ix(k)] ?? 50;
+  const hop = avg([g('cities'), g('far'), 100 - g('long'), g('rail') * 0.5 + 25]);
+  const go = avg([g('early'), g('packed'), g('sights'), g('exp')]);
+  const plan = avg([g('plan'), g('plan'), g('packed'), g('memo')]);
+  // 2人旅は「みんなで」寄り（人数の軸は 1人=0・5人=100）
+  const together = Math.min(100, g('group') * 1.6);
+  return [hop, go, plan, together].map((x) => Math.round(Math.max(0, Math.min(100, x))));
+}
+export const LETTERS = [['H', 'D'], ['G', 'C'], ['P', 'I'], ['T', 'S']] as const;
+export function dnaCode4(v: number[]) {
+  return dnaAxes(v).map((x, i) => (x >= 50 ? LETTERS[i][0] : LETTERS[i][1])).join('');
+}
+
+export const AXIS_NAMES: { l: [L10, L10] }[] = [
+  { l: [
+    { ja: '周遊', en: 'Hopper', ko: '여러 곳', 'zh-Hans': '多地游', 'zh-Hant': '多地遊', es: 'Recorrer', fr: 'Bougeotte', de: 'Rundreise', it: 'Itinerante', pt: 'Roteiro' },
+    { ja: '滞在', en: 'Dweller', ko: '한곳 깊게', 'zh-Hans': '深度游', 'zh-Hant': '深度遊', es: 'Quedarse', fr: 'Séjour', de: 'Verweilen', it: 'Sostare', pt: 'Ficar' },
+  ] },
+  { l: [
+    { ja: 'アクティブ', en: 'Go-go', ko: '액티브', 'zh-Hans': '活力', 'zh-Hant': '活力', es: 'Activo', fr: 'Actif', de: 'Aktiv', it: 'Attivo', pt: 'Ativo' },
+    { ja: 'のんびり', en: 'Chill', ko: '느긋함', 'zh-Hans': '悠闲', 'zh-Hant': '悠閒', es: 'Tranquilo', fr: 'Cool', de: 'Gemütlich', it: 'Rilassato', pt: 'Tranquilo' },
+  ] },
+  { l: [
+    { ja: '計画派', en: 'Planner', ko: '계획파', 'zh-Hans': '计划派', 'zh-Hant': '計畫派', es: 'Planifica', fr: 'Planifie', de: 'Planer', it: 'Pianifica', pt: 'Planeja' },
+    { ja: '気まま派', en: 'Improviser', ko: '즉흥파', 'zh-Hans': '随性派', 'zh-Hant': '隨性派', es: 'Improvisa', fr: 'Improvise', de: 'Spontan', it: 'Improvvisa', pt: 'Improvisa' },
+  ] },
+  { l: [
+    { ja: 'みんなで', en: 'Together', ko: '함께', 'zh-Hans': '结伴', 'zh-Hant': '結伴', es: 'En grupo', fr: 'En groupe', de: 'Gemeinsam', it: 'In gruppo', pt: 'Em grupo' },
+    { ja: 'ひとり', en: 'Solo', ko: '혼자', 'zh-Hans': '独自', 'zh-Hant': '獨自', es: 'Solo', fr: 'Solo', de: 'Allein', it: 'Da solo', pt: 'Sozinho' },
+  ] },
+];
+
+// 4つのグループ（1・2文字目で決まる）
+export const FAMILIES: Record<string, { color: string; soft: string; name: L10 }> = {
+  HG: { color: '#E8553D', soft: '#FDE3DC', name: { ja: '冒険派', en: 'Trailblazers', ko: '모험파', 'zh-Hans': '冒险派', 'zh-Hant': '冒險派', es: 'Aventureros', fr: 'Aventuriers', de: 'Abenteurer', it: 'Avventurieri', pt: 'Aventureiros' } },
+  HC: { color: '#3E7BDB', soft: '#DFEAFB', name: { ja: '周遊派', en: 'Wanderers', ko: '방랑파', 'zh-Hans': '漫游派', 'zh-Hant': '漫遊派', es: 'Errantes', fr: 'Vagabonds', de: 'Wanderer', it: 'Viandanti', pt: 'Andarilhos' } },
+  DG: { color: '#1F9E74', soft: '#D8F2E7', name: { ja: '探究派', en: 'Deep Divers', ko: '탐구파', 'zh-Hans': '探究派', 'zh-Hant': '探究派', es: 'Exploradores', fr: 'Explorateurs', de: 'Entdecker', it: 'Esploratori', pt: 'Exploradores' } },
+  DC: { color: '#E3A21A', soft: '#FCEFCF', name: { ja: '滞在派', en: 'Slow Travellers', ko: '체류파', 'zh-Hans': '慢旅派', 'zh-Hant': '慢旅派', es: 'Viajeros lentos', fr: 'Voyageurs lents', de: 'Langsamreisende', it: 'Viaggiatori lenti', pt: 'Viajantes lentos' } },
+};
+
+type TypeText = { name: L10; line: L10 };
+export const TYPES: Record<string, TypeText> = {
+  HGPT: {
+    name: { ja: '旅の司令塔', en: 'The Captain', ko: '여행 사령관', 'zh-Hans': '旅行指挥官', 'zh-Hant': '旅行指揮官', es: 'El Capitán', fr: 'Le Capitaine', de: 'Der Kapitän', it: 'Il Capitano', pt: 'O Capitão' },
+    line: { ja: 'みんなを連れて、いくつもの街を分刻みで回る。旅の段取りなら任せて。', en: 'Leads the group through city after city, right on schedule. Leave the plan to them.', ko: '모두를 이끌고 여러 도시를 분 단위로 돈다. 여행 준비는 맡겨 줘.', 'zh-Hans': '带着大家按分钟走遍好几座城市，行程交给他就对了。', 'zh-Hant': '帶著大家按分鐘走遍好幾座城市，行程交給他就對了。', es: 'Guía al grupo de ciudad en ciudad, con horario al minuto.', fr: 'Emmène le groupe de ville en ville, à la minute près.', de: 'Führt die Gruppe minutengenau von Stadt zu Stadt.', it: 'Guida il gruppo di città in città, al minuto.', pt: 'Leva o grupo de cidade em cidade, no horário certo.' },
+  },
+  HGPS: {
+    name: { ja: 'ルートの職人', en: 'The Navigator', ko: '루트 장인', 'zh-Hans': '路线工匠', 'zh-Hant': '路線職人', es: 'La Navegante', fr: 'Le Navigateur', de: 'Der Navigator', it: 'Il Navigatore', pt: 'O Navegador' },
+    line: { ja: '乗り継ぎも時刻表も完璧。ひとりで、最短ルートで世界を駆ける。', en: 'Perfect connections, perfect timetables. Crosses the world solo on the best route.', ko: '환승도 시간표도 완벽. 혼자 최단 루트로 세계를 누빈다.', 'zh-Hans': '换乘和时刻表都完美，独自以最短路线跑遍世界。', 'zh-Hant': '轉乘和時刻表都完美，獨自以最短路線跑遍世界。', es: 'Conexiones y horarios perfectos. Recorre el mundo sola por la mejor ruta.', fr: 'Correspondances parfaites, horaires maîtrisés. Parcourt le monde seul, par le meilleur trajet.', de: 'Perfekte Anschlüsse und Fahrpläne. Allein auf der besten Route um die Welt.', it: 'Coincidenze e orari perfetti. Gira il mondo da solo sulla rotta migliore.', pt: 'Conexões e horários perfeitos. Cruza o mundo sozinho pela melhor rota.' },
+  },
+  HGIT: {
+    name: { ja: '冒険隊長', en: 'The Ringleader', ko: '모험 대장', 'zh-Hans': '冒险队长', 'zh-Hant': '冒險隊長', es: 'El Cabecilla', fr: 'Le Meneur', de: 'Der Anführer', it: 'Il Capobanda', pt: 'O Líder da Turma' },
+    line: { ja: '「次はあっち行こう！」で仲間を巻き込む。予定より、その場のノリ。', en: '"Let\'s go there next!" — drags friends along. The vibe beats the plan.', ko: '"다음엔 저기 가자!" 친구들을 끌고 다닌다. 계획보다 그 자리의 기분.', 'zh-Hans': '"下一站去那边！"拉着伙伴说走就走，比起计划更看当下。', 'zh-Hant': '「下一站去那邊！」拉著夥伴說走就走，比起計畫更看當下。', es: '«¡Vamos allí!» y arrastra a todos. Manda el momento, no el plan.', fr: '« On va là-bas ! » et tout le monde suit. L’instant compte plus que le plan.', de: '„Da gehen wir als Nächstes hin!" – alle kommen mit. Stimmung vor Plan.', it: '«Andiamo là!» e trascina tutti. Conta il momento, non il piano.', pt: '"Bora lá!" e leva todo mundo. Vale o clima, não o plano.' },
+  },
+  HGIS: {
+    name: { ja: '弾丸トラベラー', en: 'The Trailblazer', ko: '탄환 여행자', 'zh-Hans': '特种兵旅人', 'zh-Hant': '特種兵旅人', es: 'La Pionera', fr: 'L’Éclaireur', de: 'Der Pionier', it: 'Il Pioniere', pt: 'O Desbravador' },
+    line: { ja: '思い立ったら、ひとりで遠くへ。短い日数でも、行けるところまで行く。', en: 'Gets an idea and flies off alone. Short trip, maximum distance.', ko: '생각나면 혼자 멀리. 짧은 일정에도 갈 수 있는 데까지 간다.', 'zh-Hans': '想到就一个人飞远方，天数再短也要走到最远。', 'zh-Hant': '想到就一個人飛遠方，天數再短也要走到最遠。', es: 'Se le ocurre y vuela sola. Pocos días, máxima distancia.', fr: 'Une idée, et il s’envole seul. Peu de jours, un maximum de kilomètres.', de: 'Eine Idee, und schon allein unterwegs. Kurze Reise, maximale Strecke.', it: 'Un’idea e parte da solo. Pochi giorni, massima distanza.', pt: 'Teve a ideia, foi sozinho. Poucos dias, distância máxima.' },
+  },
+  HCPT: {
+    name: { ja: 'みんなの案内人', en: 'The Tour Host', ko: '모두의 안내자', 'zh-Hans': '大家的向导', 'zh-Hant': '大家的嚮導', es: 'El Anfitrión', fr: 'L’Hôte du voyage', de: 'Der Reiseleiter', it: 'L’Accompagnatore', pt: 'O Anfitrião' },
+    line: { ja: 'ゆったりした周遊プランで、みんなが楽しめる旅を作る。', en: 'Builds easy-paced multi-stop trips that everyone enjoys.', ko: '여유로운 일정으로 모두가 즐기는 여행을 만든다.', 'zh-Hans': '用悠闲的环游计划，打造大家都开心的旅行。', 'zh-Hant': '用悠閒的環遊計畫，打造大家都開心的旅行。', es: 'Diseña rutas tranquilas por varios sitios que gustan a todos.', fr: 'Compose des circuits tranquilles qui plaisent à tous.', de: 'Plant entspannte Rundreisen, die allen gefallen.', it: 'Crea giri rilassati in più tappe che piacciono a tutti.', pt: 'Monta roteiros tranquilos que agradam a todos.' },
+  },
+  HCPS: {
+    name: { ja: '車窓の詩人', en: 'The Rail Poet', ko: '차창의 시인', 'zh-Hans': '车窗诗人', 'zh-Hant': '車窗詩人', es: 'El Poeta del tren', fr: 'Le Poète du rail', de: 'Der Zugpoet', it: 'Il Poeta del treno', pt: 'O Poeta do trem' },
+    line: { ja: '計画どおりに、でも急がずに。移動の時間そのものを味わう。', en: 'On plan, but never rushed. Savours the journey itself.', ko: '계획대로, 하지만 서두르지 않고. 이동 시간 자체를 즐긴다.', 'zh-Hans': '照计划，但不赶。连移动的时间都细细品味。', 'zh-Hant': '照計畫，但不趕。連移動的時間都細細品味。', es: 'Con plan, pero sin prisa. Disfruta el propio trayecto.', fr: 'Selon le plan, mais sans se presser. Savoure le trajet lui-même.', de: 'Nach Plan, aber ohne Eile. Genießt schon die Fahrt.', it: 'Con un piano, ma senza fretta. Si gode il viaggio stesso.', pt: 'Com plano, mas sem pressa. Curte o próprio trajeto.' },
+  },
+  HCIT: {
+    name: { ja: 'ロードトリッパー', en: 'The Road Tripper', ko: '로드 트리퍼', 'zh-Hans': '公路旅人', 'zh-Hant': '公路旅人', es: 'El Viajero de carretera', fr: 'Le Road-trippeur', de: 'Der Roadtripper', it: 'Il Road Tripper', pt: 'O Viajante de estrada' },
+    line: { ja: '仲間と車や列車で、気の向くまま次の街へ。寄り道こそ旅。', en: 'Rolls on to the next town with friends, wherever the mood points. Detours are the trip.', ko: '친구들과 기분 내키는 대로 다음 도시로. 들르는 길이 곧 여행.', 'zh-Hans': '和伙伴随心开往下一座城，绕路才是旅行。', 'zh-Hant': '和夥伴隨心開往下一座城，繞路才是旅行。', es: 'Con amigos, al siguiente pueblo según apetezca. Los desvíos son el viaje.', fr: 'Avec les amis, vers la ville suivante au gré de l’envie. Les détours, c’est le voyage.', de: 'Mit Freunden in die nächste Stadt, wie es gefällt. Umwege sind die Reise.', it: 'Con gli amici verso la città dopo, come capita. Le deviazioni sono il viaggio.', pt: 'Com amigos, rumo à próxima cidade, ao sabor do momento. Desvio é viagem.' },
+  },
+  HCIS: {
+    name: { ja: '風まかせの旅人', en: 'The Drifter', ko: '바람 따라 여행자', 'zh-Hans': '随风旅人', 'zh-Hant': '隨風旅人', es: 'La Nómada', fr: 'Le Vagabond', de: 'Der Treibende', it: 'Il Girovago', pt: 'O Andarilho' },
+    line: { ja: '行き先は着いてから決める。ひとり、ゆっくり、世界を漂う。', en: 'Picks the next stop on arrival. Alone, unhurried, drifting through the world.', ko: '행선지는 도착해서 정한다. 혼자, 천천히, 세계를 떠돈다.', 'zh-Hans': '到了再决定去哪。一个人，慢慢地，漂流世界。', 'zh-Hant': '到了再決定去哪。一個人，慢慢地，漂流世界。', es: 'Decide el destino al llegar. Sola, sin prisa, a la deriva.', fr: 'Choisit l’étape suivante en arrivant. Seul, sans hâte, au fil du monde.', de: 'Entscheidet erst vor Ort. Allein, ohne Eile, treibt durch die Welt.', it: 'Sceglie la meta all’arrivo. Da solo, con calma, alla deriva.', pt: 'Decide o destino ao chegar. Sozinho, sem pressa, à deriva.' },
+  },
+  DGPT: {
+    name: { ja: '現地ガイド', en: 'The Local Guide', ko: '현지 가이드', 'zh-Hans': '在地向导', 'zh-Hant': '在地嚮導', es: 'La Guía local', fr: 'Le Guide local', de: 'Der Stadtführer', it: 'La Guida locale', pt: 'O Guia local' },
+    line: { ja: 'ひとつの街を調べ尽くして、仲間に一番いいところを見せる。', en: 'Researches one city inside out and shows friends the very best of it.', ko: '한 도시를 샅샅이 조사해 친구들에게 최고의 곳을 보여 준다.', 'zh-Hans': '把一座城研究透，带伙伴看最棒的地方。', 'zh-Hant': '把一座城研究透，帶夥伴看最棒的地方。', es: 'Estudia una ciudad a fondo y enseña lo mejor a sus amigos.', fr: 'Connaît une ville par cœur et en montre le meilleur aux amis.', de: 'Kennt eine Stadt in- und auswendig und zeigt Freunden das Beste.', it: 'Studia una città a fondo e mostra il meglio agli amici.', pt: 'Pesquisa uma cidade a fundo e mostra o melhor aos amigos.' },
+  },
+  DGPS: {
+    name: { ja: '一点集中マニア', en: 'The Specialist', ko: '한 우물 마니아', 'zh-Hans': '专注达人', 'zh-Hant': '專注達人', es: 'El Especialista', fr: 'Le Spécialiste', de: 'Der Spezialist', it: 'Lo Specialista', pt: 'O Especialista' },
+    line: { ja: '目当ては決まっている。美術館も名店も、狙いどおりに制覇する。', en: 'Knows exactly what they came for — museums, famous tables — and gets every one.', ko: '목표는 정해져 있다. 미술관도 맛집도 노린 대로 정복한다.', 'zh-Hans': '目标明确，美术馆和名店都按计划全部拿下。', 'zh-Hant': '目標明確，美術館和名店都按計畫全部拿下。', es: 'Sabe a qué viene —museos, restaurantes— y no se le escapa ninguno.', fr: 'Sait ce qu’il vient chercher — musées, bonnes tables — et coche tout.', de: 'Weiß genau, wofür er da ist – Museen, Top-Restaurants – und schafft alles.', it: 'Sa cosa cerca — musei, ristoranti — e li conquista tutti.', pt: 'Sabe o que veio buscar — museus, restaurantes — e cumpre tudo.' },
+  },
+  DGIT: {
+    name: { ja: 'お祭り体験隊', en: 'The Festival Crew', ko: '축제 체험대', 'zh-Hans': '节庆体验团', 'zh-Hant': '節慶體驗團', es: 'La Banda de fiesta', fr: 'La Bande festive', de: 'Die Festival-Crew', it: 'La Banda della festa', pt: 'A Turma da festa' },
+    line: { ja: '着いたら全部やってみる。仲間と、体験と、夜の街を遊び尽くす。', en: 'Tries everything on arrival. Friends, activities and nights out to the max.', ko: '도착하면 다 해 본다. 친구들과 체험과 밤거리를 실컷 즐긴다.', 'zh-Hans': '到了就全部试一遍，和伙伴玩遍体验和夜生活。', 'zh-Hant': '到了就全部試一遍，和夥伴玩遍體驗和夜生活。', es: 'Lo prueba todo al llegar: amigos, actividades y noches a tope.', fr: 'Teste tout en arrivant : amis, activités et soirées à fond.', de: 'Probiert vor Ort alles aus – mit Freunden, Erlebnissen und langen Nächten.', it: 'Prova tutto all’arrivo: amici, esperienze e serate al massimo.', pt: 'Experimenta tudo: amigos, atividades e noites ao máximo.' },
+  },
+  DGIS: {
+    name: { ja: '街の探検家', en: 'The Street Explorer', ko: '거리 탐험가', 'zh-Hans': '街头探险家', 'zh-Hant': '街頭探險家', es: 'La Exploradora urbana', fr: 'L’Explorateur urbain', de: 'Der Stadterkunder', it: 'L’Esploratore urbano', pt: 'O Explorador urbano' },
+    line: { ja: '地図をしまって、ひとりで路地へ。歩いた分だけ街が好きになる。', en: 'Puts the map away and slips into the side streets alone. Every step makes the city better.', ko: '지도를 접고 혼자 골목으로. 걸은 만큼 도시가 좋아진다.', 'zh-Hans': '收起地图，一个人钻进小巷，走得越多越爱这座城。', 'zh-Hant': '收起地圖，一個人鑽進小巷，走得越多越愛這座城。', es: 'Guarda el mapa y se mete sola en los callejones. Cada paso suma.', fr: 'Range la carte et file seul dans les ruelles. Chaque pas rend la ville meilleure.', de: 'Steckt die Karte weg und zieht allein durch die Gassen.', it: 'Mette via la mappa e si infila da solo nei vicoli.', pt: 'Guarda o mapa e se perde sozinho nas ruelas.' },
+  },
+  DCPT: {
+    name: { ja: '癒やし旅の幹事', en: 'The Retreat Maker', ko: '힐링 여행 총무', 'zh-Hans': '疗愈旅组织者', 'zh-Hant': '療癒旅召集人', es: 'La Organizadora zen', fr: 'L’Organisateur détente', de: 'Der Auszeit-Planer', it: 'L’Organizzatore relax', pt: 'O Organizador do descanso' },
+    line: { ja: 'いい宿を早めに押さえて、みんなでゆっくり。一番の贅沢は時間。', en: 'Books the perfect stay early so everyone can unwind. Time is the real luxury.', ko: '좋은 숙소를 일찍 잡고 다 함께 느긋하게. 최고의 사치는 시간.', 'zh-Hans': '早早订好好住处，大家一起慢慢放松，最奢侈的是时间。', 'zh-Hant': '早早訂好好住處，大家一起慢慢放鬆，最奢侈的是時間。', es: 'Reserva pronto el mejor alojamiento para descansar todos. El lujo es el tiempo.', fr: 'Réserve tôt le bon hébergement pour se poser ensemble. Le vrai luxe, c’est le temps.', de: 'Bucht früh die beste Unterkunft, damit alle abschalten. Zeit ist der Luxus.', it: 'Prenota presto il posto giusto per rilassarsi insieme. Il lusso è il tempo.', pt: 'Reserva cedo a melhor estadia para todos relaxarem. Luxo é ter tempo.' },
+  },
+  DCPS: {
+    name: { ja: '宿と食の目利き', en: 'The Connoisseur', ko: '숙소와 맛의 감별사', 'zh-Hans': '住与食的行家', 'zh-Hant': '住與食的行家', es: 'El Sibarita', fr: 'Le Connaisseur', de: 'Der Genießer', it: 'L’Intenditore', pt: 'O Conhecedor' },
+    line: { ja: 'こだわりの宿と、予約した一皿のために旅をする。ひとりの時間も上質に。', en: 'Travels for a great room and a well-booked table. Even solo time is first class.', ko: '고집 있는 숙소와 예약한 한 접시를 위해 떠난다. 혼자인 시간도 고급스럽게.', 'zh-Hans': '为了讲究的住处和预约的一道菜而旅行，独处也要有品质。', 'zh-Hant': '為了講究的住處和預約的一道菜而旅行，獨處也要有品質。', es: 'Viaja por un buen hotel y una mesa reservada. Hasta solo, todo con calidad.', fr: 'Voyage pour une belle chambre et une table réservée. Même seul, tout est soigné.', de: 'Reist für ein schönes Zimmer und einen guten Tisch. Auch allein mit Stil.', it: 'Viaggia per una bella stanza e un tavolo prenotato. Anche da solo, con classe.', pt: 'Viaja por um bom quarto e uma mesa reservada. Até sozinho, com classe.' },
+  },
+  DCIT: {
+    name: { ja: 'のんびり仲間旅', en: 'The Beach Crew', ko: '느긋한 친구 여행', 'zh-Hans': '悠闲伙伴团', 'zh-Hant': '悠閒夥伴團', es: 'La Pandilla de playa', fr: 'La Bande de la plage', de: 'Die Strandclique', it: 'La Compagnia da spiaggia', pt: 'A Turma da praia' },
+    line: { ja: '予定はゆるく、みんなと同じ場所でだらだら。それが最高の休み。', en: 'Loose plans, lazy days in one place with friends. The best kind of holiday.', ko: '계획은 느슨하게, 친구들과 한곳에서 뒹굴뒹굴. 그게 최고의 휴가.', 'zh-Hans': '计划随意，和大家在同一个地方懒洋洋，这才是最棒的假期。', 'zh-Hant': '計畫隨意，和大家在同一個地方懶洋洋，這才是最棒的假期。', es: 'Planes flexibles y días lentos con amigos en un solo sitio.', fr: 'Programme souple, journées paresseuses entre amis au même endroit.', de: 'Lockere Pläne, faule Tage mit Freunden an einem Ort.', it: 'Programmi elastici e giornate pigre con gli amici in un solo posto.', pt: 'Planos soltos, dias preguiçosos com amigos num só lugar.' },
+  },
+  DCIS: {
+    name: { ja: '暮らすように旅する人', en: 'The Local at Heart', ko: '살듯이 여행하는 사람', 'zh-Hans': '像当地人一样旅行', 'zh-Hant': '像當地人一樣旅行', es: 'La Vecina de corazón', fr: 'L’Habitant de cœur', de: 'Der Wahl-Einheimische', it: 'Il Locale nel cuore', pt: 'O Morador de coração' },
+    line: { ja: 'いつものカフェ、いつもの散歩道。旅先で、もうひとつの暮らしを始める。', en: 'A usual café, a usual walk. Starts a second life wherever they land.', ko: '단골 카페, 늘 걷는 산책길. 여행지에서 또 하나의 생활을 시작한다.', 'zh-Hans': '常去的咖啡馆、常走的散步路，在旅行地开始另一种生活。', 'zh-Hant': '常去的咖啡館、常走的散步路，在旅行地開始另一種生活。', es: 'Su café de siempre, su paseo de siempre. Empieza otra vida allá donde llega.', fr: 'Son café, sa balade habituelle. Commence une autre vie là où il arrive.', de: 'Das Stammcafé, der gewohnte Spaziergang – ein zweites Leben am Reiseziel.', it: 'Il solito caffè, la solita passeggiata. Una seconda vita dove arriva.', pt: 'O café de sempre, a caminhada de sempre. Uma segunda vida onde chega.' },
+  },
+};
+
+export const dnaFamily = (code4: string) => FAMILIES[code4.slice(0, 2)];
+export const pick = (x: L10, lang: string) => (x as any)[lang] ?? x.en;
+export const ALL_CODES = Object.keys(TYPES);

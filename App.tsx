@@ -1027,9 +1027,15 @@ function WorldMap({ visited }: { visited: Set<string> }) {
 }
 
 function YearSummary({ trips }: { trips: Trip[]; rate: RateInfo }) {
-  const y = todayStr().slice(0, 4);
-  const mine = trips.filter((tr) => (tripRange(tr).start ?? '').startsWith(y));
-  if (!mine.length) return null;
+  // 年ごと・これまで全部を切り替えて見られる（最初は今年。今年の旅がなければ全部）
+  const real = trips.filter((tr) => !tr.id.startsWith('tpl_') && isDate(tripRange(tr).start));
+  const years = [...new Set(real.map((tr) => tripRange(tr).start!.slice(0, 4)))].sort().reverse();
+  const thisY = todayStr().slice(0, 4);
+  const [sel, setSel] = useState<string>(() => (years.includes(thisY) ? thisY : 'all'));
+  const y = sel === 'all' ? '' : sel;
+  const mine = real.filter((tr) => tripRange(tr).start!.startsWith(y));
+  if (!real.length) return null;
+  const title = sel === 'all' ? t('allTitle') : t('yearTitle', { y });
   // 泊数：旅の日数-1。ホテルの入力が一部だけでも（連泊を1件で入れていない等）少なく数えないよう、多いほうを使う
   const nights = mine.reduce((a, tr) => {
     const h = hotelNights(tr);
@@ -1046,10 +1052,19 @@ function YearSummary({ trips }: { trips: Trip[]; rate: RateInfo }) {
     tripCountries(tr).forEach((c) => countries.add(c));
   });
   const cityNames = [...cities.values()].map((c) => (getLang() === 'ja' ? c.ja : c.en));
-  const msg = `${t('yearTitle', { y })}\n${t('ysTrips')} ${mine.length} / ${t('ysCountries')} ${countries.size} / ${t('ysPlaces')} ${cities.size} / ${t('ysNights')} ${nights}${countries.size ? `\n${[...countries].map(flag).join('')}` : ''}${cityNames.length ? `\n${cityNames.join('・')}` : ''}\n— Tripfold`;
+  const msg = `${title}\n${t('ysTrips')} ${mine.length} / ${t('ysCountries')} ${countries.size} / ${t('ysPlaces')} ${cities.size} / ${t('ysNights')} ${nights}${countries.size ? `\n${[...countries].map(flag).join('')}` : ''}${cityNames.length ? `\n${cityNames.join('・')}` : ''}\n— Tripfold`;
   return (
     <>
-      <Text style={[s.sec, { marginTop: 14 }]}>{t('yearTitle', { y }).toUpperCase()}</Text>
+      <Text style={[s.sec, { marginTop: 14 }]}>{title.toUpperCase()}</Text>
+      {years.length > 0 && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingBottom: 8 }}>
+          {[...years, 'all'].map((k) => (
+            <Pressable key={k} onPress={() => setSel(k)} style={{ backgroundColor: sel === k ? C.ink : C.chip, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 7 }}>
+              <Text style={[s.chipText, sel === k && { color: C.bg }]}>{k === 'all' ? t('allChip') : k}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      )}
       <View style={s.yearCard}>
         <View style={{ flexDirection: 'row' }}>
           {[
