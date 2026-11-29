@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Image, ImageBackground, Linking, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -8,7 +8,7 @@ import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
 import * as A from 'astronomy-engine';
 import * as S from './src/sky';
-import { t, fmtTime, fmtDay, fmtDayTime, compassL, showerName, apiLang, setLang, lang, LANGS, Lang, DOT, rng, par } from './src/i18n';
+import { t, fmtTime, fmtDay, fmtDayTime, compassL, showerName, apiLang, setLang, lang, LANGS, Lang, DOT, rng, par, setTZ, ymdIn } from './src/i18n';
 
 const DEFAULT_PREFS = { aurora: true, golden: true, stars: true, events: true, sunset: false };
 const SERVERS = ['https://tripfold.net/skylab', 'https://skylab.160-251-171-249.sslip.io'];
@@ -67,7 +67,7 @@ async function userId() {
   return id;
 }
 
-type Loc = { lat: number; lon: number; name: string };
+type Loc = { lat: number; lon: number; name: string; tz?: string };
 type Tab = 'home' | 'calendar' | 'report' | 'settings';
 
 let lastTab: 'home' | 'calendar' | 'report' | 'settings' = 'home';
@@ -117,14 +117,20 @@ function Main({ onLang }: { onLang: (l: Lang) => void }) {
   }, []);
   useEffect(() => { locate(); }, [locate]);
 
+  useEffect(() => { setTZ(loc?.tz); }, [loc]);
+  // 場所が変わったら、前の場所のデータは消してから読み直す（取得に失敗したとき前の場所の結果が残らないように）
+  const dataKey = useRef('');
   const load = useCallback(async () => {
     if (!loc) return;
+    const k = `${loc.lat.toFixed(3)},${loc.lon.toFixed(3)}`;
+    if (dataKey.current !== k) { setData(null); setAt(null); }
     setBusy(true); setErr(false);
     try {
       let j: any = null;
       try { j = await api(`/api/sky?lat=${loc.lat.toFixed(3)}&lon=${loc.lon.toFixed(3)}`); } catch {}
       const weather = j?.weather?.hours?.length ? j.weather : await directWeather(loc.lat, loc.lon);
       if (!j && !weather) throw new Error('offline');
+      dataKey.current = k;
       setData({ weather, aurora: j?.aurora ?? null, kp_forecast: j?.kp_forecast ?? null, calibration: j?.calibration ?? null });
       setMeta({ issued_at: j?.issued_at ?? new Date().toISOString() });
       setAt(new Date());
@@ -431,9 +437,9 @@ function Calendar({ loc, onReport }: { loc: Loc; onReport: (k: string) => void }
   }, [loc]);
   const first = new Date(ym.y, ym.m, 1), days = new Date(ym.y, ym.m + 1, 0).getDate();
   const offset = (first.getDay() + 6) % 7;
-  const inMonth = events.filter((e) => e.d.getFullYear() === ym.y && e.d.getMonth() === ym.m);
+  const inMonth = events.filter((e) => { const p = ymdIn(e.d); return p.y === ym.y && p.m === ym.m; });
   const byDay = new Map<number, Ev[]>();
-  inMonth.forEach((e) => { const k = e.d.getDate(); byDay.set(k, [...(byDay.get(k) || []), e]); });
+  inMonth.forEach((e) => { const k = ymdIn(e.d).d; byDay.set(k, [...(byDay.get(k) || []), e]); });
   const list = sel ? byDay.get(sel) || [] : inMonth;
   const shift = (k: number) => { const d = new Date(ym.y, ym.m + k, 1); setYm({ y: d.getFullYear(), m: d.getMonth() }); setSel(null); };
   return (
@@ -451,7 +457,7 @@ function Calendar({ loc, onReport }: { loc: Loc; onReport: (k: string) => void }
           {Array.from({ length: offset }).map((_, i) => <View key={'e' + i} style={st.calCell} />)}
           {Array.from({ length: days }).map((_, i) => {
             const d = i + 1, ev = byDay.get(d);
-            const today = ym.y === now.getFullYear() && ym.m === now.getMonth() && d === now.getDate();
+            const nt = ymdIn(now), today = ym.y === nt.y && ym.m === nt.m && d === nt.d;
             return (
               <Pressable key={d} onPress={() => setSel(sel === d ? null : d)} style={st.calCell}>
                 <View style={[st.calDay, today && { backgroundColor: C.accent }, sel === d && { borderColor: C.accent, borderWidth: 1 }]}>
@@ -586,7 +592,7 @@ function PlacePicker({ open, onClose, onPick }: { open: boolean; onClose: () => 
         <ScrollView style={{ marginTop: 8 }}>
           {res && !res.length && <Text style={[st.sub, { marginTop: 10 }]}>{t.noResults}</Text>}
           {(res || []).map((x, i) => (
-            <Pressable key={i} onPress={() => onPick({ lat: x.lat, lon: x.lon, name: [x.name, x.country].filter(Boolean).join(', ') })} style={{ paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line }}>
+            <Pressable key={i} onPress={() => onPick({ lat: x.lat, lon: x.lon, tz: x.tz || undefined, name: [x.name, x.country].filter(Boolean).join(', ') })} style={{ paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line }}>
               <Text style={st.line}>{x.name}</Text><Text style={st.small}>{[x.admin, x.country].filter(Boolean).join(', ')}</Text>
             </Pressable>
           ))}

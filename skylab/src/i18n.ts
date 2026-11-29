@@ -163,8 +163,22 @@ const SHOWERS: Record<string, Partial<Record<Lang, string>>> = {
 };
 /** 流星群の名前を今の言語で */
 export const showerName = (s: { id: string; ja: string; en: string }) => (lang === 'ja' ? s.ja : lang === 'en' ? s.en : SHOWERS[s.id]?.[lang] || s.en);
-export const fmtTime = (d?: Date) => (d ? d.toLocaleTimeString(localeOf(lang), { hour: '2-digit', minute: '2-digit' }) : '');
-export const fmtDay = (d: Date) => d.toLocaleDateString(localeOf(lang), { month: 'short', day: 'numeric', weekday: 'short' });
+// 選んだ場所の時刻で表示する（現在地のときは端末の時刻）。対応していない端末では端末の時刻のまま
+let TZ: string | undefined;
+export function setTZ(tz?: string) { TZ = tz || undefined; }
+const withTZ = (o: Intl.DateTimeFormatOptions): Intl.DateTimeFormatOptions => (TZ ? { ...o, timeZone: TZ } : o);
+function safe(f: (o: Intl.DateTimeFormatOptions) => string, o: Intl.DateTimeFormatOptions) { try { return f(withTZ(o)); } catch { return f(o); } }
+export const fmtTime = (d?: Date) => (d ? safe((o) => d.toLocaleTimeString(localeOf(lang), o), { hour: '2-digit', minute: '2-digit' }) : '');
+export const fmtDay = (d: Date) => safe((o) => d.toLocaleDateString(localeOf(lang), o), { month: 'short', day: 'numeric', weekday: 'short' });
+// その場所での年・月・日（カレンダーの日付分け用）
+export function ymdIn(d: Date): { y: number; m: number; d: number } {
+  try {
+    const s = d.toLocaleDateString('en-CA', withTZ({ year: 'numeric', month: '2-digit', day: '2-digit' }));
+    const m = s.match(/(\d{4})-(\d{2})-(\d{2})/);
+    if (m) return { y: +m[1], m: +m[2] - 1, d: +m[3] };
+  } catch {}
+  return { y: d.getFullYear(), m: d.getMonth(), d: d.getDate() };
+}
 export const fmtDayTime = (d: Date) => `${fmtDay(d)} ${fmtTime(d)}`;
 /** 区切り・範囲・かっこ（日本語・中国語は全角、ほかは半角） */
 const wide = () => lang === 'ja' || lang === 'zh-Hans' || lang === 'zh-Hant';
