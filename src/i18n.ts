@@ -91,7 +91,7 @@ const ja = {
   packKids: 'おむつ,おしりふき,着替え（多め）,おやつ,おもちゃ,母子手帳',
   yearTitle: '{y}年のまとめ',
   allTitle: "これまでの旅のまとめ",
-  allChip: "これまで全部",
+  allChip: "全て",
   dnaMyType: '私の旅タイプ', dnaAll16: '16タイプ一覧', dnaYou: 'あなた', dnaDetail: 'くわしい15の特徴',
   dnaMatchCardTitle: '旅の相性一覧', dnaMatchSec: '旅の相性', dnaMatchSub: '4文字のどこが違うかで、一緒に旅したときの相性が決まります。タイプを押すと説明が出ます。', dnaMatchShare: '相性一覧を画像で共有', dnaChart: '16タイプ 相性早見表', dnaChartTap: 'マスを押すと、その2タイプの関係が出ます',
   ysTrips: '旅行', ysNights: '泊', ysPlaces: '都市', ysCountries: '国', ysFlights: 'フライト',
