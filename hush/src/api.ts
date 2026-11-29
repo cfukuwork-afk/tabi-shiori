@@ -99,6 +99,7 @@ export async function deleteMe() {
 export const createRoom = async (name: string) => keep(await call<Sync & { room: Room }>('POST', '/v1/rooms', { name }));
 export const joinRoom = async (code: string) => keep(await call<Sync & { room: Room }>('POST', '/v1/join', { code }));
 export const renameRoom = async (id: string, name: string) => keep(await call<Sync>('PATCH', `/v1/rooms/${id}`, { name }));
+export const deleteRoom = async (id: string) => keep(await call<Sync>('DELETE', `/v1/rooms/${id}`));
 export const leaveRoom = async (id: string) => keep(await call<Sync>('POST', `/v1/rooms/${id}/leave`));
 export const muteRoom = (id: string, mute: boolean) => call('POST', `/v1/rooms/${id}/mute`, { mute });
 export const startWork = async (what: string) => keep(await call<Sync>('POST', '/v1/work/start', { what }));
