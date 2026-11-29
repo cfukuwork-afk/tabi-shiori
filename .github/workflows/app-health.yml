@@ -1,0 +1,39 @@
+name: app-health
+# リリース前の点検：Expo SDK に合わないパッケージ・足りないパッケージを直し、expo-doctor の結果を残す
+on:
+  workflow_dispatch:
+    inputs:
+      fix: {description: '見つかった問題を直して保存する', default: 'true'}
+permissions:
+  contents: write
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        app: ['.', skylab, hush, nowmoji]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: check and fix
+        working-directory: ${{ matrix.app }}
+        run: |
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+          if [ "${{ inputs.fix }}" = "true" ]; then
+            npx expo install --fix || true
+            # 入れないとアプリが落ちることがある、必須の相方パッケージ
+            if grep -q '"@expo/vector-icons"' package.json && ! grep -q '"expo-font"' package.json; then npx expo install expo-font; fi
+          fi
+          npx expo install --check > ../health_${{ strategy.job-index }}.txt 2>&1 || true
+          npx expo-doctor >> ../health_${{ strategy.job-index }}.txt 2>&1 || true
+          cat ../health_${{ strategy.job-index }}.txt | grep -v '^\s*at ' | tail -60
+      - name: save
+        if: inputs.fix == 'true'
+        run: |
+          git config user.name app-bot && git config user.email app-bot@users.noreply.github.com
+          git add ${{ matrix.app }}/package.json ${{ matrix.app }}/package-lock.json
+          git diff --cached --quiet || (git commit -m "Fix Expo SDK package versions (${{ matrix.app }})" && for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done)
