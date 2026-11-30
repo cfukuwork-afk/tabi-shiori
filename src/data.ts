@@ -354,8 +354,10 @@ export function settle(t: Trip, r: RateInfo) {
   });
   const bal = ids.map((i) => ({ id: i, v: paid[i] - owe[i] }));
   const pay: { from: string; to: string; amount: number }[] = [];
-  const cred = bal.filter((b) => b.v > 0.5).sort((a, b) => b.v - a.v);
-  const debt = bal.filter((b) => b.v < -0.5).sort((a, b) => a.v - b.v);
+  // 端数の扱い：円なら0.5円未満、ポンド・ドル・ユーロなら0.5ペンス・セント未満を「済み」とみなす（以前は通貨に関係なく0.5で、49ペンスの貸し借りが消えていた）
+  const eps = 0.5 / 10 ** (findCurrency(r.base)?.decimals ?? 2);
+  const cred = bal.filter((b) => b.v > eps).sort((a, b) => b.v - a.v);
+  const debt = bal.filter((b) => b.v < -eps).sort((a, b) => a.v - b.v);
   let i = 0;
   let j = 0;
   while (i < debt.length && j < cred.length) {
@@ -363,8 +365,8 @@ export function settle(t: Trip, r: RateInfo) {
     pay.push({ from: debt[i].id, to: cred[j].id, amount: x });
     debt[i].v += x;
     cred[j].v -= x;
-    if (debt[i].v > -0.5) i++;
-    if (cred[j].v < 0.5) j++;
+    if (debt[i].v > -eps) i++;
+    if (cred[j].v < eps) j++;
   }
   return { paid, owe, pay };
 }
