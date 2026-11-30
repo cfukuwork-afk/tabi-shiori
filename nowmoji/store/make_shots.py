@@ -104,10 +104,16 @@ async def run():
         await pg.fill('input','あなた' if JA else 'Me'); await pg.get_by_role('button',name='はじめる' if JA else 'Get started').click(); await pg.wait_for_timeout(1200)
         auth=await pg.evaluate("localStorage.getItem('nm.auth.v1')")
         r=call(auth,'POST','/v1/groups',{'name':G}); code=r['group']['code']; gid=r['group']['id']
-        call(auth,'POST',f'/v1/groups/{gid}/posts',{'kind':'kao','mood':'happy','word':'おはよ' if JA else 'morning'})
-        for n,(k,m,w) in zip(NAMES[:4],POSTS[:4]):
+        mine=call(auth,'POST',f'/v1/groups/{gid}/posts',{'kind':'kao','mood':'happy','word':'おはよ' if JA else 'morning'})['post']['id']
+        friend_posts=[]
+        for i,(n,(k,m,w)) in enumerate(zip(NAMES[:4],POSTS[:4])):
             u=call(None,'POST','/v1/register',{'name':n,'lang':LANG}); tk=u['uid']+'.'+u['token']
-            call(tk,'POST','/v1/join',{'code':code}); call(tk,'POST',f'/v1/groups/{gid}/posts',{'kind':k,'mood':m,'word':w})
+            call(tk,'POST','/v1/join',{'code':code}); friend_posts.append(call(tk,'POST',f'/v1/groups/{gid}/posts',{'kind':k,'mood':m,'word':w})['post']['id'])
+            # 友だちから自分の気分にリアクション（新機能）
+            if i in (1,2): call(tk,'POST',f'/v1/groups/{gid}/react',{'post':mine,'r':[0,5][i-1]})
+        # 自分からも友だちの気分にリアクション
+        call(auth,'POST',f'/v1/groups/{gid}/react',{'post':friend_posts[0],'r':2})
+        await pg.evaluate("localStorage.setItem('nm.wguide.v1','done')")  # ウィジェットの案内は消して撮る
         await pg.reload(); await pg.wait_for_timeout(2500)
         await pg.screenshot(path='/tmp/s1.png')
         await pg.get_by_text('キャラ' if JA else 'Character',exact=True).click(); await pg.wait_for_timeout(300)
