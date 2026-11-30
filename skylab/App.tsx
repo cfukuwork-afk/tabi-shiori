@@ -156,7 +156,8 @@ function Main({ onLang }: { onLang: (l: Lang) => void }) {
       const weather = j?.weather?.hours?.length ? j.weather : await directWeather(loc.lat, loc.lon);
       if (!j && !weather) throw new Error('offline');
       dataKey.current = k;
-      setData({ weather, aurora: j?.aurora ?? null, kp_forecast: j?.kp_forecast ?? null, calibration: j?.calibration ?? null });
+      // 近くの空港の観測（いまの空）を、今〜3時間先の予報に混ぜる
+      setData(S.applyObs({ weather, aurora: j?.aurora ?? null, kp_forecast: j?.kp_forecast ?? null, calibration: j?.calibration ?? null, obs: j?.obs ?? null }));
       setMeta({ issued_at: j?.issued_at ?? new Date().toISOString() });
       setAt(new Date());
     } catch { setErr(true); }
@@ -291,6 +292,19 @@ function Home(p: { loc: Loc | null; locErr: boolean; locate: () => void; openPic
     <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 28 }} refreshControl={<RefreshControl refreshing={p.busy} onRefresh={p.reload} tintColor={C.accent} />}>
       <Text style={st.h1}>{t.today}</Text>
       <View style={st.h1Line} />
+      {/* いまの空：近くの空港の実際の観測。今〜3時間先の％はこれを優先して出している */}
+      {p.data.obs ? (() => {
+        const o = p.data.obs!;
+        const k = S.obsKind(o);
+        const words = [k.wx && t.obsWx[k.wx], k.sky && t.obsSky[k.sky]].filter(Boolean).join(' · ');
+        return words ? (
+          <View style={[st.card, { paddingVertical: 10, marginBottom: 10 }]}>
+            <Text style={st.small}>{t.obsNow}</Text>
+            <Text style={[st.h2, { marginTop: 2 }]}>{words}</Text>
+            <Text style={[st.small, { marginTop: 2 }]}>{t.obsAt(o.id, fmtTime(new Date(o.at)), o.km)}</Text>
+          </View>
+        ) : null;
+      })() : null}
       {pick && <Hero it={pick} onPress={() => p.onOpen(pick)} />}
       {sorted.filter((i) => i !== pick).map((it, i) => <Row key={it.key + i} it={it} onPress={() => p.onOpen(it)} />)}
       {p.at && <Text style={[st.small, { textAlign: 'center', marginTop: 14 }]}>{t.updated(fmtTime(p.at))}</Text>}

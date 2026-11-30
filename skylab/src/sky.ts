@@ -4,7 +4,7 @@
 import * as A from 'astronomy-engine';
 
 // 予測ロジックの版。判定を変えたら必ず上げる（報告・予測ログに記録し、版ごとに精度を比べる）
-export const ENGINE_VERSION = 'sky-1.2.0'; // 1.2.0：空が見えるかに雨を入れ、予報どうしが割れているときは曇り寄りに見る
+export const ENGINE_VERSION = 'sky-1.3.0'; // 1.2.0：雨の時間は見えない・予報が割れたら曇り寄り。1.3.0：近くの空港の観測を今〜3時間先に混ぜる
 
 // 晴れ間の確率の較正表（サーバーが配る。過去の予報と空港観測から作ったもの）。無いときは雲量から素朴に出し、信頼度を下げる
 export type Calib = { by_lead: Record<string, { table: { lo: number; hi: number; n: number; p: number }[] }> } | null;
@@ -29,13 +29,17 @@ export type Hour = {
   t: string;
   cloud_cover: V; cloud_cover_low: V; cloud_cover_mid: V; cloud_cover_high: V;
   precipitation: V; showers: V; visibility: V; temperature_2m: V;
+  obs?: { c: number; w: number }; // 近くの空港の観測で上書きする雲の量と、その重み（観測の直後は1、3時間で0）
 };
+/** 近くの空港の最新の観測（METAR）。サーバーが50km以内・2時間以内のものを返す */
+export type Obs = { id: string; km: number; at: string; wx: string; cloud: number | null; clearLow: boolean; precip: boolean; fog: boolean; vis_m: number | null };
 type V = { mean: number; min: number; max: number; n: number } | null;
 export type SkyData = {
   calibration?: Calib;
   weather: { hours: Hour[]; models: string[] } | null;
   aurora: { overhead: number; visible_max: number; visible_km: number | null; visible_dir: number | null; reach_km: number; observed: string; valid: string } | null;
   kp_forecast: { t: string; kp: number; kind: string; scale: string | null }[] | null;
+  obs?: Obs | null;
 };
 export type Item = {
   key: string;
@@ -84,12 +88,44 @@ const m = (v: V) => (v ? v.mean : null);
  *  ・雨が降っている時間は空は見えない（雲の量だけだと、雨でも7割などと出てしまう）
  *  ・予報どうしが大きく割れている（例：40%と100%）ときは、平均ではなく曇り寄りに見る */
 export function skyCloud(h: Hour): number | null {
+  const base = modelCloud(h);
+  // 観測があれば、今〜3時間先は観測を優先して混ぜる
+  if (h.obs && h.obs.w > 0) return base == null ? h.obs.c : h.obs.w * h.obs.c + (1 - h.obs.w) * base;
+  return base;
+}
+function modelCloud(h: Hour): number | null {
   const c = h.cloud_cover;
   if (!c) return null;
   const rain = Math.max(m(h.precipitation) ?? 0, m(h.showers) ?? 0);
   const rainMax = Math.max(h.precipitation?.max ?? 0, h.showers?.max ?? 0);
   if (rain >= 0.1 || rainMax >= 0.5) return 100;
   return c.max - c.min > 40 ? (c.mean + c.max) / 2 : c.mean;
+}
+/** 空港の観測を予報に混ぜる：観測から1時間は観測そのまま、そのあと3時間までに予報へ戻す */
+export function applyObs(d: SkyData): SkyData {
+  const o = d.obs;
+  if (!o || !d.weather) return d;
+  const at = Date.parse(o.at);
+  if (!isFinite(at)) return d;
+  const hours = d.weather.hours.map((h) => {
+    const lead = (Date.parse(h.t) - at) / 3600e3;
+    if (lead < -1 || lead > 3) return h;
+    const w = lead <= 1 ? 1 : Math.max(0, 1 - (lead - 1) / 2);
+    const base = modelCloud(h);
+    // 雨・雪・霧なら空は見えない。自動の観測の「低い雲なし」は高い雲を見ていないので、予報より少し晴れ寄りに見るだけ
+    const c = o.precip || o.fog ? 100 : o.clearLow && (o.cloud ?? 0) === 0 ? (base ?? 50) * 0.6 : o.cloud ?? base;
+    return c == null ? h : { ...h, obs: { c, w } };
+  });
+  return { ...d, weather: { ...d.weather, hours } };
+}
+/** 観測を言葉にする材料（どの天気か・雲の多さ） */
+export function obsKind(o: Obs): { wx: string | null; sky: string | null } {
+  const w = o.wx.split(/\s+/).filter((x) => x && !x.startsWith('VC'));
+  const has = (re: RegExp) => w.some((x) => re.test(x));
+  const wx = has(/TS/) ? 'thunder' : has(/SN|SG|PL/) ? 'snow' : has(/SH/) ? 'showers' : has(/DZ/) ? 'drizzle' : has(/RA/) ? 'rain' : has(/FG/) || (o.vis_m != null && o.vis_m < 1000) ? 'fog' : has(/BR|HZ/) ? 'mist' : null;
+  const c = o.cloud;
+  const sky = c == null ? null : c === 0 ? (o.clearLow ? 'noLow' : 'clear') : c <= 19 ? 'few' : c <= 44 ? 'partly' : c <= 75 ? 'mostly' : 'overcast';
+  return { wx, sky };
 }
 
 // 夕焼け・朝焼け（実験）：色づくのは中・上層の雲に低い角度の光が当たるとき。地平線側の低い雲・雨は光を遮る
