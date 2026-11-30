@@ -8,6 +8,21 @@ import { bookingTz, tripTz, cachedGeos } from './geo';
 import { estimate } from './eta';
 import { AIRPORT_NAME } from './airports';
 
+/** 共有した旅行の通知を受け取るための、この端末の宛先（通知を許可しているときだけ） */
+let pushTok: string | null | undefined;
+export async function pushToken(): Promise<string | null> {
+  if (Platform.OS === 'web') return null;
+  if (pushTok !== undefined) return pushTok;
+  try {
+    if (!(await Notifications.getPermissionsAsync()).granted) return null;
+    const Constants = require('expo-constants').default;
+    pushTok = (await Notifications.getExpoPushTokenAsync({ projectId: Constants.expoConfig?.extra?.eas?.projectId })).data;
+  } catch {
+    pushTok = null;
+  }
+  return pushTok ?? null;
+}
+
 export async function askPermission() {
   if (Platform.OS === 'web') return false;
   try {
@@ -28,7 +43,10 @@ const at = (date: string, time: string) => {
 };
 
 /** すべての通知を作り直す（iOS は最大64件なので近いものから60件） */
-export async function rescheduleAll(trips: Trip[], on: boolean) {
+export async function rescheduleAll(trips: Trip[], on: boolean, opt: { remind?: number[]; eve?: boolean } = {}) {
+  // 予定の何分前に知らせるか（設定で選ぶ。前は1時間前だけ）
+  const remind = opt.remind?.length ? opt.remind : [60];
+  const IN: Record<number, string> = { 1440: 'in1d', 180: 'in3h', 60: 'in1h', 30: 'in30m' };
   if (Platform.OS === 'web') return;
   try {
     await Notifications.cancelAllScheduledNotificationsAsync();
@@ -52,7 +70,7 @@ export async function rescheduleAll(trips: Trip[], on: boolean) {
         prev.setDate(prev.getDate() - 1);
         const prevStr = `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}-${String(prev.getDate()).padStart(2, '0')}`;
         const eve = localToDate(prevStr, '20:00', tripTz(trip));
-        list.push({
+        if (opt.eve !== false) list.push({
           when: eve,
           title: `${t('nTomorrow')} · ${trip.name}`,
           body: items
@@ -73,6 +91,16 @@ export async function rescheduleAll(trips: Trip[], on: boolean) {
             const move = e && e.mode !== 'far' ? e.min : b.type === 'flight' ? 60 : 30;
             const buffer = b.type === 'flight' ? 120 : 15;
             const leave = new Date(localToDate(date, it.time, bookingTz(b, trip)).getTime() - (buffer + move) * 60000);
+            // 家を出る時間より前の「前日・3時間前」も選んでいれば知らせる
+            remind
+              .filter((m) => m * 60000 > (buffer + move) * 60000)
+              .forEach((m) =>
+                list.push({
+                  when: new Date(localToDate(date, it.time!, bookingTz(b, trip)).getTime() - m * 60000),
+                  title: `${t(IN[m] as any)} · ${b.title || typeName(b.type)} · ${it.time}`,
+                  body: [b.from && b.to ? `${b.from} → ${b.to}` : b.from, b.code ? `${t('code')} ${b.code}` : ''].filter(Boolean).join('  ·  ') || prettyDate(date),
+                }),
+              );
             list.push({
               when: leave,
               title: `${t(b.type === 'flight' ? 'nLeaveAirport' : 'nLeaveStation')} · ${b.title || typeName(b.type)}`,
@@ -80,14 +108,15 @@ export async function rescheduleAll(trips: Trip[], on: boolean) {
             });
             return;
           }
-          const before = 60;
           // 時刻は現地時間なので、その場所のタイムゾーンで実際の時刻に直す
-          const w = new Date(localToDate(date, it.time, bookingTz(b, trip)).getTime() - before * 60000);
-          list.push({
-            when: w,
-            title: `${b.title || typeName(b.type)} · ${it.time}`,
-            body: [b.from && b.to ? `${b.from} → ${b.to}` : b.from, b.code ? `${t('code')} ${b.code}` : ''].filter(Boolean).join('  ·  ') || prettyDate(date),
-          });
+          const start = localToDate(date, it.time, bookingTz(b, trip)).getTime();
+          for (const m of remind) {
+            list.push({
+              when: new Date(start - m * 60000),
+              title: `${t(IN[m] as any)} · ${b.title || typeName(b.type)} · ${it.time}`,
+              body: [b.from && b.to ? `${b.from} → ${b.to}` : b.from, b.code ? `${t('code')} ${b.code}` : ''].filter(Boolean).join('  ·  ') || prettyDate(date),
+            });
+          }
         });
       }),
     );

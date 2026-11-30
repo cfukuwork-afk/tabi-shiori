@@ -191,7 +191,7 @@ export async function syncTrip(trip: Trip): Promise<{ trip: Trip; rev: number; p
   if (!sh) return null;
   if (sh.dirty) {
     const up = await uploadPhotos(trip, sh.code);
-    const res = await call(`/v1/trips/${sh.code}`, { method: 'PUT', body: JSON.stringify({ trip: strip(up) }) });
+    const res = await call(`/v1/trips/${sh.code}`, { method: 'PUT', body: JSON.stringify({ trip: strip(up), from: trip.myId ?? '' }) });
     res.trip = safe(res.trip);
     await downloadPhotos(res.trip);
     return { trip: res.trip, rev: res.rev, pushed: true };
@@ -228,3 +228,14 @@ export async function fetchPub(id: string): Promise<PubTrip> {
   return call(`/v1/pub/${encodeURIComponent(id)}`);
 }
 export const pubUrl = (id: string) => `${SITE}/t/${id}`;
+
+/** 共有した旅行の通知（支出の追加・入力し終わった・精算のお知らせ）をこの端末で受け取る */
+const pushDone = new Set<string>();
+export async function registerTripPush(trip: Trip, token: string, lang: string, home: string) {
+  const sh = trip.share;
+  if (!sh || !trip.myId) return;
+  const key = `${sh.code}|${trip.myId}|${token}|${lang}|${home}`;
+  if (pushDone.has(key)) return;
+  await call(`/v1/trips/${sh.code}/push`, { method: 'POST', body: JSON.stringify({ token, member: trip.myId, lang, home, replace: true }) });
+  pushDone.add(key);
+}

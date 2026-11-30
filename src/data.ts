@@ -55,7 +55,7 @@ export type Booking = {
   u?: number;
 };
 
-export type Member = { id: string; name: string; u?: number };
+export type Member = { id: string; name: string; u?: number; done?: number }; // done：共有した旅で「自分の分は入力し終わった」を押した時刻
 
 export type ExpenseCat = 'meal' | 'move' | 'shop' | 'sight' | 'etc';
 export const EXP_CATS: { id: ExpenseCat; icon: string }[] = [
@@ -99,10 +99,11 @@ export type Trip = {
   tombBy?: Record<string, string>; // 消した人（id → メンバーのid）
   bin?: { item: Expense; at: number; by?: string }[]; // 最近消された支出（この端末だけ。戻せるように30日・30件まで）
   metaU?: number; // 名前・表紙・予算を変えた時刻
+  settledAt?: number; // 「精算が終わった」を押した時刻（精算のお知らせを止める）
   createdAt: number;
 };
 
-export type Settings = { inspire?: boolean; home: string; myName: string; lang: Lang; onboarded: boolean; notify: boolean; mapApp?: 'ask' | 'apple' | 'google'; theme?: 'auto' | 'light' | 'dark' };
+export type Settings = { inspire?: boolean; home: string; myName: string; lang: Lang; onboarded: boolean; notify: boolean; remind?: number[]; eve?: boolean; mapApp?: 'ask' | 'apple' | 'google'; theme?: 'auto' | 'light' | 'dark' };
 
 export type RateInfo = { base: string; rates: Record<string, number>; updatedAt: number };
 
@@ -334,6 +335,29 @@ export function tripTotal(t: Trip, r: RateInfo) {
 }
 
 /** 割り勘：だれがいくら払って、だれが誰にいくら渡せばいいか（母国通貨） */
+/** 貸し借りの内訳：その人の差し引き（払った額−自分の分）に、どの予定・支出がいくら効いているか */
+export function settleDetail(t: Trip, r: RateInfo, id: string) {
+  const ids = t.members.map((m) => m.id);
+  const out: { title: string; type?: string; date: string; paid: number; share: number; effect: number }[] = [];
+  const items = [
+    ...t.bookings.filter((b) => !b.cancelled).map((b) => ({ title: b.title, type: b.type as string | undefined, date: b.start, price: b.price, currency: b.currency, paidBy: b.paidBy, splitWith: b.splitWith, home: undefined as number | undefined })),
+    ...(t.expenses ?? []).map((e) => ({ title: e.title, type: undefined as string | undefined, date: e.date, price: e.amount, currency: e.currency, paidBy: e.paidBy, splitWith: e.splitWith, home: expHome(e, r) })),
+  ];
+  for (const b of items) {
+    if (!b.price || !isFinite(b.price)) continue;
+    const v = b.home ?? toHome(b.price, b.currency || r.base, r);
+    if (!isFinite(v)) continue;
+    const payer = b.paidBy && ids.includes(b.paidBy) ? b.paidBy : ids[0];
+    const sel = [...new Set(b.splitWith ?? [])].filter((i) => ids.includes(i));
+    const among = sel.length ? sel : ids;
+    const paid = payer === id ? v : 0;
+    const share = among.includes(id) ? v / among.length : 0;
+    if (!paid && !share) continue;
+    out.push({ title: b.title || '', type: b.type, date: b.date || '', paid, share, effect: paid - share });
+  }
+  return out.sort((a, b) => Math.abs(b.effect) - Math.abs(a.effect));
+}
+
 export function settle(t: Trip, r: RateInfo) {
   const ids = t.members.map((m) => m.id);
   const paid: Record<string, number> = {};

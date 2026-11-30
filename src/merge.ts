@@ -10,7 +10,7 @@ export function toBin(bin: Trip['bin'], add: { item: Expense; at: number; by?: s
 }
 
 const COLLECTIONS = ['bookings', 'expenses', 'checklist', 'members', 'wishes', 'inbox'] as const;
-const META = ['name', 'emoji', 'cover', 'budget'] as const;
+const META = ['name', 'emoji', 'cover', 'budget', 'settledAt'] as const;
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** 前と後を比べて、変わった項目に時刻を、消えた項目に「消した記録」をつける */

@@ -39,7 +39,7 @@ import { estimate, fmtKm } from './src/eta';
 import MapTab, { tripStops } from './src/MapTab';
 import { fetchMeta, firstUrl, platformOf } from './src/wish';
 import { stamp, mergeTrip } from './src/merge';
-import { photoLimited, setSyncPlus } from './src/sync';
+import { photoLimited, registerTripPush, setSyncPlus } from './src/sync';
 import { fetchPub, fetchShared, loadPhotoMap, localPhoto, normCode, prettyCode, publishTrip, pubUrl, startShare, syncTrip, unpublishTrip, updatePub, type PubTrip } from './src/sync';
 import {
   Booking,
@@ -74,6 +74,7 @@ import {
   saveSettings,
   saveTrips,
   settle,
+  settleDetail,
   shiftDate,
   timeline,
   todayStr,
@@ -90,7 +91,7 @@ import { CURRENCIES, CUR_COUNTRIES, findCurrency } from './src/currencies';
 import { C, applyTheme, cleanNum, isDark, shadow } from './src/theme';
 import { restyleMap } from './src/MapTab';
 import { ocrAvailable, recognizeReceipt } from './modules/receipt-ocr';
-import { askPermission, rescheduleAll } from './src/notify';
+import { askPermission, pushToken, rescheduleAll } from './src/notify';
 import { toMyTime, tzToMyTime, localToDate } from './src/airports';
 import { Directory, File as FSFile, Paths } from 'expo-file-system';
 import * as ExpoLinking from 'expo-linking';
@@ -373,8 +374,8 @@ function Main() {
     resetShareIntent();
   }, [hasShareIntent]);
   useEffect(() => {
-    if (ready) rescheduleAll(trips, settings.notify);
-  }, [trips, settings.notify, settings.lang, ready]);
+    if (ready) rescheduleAll(trips, settings.notify, { remind: settings.remind, eve: settings.eve });
+  }, [trips, settings.notify, settings.lang, ready, (settings.remind ?? []).join(), settings.eve]);
   // ホーム画面ウィジェット・ロック画面のライブアクティビティ（App Store 版のみ）
   useEffect(() => {
     if (!ready || !widgetsAvailable) return;
@@ -441,6 +442,23 @@ function Main() {
     });
   const tripsRef = useRef(trips);
   tripsRef.current = trips;
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+  // 共有した旅行の通知を押したら、その旅行を開いて最新にする
+  useEffect(() => {
+    if (Platform.OS === 'web' || !ready) return;
+    const N = require('expo-notifications');
+    const go = (r: any) => {
+      const d = r?.notification?.request?.content?.data;
+      if (d?.t !== 'trip' || !d.code) return;
+      const tr = tripsRef.current.find((x) => x.share?.code === d.code);
+      if (tr) setOpenId(tr.id);
+      syncAll();
+    };
+    N.getLastNotificationResponseAsync?.().then(go).catch(() => {});
+    const sub = N.addNotificationResponseReceivedListener(go);
+    return () => sub.remove();
+  }, [ready]);
   const syncing = useRef(false);
   // 共有の状態：最後にサーバーと話せた時刻と、つながらないときの理由（画面に出す）
   const [syncStat, setSyncStat] = useState<Record<string, { ok: number; err?: string }>>({});
@@ -453,6 +471,11 @@ function Main() {
         try {
           const r = await syncTrip(tr);
           if (r) applyRemote(tr.id, r.trip, r.rev, seq);
+          // ほかのメンバーの変更・精算のお知らせを、アプリを閉じていても受け取れるように（通知を許可しているときだけ）
+          if (settingsRef.current.notify) {
+            const tok = await pushToken();
+            if (tok) registerTripPush(tr, tok, getLang(), settingsRef.current.home).catch(() => {});
+          }
           setSyncStat((p) => ({ ...p, [tr.id]: { ok: Date.now() } }));
         } catch (e: any) {
           const err = e?.status === 404 ? 'syncErrGone' : e?.status ? 'syncErrServer' : e?.message === 'bad trip' ? 'syncErrData' : 'syncErrNet';
@@ -2605,6 +2628,7 @@ function MoneyTab({ trip, rate, onChange, onShare }: { trip: Trip; rate: RateInf
   const total = tripTotal(trip, rate);
   const [name, setName] = useState('');
   const [delM, setDelM] = useState<string | null>(null);
+  const [detail, setDetail] = useState<string | null>(null);
   const st = settle(trip, rate);
   const nameOf = (id: string) => trip.members.find((m) => m.id === id)?.name ?? '?';
   const byType = TYPES.map((ty) => ({
@@ -2727,13 +2751,57 @@ function MoneyTab({ trip, rate, onChange, onShare }: { trip: Trip; rate: RateInf
           <Text style={s.sec}>{t('settle').toUpperCase()}</Text>
           <View style={s.card}>
             {trip.members.map((m) => (
-              <View key={m.id} style={s.rowBetween}>
-                <Text style={s.tlTitle}>{m.name}</Text>
-                <Text style={s.hint}>
-                  {t('paidTotal')} {fmtMoney(Math.round(st.paid[m.id] ?? 0), rate.base)} {dot()} {t('oweTotal')} {fmtMoney(Math.round(st.owe[m.id] ?? 0), rate.base)}
-                </Text>
+              <View key={m.id}>
+                <Pressable onPress={() => setDetail(detail === m.id ? null : m.id)} style={s.rowBetween} accessibilityRole="button">
+                  <Text style={s.tlTitle}>
+                    {detail === m.id ? '▾ ' : '▸ '}
+                    {m.name}
+                    {trip.share && m.done ? ' ✓' : ''}
+                  </Text>
+                  <Text style={s.hint}>
+                    {t('paidTotal')} {fmtMoney(Math.round(st.paid[m.id] ?? 0), rate.base)} {dot()} {t('oweTotal')} {fmtMoney(Math.round(st.owe[m.id] ?? 0), rate.base)}
+                  </Text>
+                </Pressable>
+                {/* 内訳：この人の差し引きに、どの支出がいくら効いているか（大きい順） */}
+                {detail === m.id
+                  ? settleDetail(trip, rate, m.id)
+                      .slice(0, 30)
+                      .map((d, i) => (
+                        <View key={i} style={[s.rowBetween, { paddingLeft: 16, paddingVertical: 3 }]}>
+                          <View style={{ flex: 1, paddingRight: 8 }}>
+                            <Text style={[s.hint, { color: C.ink }]} numberOfLines={1}>{d.title || (d.type ? typeName(d.type) : '—')}</Text>
+                            <Text style={[s.hint, { fontSize: 11 }]} numberOfLines={1}>
+                              {d.date ? prettyDate(d.date) + ' ' + dot() + ' ' : ''}
+                              {d.paid ? t('sdPaid', { v: fmtMoney(Math.round(d.paid), rate.base) }) + ' ' + dot() + ' ' : ''}
+                              {t('sdShare', { v: fmtMoney(Math.round(d.share), rate.base) })}
+                            </Text>
+                          </View>
+                          <Text style={[s.price, { fontSize: 13, color: d.effect >= 0 ? C.ink : C.pink }]}>
+                            {(d.effect >= 0 ? '+' : '−') + fmtMoney(Math.round(Math.abs(d.effect)), rate.base)}
+                          </Text>
+                        </View>
+                      ))
+                  : null}
               </View>
             ))}
+            <Text style={[s.hint, { fontSize: 11, marginTop: 4 }]}>{t('sdTap')}</Text>
+            {/* 共有した旅：みんなが入力し終わったかを見る。全員そろったら全員に通知が届く */}
+            {trip.share && trip.myId ? (
+              <View style={{ marginTop: 10, gap: 6 }}>
+                {trip.members.every((m) => m.done) ? (
+                  <Text style={[s.tlTitle, { color: C.pink }]}>{t('doneAll')}</Text>
+                ) : (
+                  <Text style={s.hint}>{t('doneCount', { n: trip.members.filter((m) => m.done).length, m: trip.members.length })}</Text>
+                )}
+                <Pressable
+                  style={s.secondary}
+                  onPress={() => onChange((tr) => ({ ...tr, members: tr.members.map((x) => (x.id === tr.myId ? { ...x, done: x.done ? undefined : Date.now() } : x)) }))}
+                >
+                  <Icon name={trip.members.find((x) => x.id === trip.myId)?.done ? 'arrow-undo-outline' : 'checkmark-done-outline'} size={17} />
+                  <Text style={s.secondaryText}>{trip.members.find((x) => x.id === trip.myId)?.done ? t('doneUndo') : t('doneMine')}</Text>
+                </Pressable>
+              </View>
+            ) : null}
             <View style={{ height: 1, backgroundColor: C.line, marginVertical: 8 }} />
             {st.pay.length === 0 ? (
               <Text style={s.hint}>{t('settleNone')}</Text>
@@ -2771,6 +2839,19 @@ function MoneyTab({ trip, rate, onChange, onShare }: { trip: Trip; rate: RateInf
                 <Text style={s.secondaryText}>CSV</Text>
               </Pressable>
             </View>
+            {/* 精算が終わったら押す（旅行のあとの精算のお知らせが止まる） */}
+            {trip.settledAt ? (
+              <Pressable onPress={() => onChange((tr) => ({ ...tr, settledAt: undefined }))} style={{ marginTop: 10 }} accessibilityRole="button">
+                <Text style={s.hint}>
+                  ✓ {t('settledDone', { d: prettyDate(new Date(trip.settledAt).toISOString().slice(0, 10)) })} {dot()} {t('settledUndo')}
+                </Text>
+              </Pressable>
+            ) : st.pay.length > 0 ? (
+              <Pressable style={[s.secondary, { marginTop: 10 }]} onPress={() => onChange((tr) => ({ ...tr, settledAt: Date.now() }))}>
+                <Icon name="checkmark-circle-outline" size={17} />
+                <Text style={s.secondaryText}>{t('settledBtn')}</Text>
+              </Pressable>
+            ) : null}
           </View>
         </>
       )}
@@ -4602,6 +4683,32 @@ function SettingsBody({ settings, onChange }: { settings: Settings; onChange: (s
           </Pressable>
         ))}
       </View>
+      {settings.notify ? (
+        <>
+          <Text style={s.label}>{t('remindWhen')}</Text>
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+            {([[1440, 'r1d'], [180, 'r3h'], [60, 'r1h'], [30, 'r30m']] as const).map(([m, k]) => {
+              const cur = settings.remind?.length ? settings.remind : [60];
+              const on = cur.includes(m);
+              return (
+                <Pressable
+                  key={m}
+                  onPress={() => {
+                    const next = on ? cur.filter((x) => x !== m) : [...cur, m];
+                    onChange({ ...settings, remind: next.length ? next : [60] });
+                  }}
+                  style={[s.typeChip, on && { backgroundColor: C.ink, borderColor: C.ink }]}
+                >
+                  <Text style={[s.chipText, on && { color: C.onInk }]}>{t(k)}</Text>
+                </Pressable>
+              );
+            })}
+            <Pressable onPress={() => onChange({ ...settings, eve: settings.eve === false })} style={[s.typeChip, settings.eve !== false && { backgroundColor: C.ink, borderColor: C.ink }]}>
+              <Text style={[s.chipText, settings.eve !== false && { color: C.onInk }]}>{t('rEve')}</Text>
+            </Pressable>
+          </View>
+        </>
+      ) : null}
       <Text style={s.label}>{t('theme')}</Text>
       <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
         {(['auto', 'light', 'dark'] as const).map((v) => (
