@@ -19,7 +19,8 @@
       "infoPlist": {
         "CFBundleDevelopmentRegion": "en",
         "CFBundleAllowMixedLocalizations": true,
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSSupportsLiveActivities": true
       }
     },
     "locales": {
@@ -44,6 +45,26 @@
           "imageWidth": 200,
           "resizeMode": "contain",
           "backgroundColor": "#F6F0E6"
+        }
+      ],
+      [
+        "expo-widgets",
+        {
+          "widgets": [
+            {
+              "name": "HushToday",
+              "displayName": "Hush",
+              "description": "Today's focus time and who is working now",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "accessoryRectangular",
+                  "accessoryCircular"
+                ],
+                "initialLayout": "./src/widgets/TodayWidget.tsx"
+              }
+            }
+          ]
         }
       ]
     ],

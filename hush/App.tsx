@@ -12,6 +12,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ITEM_COUNT, RoomView } from './src/room';
 import { pushStatus, registerPush } from './src/push';
 import { graphemes } from './src/chars';
+import { GOALS, loadGoal, saveGoal, syncLive } from './src/live';
 
 const C = { night: '#F6F0E6', card: '#fff', lamp: '#FFC77A', paper: '#F6F0E6', ink: '#2B2633', sub: '#7D7589', chip: '#EFE7DC', soft: '#6E6577', line: '#E6DDD0' };
 const K_ROOM = 'hs.room.v1';
@@ -74,6 +75,12 @@ function Main() {
     skew.current = x.serverTime - Date.now();
     setS(x);
   }, []);
+  // ロック画面（作業中の表示）・ウィジェット・目標の通知を、今の状態に合わせる
+  useEffect(() => {
+    if (!ready) return;
+    const room = s ? s.rooms.find((r) => r.id === roomId) ?? s.rooms[0] ?? null : null;
+    syncLive(s, room, skew.current);
+  }, [s, roomId, ready]);
   const refresh = useCallback(async () => {
     if (!(await A.loadAuth())) return;
     try {
@@ -449,6 +456,10 @@ function Dock({ s, now, apply }: { s: Sync; now: number; apply: (s: Sync) => voi
   const [done, setDone] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
+  const [goal, setGoal] = useState(0);
+  useEffect(() => {
+    loadGoal().then(setGoal);
+  }, []);
   useEffect(() => {
     AsyncStorage.getItem(K_MINE)
       .then((v) => v && setMine(JSON.parse(v)))
@@ -525,6 +536,21 @@ function Dock({ s, now, apply }: { s: Sync; now: number; apply: (s: Sync) => voi
             )}
           </View>
           {mine.length ? <Text style={{ fontSize: 11, color: C.sub, textAlign: 'center' }}>{t.holdToRemove}</Text> : null}
+          {/* 目標の時間：届いたら通知。ロック画面にも「目標まで」を出す */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            <Text style={{ fontSize: 13, fontWeight: '900', color: C.ink }}>{t.goalTitle}</Text>
+            {GOALS.map((g) => (
+              <Pressable
+                key={g}
+                onPress={() => (setGoal(g), saveGoal(g))}
+                accessibilityRole="button"
+                accessibilityState={{ selected: goal === g }}
+                style={{ borderRadius: 99, paddingHorizontal: 12, minHeight: 32, justifyContent: 'center', backgroundColor: goal === g ? C.ink : C.chip }}
+              >
+                <Text style={{ fontSize: 13, fontWeight: '700', color: goal === g ? '#fff' : '#6E6577' }}>{g ? `${g}${t.min}` : t.goalNone}</Text>
+              </Pressable>
+            ))}
+          </View>
           <Btn label={t.work} busy={busy} onPress={() => act(() => A.startWork(pick))} />
           <Text style={{ fontSize: 12, color: C.sub, textAlign: 'center' }}>{t.startHint}</Text>
         </>
