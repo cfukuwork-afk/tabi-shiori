@@ -1,6 +1,10 @@
 appId: com.fukuda.nowmoji
 ---
 - openLink: ${JOIN_URL}
+# 「"Nowmoji"で開きますか？」が少し遅れて出ることがあるので、どちらかが出るまで待つ
+- extendedWaitUntil:
+    visible: "Open|Join"
+    timeout: 20000
 - runFlow:
     when:
       visible: "Open"
@@ -9,7 +13,6 @@ appId: com.fukuda.nowmoji
 - extendedWaitUntil:
     visible: "Join"
     timeout: 20000
-- takeScreenshot: out/02_join_sheet
 - tapOn: "Join"
 - runFlow:
     when:
@@ -17,4 +20,3 @@ appId: com.fukuda.nowmoji
     commands:
       - tapOn: "Allow"
 - waitForAnimationToEnd
-- takeScreenshot: out/02_after_join

@@ -25,14 +25,21 @@ M 01_start.yaml
 # 2) 招待リンクで参加
 M -e JOIN_URL="nowmoji://join/$CODE" 02_join.yaml
 AU=$(call GET /v1/sync "$BT" | j 'o.groups[0].members.map(m=>m.id).find(x=>x!=="'$BU'")||""')
+if [ -z "$AU" ]; then
+  note "join failed once, retrying"
+  xcrun simctl io booted screenshot out/02_join_fail.png
+  M -e JOIN_URL="nowmoji://join/$CODE" 02_join.yaml
+  AU=$(call GET /v1/sync "$BT" | j 'o.groups[0].members.map(m=>m.id).find(x=>x!=="'$BU'")||""')
+fi
 note "app user (A) = ${AU:-NOT JOINED}"
 
 # 3) B が顔文字を送る → アプリに出るか
 call POST /v1/groups/$GID/posts "$BT" '{"kind":"kao","mood":"happy","word":"hello"}' >/dev/null
-sleep 6; M -e NAME=05_got_kao 05_look.yaml
+sleep 6; M -e NAME=05_got_kao 05_look.yaml; xcrun simctl io booted screenshot out/s05_got_kao.png
 
 # 4) アプリで落書きを描いて送る → サーバーに届いた画像を調べる
 M 03_doodle.yaml
+xcrun simctl io booted screenshot out/s03_after_send.png
 sleep 2
 IMG=$(call GET /v1/sync "$BT" | j '(o.groups[0].latest["'$AU'"]||{}).img||""')
 KIND=$(call GET /v1/sync "$BT" | j '(o.groups[0].latest["'$AU'"]||{}).kind||""')
@@ -51,7 +58,7 @@ node png.js make out/b1.png
 B64=$(base64 < out/b1.png | tr -d '\n')
 call POST /v1/groups/$GID/posts "$BT" "{\"kind\":\"doodle\",\"image\":\"$B64\"}" > out/b_post1.json
 BIMG1=$(cat out/b_post1.json | j 'o.post.img')
-sleep 8; M -e NAME=06_got_doodle 05_look.yaml
+sleep 8; M -e NAME=06_got_doodle 05_look.yaml; xcrun simctl io booted screenshot out/s06_got_doodle.png
 GC=$(xcrun simctl get_app_container booted $BID $GRP 2>/dev/null)
 note "group container: ${GC:-NONE}"
 if [ -n "$GC" ]; then
