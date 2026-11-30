@@ -25,17 +25,24 @@ const SERIF = Platform.OS === 'ios' ? 'Georgia' : 'serif';
 
 Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }) });
 
+// 送信（観測の報告など）が時間切れのときは、届いている可能性があるので別の住所でやり直さない（同じ報告が2つになり、学習のデータがずれるのを防ぐ）
 async function api(path: string, init?: RequestInit, ms = 20000) {
   let last: any;
+  const write = (init?.method || 'GET').toUpperCase() !== 'GET';
   for (const base of SERVERS) {
     const ac = new AbortController();
-    const timer = setTimeout(() => ac.abort(), ms);
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; ac.abort(); }, ms);
     try {
       const r = await fetch(base + path, { ...init, signal: ac.signal, headers: { 'Content-Type': 'application/json' } });
       clearTimeout(timer);
       if (r.status >= 500) throw new Error('server ' + r.status);
       return await r.json();
-    } catch (e) { clearTimeout(timer); last = e; }
+    } catch (e) {
+      clearTimeout(timer);
+      last = e;
+      if (write && timedOut) break;
+    }
   }
   throw last;
 }

@@ -2857,7 +2857,10 @@ function ExpenseBox({ trip, rate, onChange }: { trip: Trip; rate: RateInfo; onCh
   const [reading, setReading] = useState(false);
   const [sel, setSel] = useState<string[] | null>(null);
   const autoRate = cur !== rate.base ? toHome(1, cur, rate) : 1;
+  // 追加ボタンを素早く2回押しても、同じ支出が2つできないように
+  const lastAdd = useRef(0);
   const add = () => {
+    if (Date.now() - lastAdd.current < 800) return;
     const v = parseFloat(amt);
     // 0やマイナス、打ち間違いのような大きすぎる金額（10億以上）は入れない
     if (!v || !(v > 0) || v >= 1e9) return;
@@ -2865,6 +2868,7 @@ function ExpenseBox({ trip, rate, onChange }: { trip: Trip; rate: RateInfo; onCh
     // 手で直したレートが自動のレートから桁違い（50倍以上ずれる）なら、打ち間違いとして使わない
     const okRate = r > 0 && cur !== rate.base && (!(autoRate > 0) || (r / autoRate < 50 && autoRate / r < 50));
     const e: Expense = { id: uid(), title: title.trim() || catName(cat), cat, amount: v, currency: cur, date: todayStr(), paidBy: payer, rate: okRate ? r : undefined, photo };
+    lastAdd.current = Date.now();
     onChange((tr) => ({ ...tr, expenses: [e, ...(tr.expenses ?? [])] }));
     setTitle('');
     setAmt('');

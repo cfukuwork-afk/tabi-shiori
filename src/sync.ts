@@ -28,12 +28,16 @@ async function fetchT(url: string, init: RequestInit = {}, ms = 20000) {
     clearTimeout(tm);
   }
 }
-/** 今の住所で届かなければ（DNSや回線の問題）、古い住所でもう一度試す */
+/** 今の住所で届かなければ（DNSや回線の問題）、古い住所でもう一度試す。
+ *  ただし送信（GET 以外）が時間切れになったときは、届いている可能性があるのでやり直さない（二重に保存しないように） */
 export async function fetchServer(path: string, init: RequestInit = {}, ms = 20000) {
+  const t0 = Date.now();
   try {
     return await fetchT(SERVER + path, init, ms);
   } catch (e) {
     if (SERVER === LEGACY) throw e;
+    const write = (init.method || 'GET').toUpperCase() !== 'GET';
+    if (write && Date.now() - t0 >= ms - 50) throw e;
     return await fetchT(LEGACY + path, init, ms);
   }
 }

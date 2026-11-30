@@ -163,10 +163,20 @@ export async function loadRate(base: string): Promise<RateInfo> {
   const r = await readJSON<RateInfo | null>(K_RATE, null);
   return r && r.base === base ? r : fallbackRates(base);
 }
+/** 返事が来ないまま止まらないよう、ms で打ち切る fetch（1つ目が止まっても次を試せるように） */
+export async function fetchTO(url: string, ms = 15000): Promise<Response> {
+  const ctl = new AbortController();
+  const tm = setTimeout(() => ctl.abort(), ms);
+  try {
+    return await fetch(url, { signal: ctl.signal });
+  } finally {
+    clearTimeout(tm);
+  }
+}
 export async function fetchRates(base: string): Promise<RateInfo | null> {
   for (const url of [`https://open.er-api.com/v6/latest/${base}`, `https://api.frankfurter.dev/v1/latest?base=${base}`]) {
     try {
-      const res = await fetch(url);
+      const res = await fetchTO(url);
       if (!res.ok) continue;
       const j = await res.json();
       if (j?.rates) {

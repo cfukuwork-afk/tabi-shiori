@@ -6,19 +6,29 @@ import { LANG } from './i18n';
 export const SERVER = process.env.EXPO_PUBLIC_SERVER || 'https://tripfold.net/hush';
 export const LEGACY = 'https://hush.160-251-171-249.sslip.io';
 let base = SERVER; // 直近につながった方を覚えておく
-// 通信：つながらない・時間切れのときは、もう一方の住所で 1 回だけやり直す
+// 通信：つながらないときは、もう一方の住所で 1 回だけやり直す。
+// ただし送信（GET 以外）が時間切れになったときは、サーバーに届いている可能性があるのでやり直さない（二重に記録されないように）
 async function fetchAny(path: string, init: RequestInit, ms = 20000): Promise<Response> {
   const order = base === SERVER ? [SERVER, LEGACY] : [LEGACY, SERVER];
+  const write = (init.method || 'GET') !== 'GET';
   let last: unknown;
   for (const b of order) {
     const ctl = new AbortController();
-    const tm = setTimeout(() => ctl.abort(), ms);
+    let timedOut = false;
+    const tm = setTimeout(() => {
+      timedOut = true;
+      ctl.abort();
+    }, ms);
     try {
       const r = await fetch(b + path, { ...init, signal: ctl.signal });
       clearTimeout(tm);
       base = b;
       return r;
-    } catch (e) { clearTimeout(tm); last = e; }
+    } catch (e) {
+      clearTimeout(tm);
+      last = e;
+      if (write && timedOut) break;
+    }
   }
   throw last;
 }
@@ -32,6 +42,11 @@ export type Sync = { me: { id: string; name: string; color: string; lang: string
 export type Session = { id: string; what: string; start: number; end: number; ms: number; msg: string };
 
 let auth: string | null = null;
+// この端末のログインだけを消す（サーバーのアカウントは消さない）
+export async function signOutLocal() {
+  auth = null;
+  await AsyncStorage.multiRemove([K_AUTH, K_SYNC]).catch(() => {});
+}
 export async function loadAuth() {
   if (auth) return auth;
   auth = await AsyncStorage.getItem(K_AUTH).catch(() => null);

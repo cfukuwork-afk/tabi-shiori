@@ -1,7 +1,7 @@
 // 日ごとの天気予報（Open-Meteo：キー不要・無料）。最後に取れた予報は保存して圏外でも出す
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
-import { Trip, tripRange, todayStr, daysBetween } from './data';
+import { Trip, tripRange, todayStr, daysBetween, fetchTO } from './data';
 import { AIRPORT_NAME } from './airports';
 import { tripCity } from './maps';
 import { geocode } from './geo';
@@ -44,7 +44,7 @@ export function wxPlaces(trip: Trip): string[] {
 async function openMeteoGeo(q: string): Promise<{ lat: number; lng: number } | null> {
   const name = q.split(/[,、]/)[0].trim();
   try {
-    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=1&language=ja&name=${encodeURIComponent(name)}`);
+    const r = await fetchTO(`https://geocoding-api.open-meteo.com/v1/search?count=1&language=ja&name=${encodeURIComponent(name)}`);
     const j = await r.json();
     const g = j?.results?.[0];
     return g ? { lat: g.latitude, lng: g.longitude } : null;
@@ -74,7 +74,7 @@ export async function tripWeather(trip: Trip, force = false): Promise<TripWx | n
   const loc = await locate(trip);
   if (!loc) return hit ?? null;
   try {
-    const r = await fetch(
+    const r = await fetchTO(
       `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lng}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=16`,
     );
     const j = await r.json();

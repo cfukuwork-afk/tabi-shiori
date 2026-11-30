@@ -11,6 +11,7 @@ import { LANG, LANGS, setLang, t, type Lang } from './src/i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ITEM_COUNT, RoomView } from './src/room';
 import { pushStatus, registerPush } from './src/push';
+import { graphemes } from './src/chars';
 
 const C = { night: '#F6F0E6', card: '#fff', lamp: '#FFC77A', paper: '#F6F0E6', ink: '#2B2633', sub: '#7D7589', chip: '#EFE7DC', soft: '#6E6577', line: '#E6DDD0' };
 const K_ROOM = 'hs.room.v1';
@@ -78,8 +79,10 @@ function Main() {
     try {
       apply(await A.sync());
     } catch (e: any) {
+      // ログインが無効になったときは、この端末のログインだけを消す（言語などの設定は残す）
       if (e?.status === 401) {
-        await AsyncStorage.clear().catch(() => {});
+        await A.signOutLocal();
+        await AsyncStorage.removeItem(K_ROOM).catch(() => {});
         setS(null);
       }
     }
@@ -188,7 +191,7 @@ function Onboard({ onDone }: { onDone: (s: Sync) => void }) {
         <Text style={{ color: C.ink, fontSize: 20, fontWeight: '800', marginBottom: 10 }}>{t.hello}</Text>
         <Text style={{ color: C.soft, fontSize: 14, lineHeight: 21, marginBottom: 28 }}>{t.helloSub}</Text>
         <Text style={{ color: C.soft, fontSize: 12, fontWeight: '800', marginBottom: 6 }}>{t.yourName}</Text>
-        <TextInput value={name} onChangeText={(v) => setName([...v].slice(0, 5).join(''))} style={inputDark} placeholderTextColor={C.sub} autoFocus />
+        <TextInput value={name} onChangeText={(v) => setName(graphemes(v).slice(0, 5).join(''))} style={inputDark} placeholderTextColor={C.sub} autoFocus />
         <Btn
           label={t.start}
           busy={busy}
@@ -403,7 +406,7 @@ function RoomSheet({ s, room, onClose, apply }: { s: Sync; room: Room; onClose: 
           <Text style={{ fontSize: 12, color: C.sub }}>{t.code}：{room.code}{ownerName ? `　${t.owner}：${ownerName}` : ''}</Text>
           <Text style={{ fontSize: 13, fontWeight: '900', color: C.ink, marginTop: 4 }}>{t.roomName}</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <TextInput value={name} onChangeText={(v) => setName([...v].slice(0, 12).join(''))} style={[inputLight, { flex: 1, backgroundColor: '#fff' }]} returnKeyType="done" />
+            <TextInput value={name} onChangeText={(v) => setName(graphemes(v).slice(0, 12).join(''))} style={[inputLight, { flex: 1, backgroundColor: '#fff' }]} returnKeyType="done" />
             <Btn label={t.change} busy={busy} disabled={!name.trim() || name.trim() === room.name} onPress={() => run(() => A.renameRoom(room.id, name.trim()), false)} />
           </View>
           <Pressable style={rowSt} onPress={() => run(() => A.muteRoom(room.id, true).then(() => Alert.alert(t.mute)), false)}>
@@ -471,7 +474,7 @@ function Dock({ s, now, apply }: { s: Sync; now: number; apply: (s: Sync) => voi
           <Text style={{ textAlign: 'center', color: C.ink, fontSize: 34, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{clock(A.worked(live, now))}</Text>
           <Text style={{ textAlign: 'center', color: C.sub, fontSize: 13, fontWeight: '700', marginTop: -6 }}>{live.pausedAt ? t.resting : live.what}</Text>
           <View style={{ flexDirection: 'row', gap: 6 }}>
-            <TextInput value={say} onChangeText={(v) => setSay([...v].slice(0, 10).join(''))} placeholder={live.say || t.sayPh} placeholderTextColor={C.sub} style={[inputLight, { flex: 1, paddingVertical: 10 }]} returnKeyType="send" onSubmitEditing={() => say.trim() && act(() => A.sayWork(say.trim())).then(() => setSay(''))} />
+            <TextInput value={say} onChangeText={(v) => setSay(graphemes(v).slice(0, 10).join(''))} placeholder={live.say || t.sayPh} placeholderTextColor={C.sub} style={[inputLight, { flex: 1, paddingVertical: 10 }]} returnKeyType="send" onSubmitEditing={() => say.trim() && act(() => A.sayWork(say.trim())).then(() => setSay(''))} />
             <Pressable onPress={() => act(() => A.sayWork(say.trim())).then(() => setSay(''))} style={{ backgroundColor: C.chip, borderRadius: 14, paddingHorizontal: 14, justifyContent: 'center' }} accessibilityRole="button">
               <Text style={{ fontWeight: '900', color: C.ink }}>{t.put}</Text>
             </Pressable>
@@ -501,7 +504,7 @@ function Dock({ s, now, apply }: { s: Sync; now: number; apply: (s: Sync) => voi
               <View style={{ flexDirection: 'row', gap: 4 }}>
                 <TextInput
                   value={newW}
-                  onChangeText={(v) => setNewW([...v].slice(0, 6).join(''))}
+                  onChangeText={(v) => setNewW(graphemes(v).slice(0, 6).join(''))}
                   placeholder={t.addWhat}
                   placeholderTextColor={C.sub}
                   autoFocus
@@ -532,7 +535,7 @@ function Dock({ s, now, apply }: { s: Sync; now: number; apply: (s: Sync) => voi
           <View style={{ backgroundColor: C.paper, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, paddingBottom: 36, gap: 12 }}>
             <Text style={{ fontSize: 22, fontWeight: '900', color: C.ink }}>{t.doneTitle}</Text>
             <Text style={{ color: C.sub }}>{live ? t.doneSub(hm(A.worked(live, now))) : ''}</Text>
-            <TextInput value={msg} onChangeText={(v) => setMsg([...v].slice(0, 40).join(''))} placeholder={t.doneMsgPh} placeholderTextColor={C.sub} style={inputLight} autoFocus />
+            <TextInput value={msg} onChangeText={(v) => setMsg(graphemes(v).slice(0, 40).join(''))} placeholder={t.doneMsgPh} placeholderTextColor={C.sub} style={inputLight} autoFocus />
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Btn grow label={t.cancel} kind="soft" onPress={() => setDone(false)} />
               <Btn
@@ -576,7 +579,7 @@ function AddRoom({ onClose, apply, setRoomId }: { onClose: () => void; apply: (s
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,.45)' }}>
         <View style={{ backgroundColor: C.paper, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20, paddingBottom: 36, gap: 10 }}>
           <Text style={{ fontSize: 13, fontWeight: '900', color: C.ink }}>{t.roomName}</Text>
-          <TextInput value={name} onChangeText={(v) => setName([...v].slice(0, 12).join(''))} placeholder={t.defaultRoom} placeholderTextColor={C.sub} style={inputLight} />
+          <TextInput value={name} onChangeText={(v) => setName(graphemes(v).slice(0, 12).join(''))} placeholder={t.defaultRoom} placeholderTextColor={C.sub} style={inputLight} />
           <Btn label={t.makeRoom} busy={busy} onPress={() => run(() => A.createRoom(name.trim() || t.defaultRoom))} />
           <Text style={{ fontSize: 13, fontWeight: '900', color: C.ink, marginTop: 10 }}>{t.code}</Text>
           <TextInput value={code} onChangeText={setCode} autoCapitalize="none" autoCorrect={false} placeholder="abcd2345" placeholderTextColor={C.sub} style={inputLight} />
@@ -809,7 +812,7 @@ function SettingsScreen({ s, apply, reset }: { s: Sync; apply: (s: Sync) => void
       </View>
       <Text style={{ fontSize: 12, fontWeight: '800', color: C.sub, marginTop: 6 }}>{t.name}</Text>
       <View style={row}>
-        <TextInput value={name} onChangeText={(v) => setName([...v].slice(0, 5).join(''))} style={{ flex: 1, fontSize: 16, color: C.ink }} />
+        <TextInput value={name} onChangeText={(v) => setName(graphemes(v).slice(0, 5).join(''))} style={{ flex: 1, fontSize: 16, color: C.ink }} />
         <Pressable
           disabled={!name.trim() || name.trim() === s.me.name}
           onPress={async () => {

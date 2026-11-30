@@ -1,3 +1,4 @@
+import { fetchTO } from './data';
 // 都市の写真を Wikipedia の要約 API から取る（キー不要）。端末に保存して、2回目からは通信しない
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
@@ -92,7 +93,7 @@ async function fetchPhoto(name: string): Promise<string | null> {
   for (const [host, title] of tries) {
     try {
       const q = `https://${host}.wikipedia.org/w/api.php?action=query&prop=pageimages|pageprops&ppprop=disambiguation&piprop=thumbnail&pithumbsize=1000&redirects=1&format=json&titles=${encodeURIComponent(title)}`;
-      const r = await fetch(q);
+      const r = await fetchTO(q);
       if (!r.ok) continue;
       const j = await r.json();
       const pg: any = Object.values(j?.query?.pages ?? {})[0];
