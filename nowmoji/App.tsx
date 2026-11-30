@@ -19,6 +19,7 @@ import { EULA_URL, SKU_MONTH, SKU_YEAR, type PlusApi } from './src/plus';
 const FREE_ALL: PlusApi = { plus: false, prices: {}, busy: false, error: '', buy: async () => {}, restore: async () => {}, manage: () => {}, native: false } as unknown as PlusApi;
 import { hourlyOn, loadTheme, pushStatus, registerPush, registerRefresh, saveTheme, scheduleHourly } from './src/push';
 import { THEMES, updateWidgets } from './src/widgetSync';
+import { charCount, graphemes } from './src/chars';
 
 const C = { bg: '#FFF6EE', card: '#FFFFFF', ink: '#2B2633', sub: '#8A8396', line: 'rgba(43,38,51,.09)', accent: '#F27A5E', soft: '#F3ECE2', danger: '#D0453A' };
 const FREE_DAYS = 7;
@@ -484,7 +485,7 @@ function Composer({ g, plus, say, onSent, needPlus, bottom }: { g: Group; plus: 
   const [busy, setBusy] = useState(false);
   const [stamp, setStamp] = useState<{ uri: string; b64: string } | null>(null);
   const pad = useRef<DoodleHandle>(null);
-  const n = [...word].length;
+  const n = charCount(word);
   const cellW = (useWindowDimensions().width - 28) / 4;
   useEffect(() => {
     AsyncStorage.getItem(K_STY).then((v) => (v === 'art' || v === 'kao') && setSty(v)).catch(() => {});
@@ -498,7 +499,7 @@ function Composer({ g, plus, say, onSent, needPlus, bottom }: { g: Group; plus: 
   };
   const [showMine, setShowMine] = useState(false);
   const register = (raw: string) => {
-    const k = [...raw.trim()].slice(0, 14).join('');
+    const k = graphemes(raw.trim()).slice(0, 14).join('');
     if (!k) return;
     if (!mine.includes(k)) {
       if (mine.length >= (plus ? MYKAO_PLUS : MYKAO_FREE)) return say(t.kaoFull(plus ? MYKAO_PLUS : MYKAO_FREE));
@@ -523,8 +524,20 @@ function Composer({ g, plus, say, onSent, needPlus, bottom }: { g: Group; plus: 
       { text: t.del, style: 'destructive', onPress: () => saveMine(mine.filter((x) => x !== k)) },
     ]);
 
+  // 連打で2回送られないように：送っている間と、送り終えてすぐ（0.8秒）の押し直しは無視する
+  const sending = useRef(false);
+  const doneAt = useRef(0);
   const send = async () => {
-    if (busy) return;
+    if (busy || sending.current || Date.now() - doneAt.current < 800) return;
+    sending.current = true;
+    try {
+      await sendNow();
+    } finally {
+      sending.current = false;
+      doneAt.current = Date.now();
+    }
+  };
+  const sendNow = async () => {
     if (n > 20) return say(t.over20(n));
     let body: Parameters<typeof api.post>[1];
     if (tab === 'mood') {
