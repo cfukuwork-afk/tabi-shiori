@@ -16,7 +16,7 @@ import { ago, LANG, LANGS, setLang, t, type Lang } from './src/i18n';
 import { ART, fitFont, KAO, ltr, MOOD_IDS, type MoodId, tint } from './src/kao';
 import { EULA_URL, SKU_MONTH, SKU_YEAR, type PlusApi } from './src/plus';
 
-const FREE_ALL: PlusApi = { plus: true, prices: {}, busy: false, error: '', buy: async () => {}, restore: async () => {}, manage: () => {}, native: false } as unknown as PlusApi;
+const FREE_ALL: PlusApi = { plus: false, prices: {}, busy: false, error: '', buy: async () => {}, restore: async () => {}, manage: () => {}, native: false } as unknown as PlusApi;
 import { hourlyOn, loadTheme, pushStatus, registerPush, registerRefresh, saveTheme, scheduleHourly } from './src/push';
 import { THEMES, updateWidgets } from './src/widgetSync';
 
@@ -60,7 +60,7 @@ function Root() {
   const pendingCode = useRef<string | null>(null);
   const [joinCode, setJoinCode] = useState<string | null>(null);
   const [focusGroup, setFocusGroup] = useState<string | null>(null);
-  // 今は無料だけで出す：Plus の機能は全員が使える（課金の画面・ストアの購入は出さない）
+  // 今は無料の機能だけで出す：Plus の機能は出さない（課金の画面・ストアの購入もなし）
   const plusApi = FREE_ALL;
 
   const apply = useCallback((n: Sync) => {
@@ -371,7 +371,7 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
                 registerPush(true);
                 registerRefresh();
               }}
-              needPlus={(why) => setSheet({ k: 'plus', why })}
+              needPlus={(why) => why && say(why)}
               bottom={insets.bottom}
             />
           </>
@@ -406,11 +406,11 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
         <Pressable style={st.dim} onPress={() => setSheet(null)} />
         <View style={[st.sheet, { paddingBottom: insets.bottom + 18 }]}>
           {sheet?.k === 'group' && g ? <GroupSheet g={g} me={s.me} apply={apply} close={() => setSheet(null)} say={say} onPerson={(u) => setSheet({ k: 'person', u, post: g.latest[u.id] })} /> : null}
-          {sheet?.k === 'new' ? <NewGroupSheet s={s} plus={plus} apply={apply} close={() => setSheet(null)} say={say} onMade={(id) => setGid(id)} needPlus={() => setSheet({ k: 'plus', why: t.groupsPlus })} /> : null}
-          {sheet?.k === 'join' ? <JoinSheet code={sheet.code} plus={plus} s={s} apply={apply} close={() => setSheet(null)} say={say} onJoined={(id) => setGid(id)} needPlus={() => setSheet({ k: 'plus', why: t.groupsPlus })} /> : null}
-          {sheet?.k === 'cal' && g ? <CalendarSheet g={g} me={s.me} plus={plus} fav={fav} needPlus={() => setSheet({ k: 'plus', why: t.olderPlus })} close={() => setSheet(null)} /> : null}
+          {sheet?.k === 'new' ? <NewGroupSheet s={s} plus={plus} apply={apply} close={() => setSheet(null)} say={say} onMade={(id) => setGid(id)} needPlus={() => say(t.groupsPlus)} /> : null}
+          {sheet?.k === 'join' ? <JoinSheet code={sheet.code} plus={plus} s={s} apply={apply} close={() => setSheet(null)} say={say} onJoined={(id) => setGid(id)} needPlus={() => say(t.groupsPlus)} /> : null}
+          {sheet?.k === 'cal' && g ? <CalendarSheet g={g} me={s.me} plus={plus} fav={fav} needPlus={() => say(t.olderPlus)} close={() => setSheet(null)} /> : null}
           {sheet?.k === 'plus' ? <PlusSheet api={plusApi} why={sheet.why} close={() => setSheet(null)} say={say} /> : null}
-          {sheet?.k === 'settings' ? <SettingsSheet s={s} apply={apply} plusApi={plusApi} theme={props.theme} setTheme={props.setTheme} close={() => setSheet(null)} say={say} needPlus={(why) => setSheet({ k: 'plus', why })} onSignedOut={props.onSignedOut} /> : null}
+          {sheet?.k === 'settings' ? <SettingsSheet s={s} apply={apply} plusApi={plusApi} theme={props.theme} setTheme={props.setTheme} close={() => setSheet(null)} say={say} needPlus={(why) => why && say(why)} onSignedOut={props.onSignedOut} /> : null}
           {sheet?.k === 'person' ? (
             <PersonSheet
               u={sheet.u}
@@ -426,7 +426,7 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
                 say(t.favorited);
                 setSheet(null);
               }}
-              needPlus={() => setSheet({ k: 'plus' })}
+              needPlus={() => {}}
             />
           ) : null}
         </View>
@@ -501,7 +501,7 @@ function Composer({ g, plus, say, onSent, needPlus, bottom }: { g: Group; plus: 
     const k = [...raw.trim()].slice(0, 14).join('');
     if (!k) return;
     if (!mine.includes(k)) {
-      if (mine.length >= (plus ? MYKAO_PLUS : MYKAO_FREE)) return plus ? say(t.kaoFull(MYKAO_PLUS)) : needPlus(t.kaoPlus(MYKAO_FREE, MYKAO_PLUS));
+      if (mine.length >= (plus ? MYKAO_PLUS : MYKAO_FREE)) return say(t.kaoFull(plus ? MYKAO_PLUS : MYKAO_FREE));
       saveMine([k, ...mine]);
       say(t.kaoSaved);
     }
@@ -515,7 +515,7 @@ function Composer({ g, plus, say, onSent, needPlus, bottom }: { g: Group; plus: 
       const v = typeof window !== 'undefined' ? window.prompt(t.kaoNew) : null;
       if (v) register(v);
     } else if (plus) say(t.kaoFull(MYKAO_PLUS));
-    else needPlus(t.kaoPlus(MYKAO_FREE, MYKAO_PLUS));
+    else say(t.kaoFull(MYKAO_FREE));
   };
   const forget = (k: string) =>
     Alert.alert(ltr(k), t.kaoDelQ, [
@@ -737,7 +737,7 @@ const DoodlePad = React.forwardRef<DoodleHandle, { plus: boolean; needPlus: () =
       }
     },
   }));
-  const pens = plus ? PENS_PLUS : PENS_PLUS.slice(0, 6);
+  const pens = plus ? PENS_PLUS : PENS_FREE;
   return (
     <View style={{ gap: 8 }}>
       <View
@@ -759,8 +759,8 @@ const DoodlePad = React.forwardRef<DoodleHandle, { plus: boolean; needPlus: () =
             <Pressable key={c} onPress={() => (locked ? needPlus() : setPen(c))} style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: c, borderWidth: pen === c ? 3 : 1, borderColor: pen === c ? C.accent : C.line, opacity: locked ? 0.35 : 1 }} accessibilityLabel={t.pen} />
           );
         })}
-        <View style={{ width: 1, height: 22, backgroundColor: C.line }} />
-        {WIDTHS.map((w, i) => (
+        {plus ? <View style={{ width: 1, height: 22, backgroundColor: C.line }} /> : null}
+        {(plus ? WIDTHS : []).map((w, i) => (
           <Pressable key={w} onPress={() => (!plus && i !== 1 ? needPlus() : setWidth(w))} style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: width === w ? C.soft : 'transparent', opacity: !plus && i !== 1 ? 0.35 : 1 }}>
             <View style={{ width: w + 2, height: w + 2, borderRadius: w, backgroundColor: C.ink }} />
           </Pressable>
@@ -1029,7 +1029,7 @@ function PersonSheet({ u, post, plus, isBlocked, apply, close, say, onFav, needP
         <MoodTile p={post} color={u.color} size={56} />
         <Text style={st.h3}>{u.name}</Text>
       </View>
-      {post ? <Btn light label={`${t.favorite}${plus ? '' : '（Plus）'}`} onPress={() => (plus ? onFav(post) : needPlus())} /> : null}
+      {post && plus ? <Btn light label={t.favorite} onPress={() => onFav(post)} /> : null}
       {!reporting ? (
         <>
           <Btn light danger label={t.report} onPress={() => setReporting(true)} />
@@ -1185,12 +1185,16 @@ function SettingsSheet({ s, apply, plusApi, theme, setTheme, close, say, needPlu
           }}
         />
       </View>
-      <Text style={st.label}>{t.theme}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        {Object.entries(THEMES).map(([k, c]) => (
-          <Pressable key={k} onPress={() => (plusApi.plus || k === 'paper' ? setTheme(k) : needPlus(t.theme))} style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c, borderWidth: theme === k ? 3 : 1, borderColor: theme === k ? C.accent : C.line }} accessibilityLabel={k} />
-        ))}
-      </View>
+      {plusApi.plus ? (
+        <>
+          <Text style={st.label}>{t.theme}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+            {Object.entries(THEMES).map(([k, c]) => (
+              <Pressable key={k} onPress={() => setTheme(k)} style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c, borderWidth: theme === k ? 3 : 1, borderColor: theme === k ? C.accent : C.line }} accessibilityLabel={k} />
+            ))}
+          </View>
+        </>
+      ) : null}
       <Text style={st.note}>{t.widgetTip}</Text>
       <Text style={st.label}>{t.blockedList}</Text>
       {s.blocked.length === 0 ? <Text style={st.note}>{t.none}</Text> : s.blocked.map((b) => (
