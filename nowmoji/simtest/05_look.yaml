@@ -1,0 +1,5 @@
+appId: com.fukuda.nowmoji
+---
+- launchApp
+- waitForAnimationToEnd
+- takeScreenshot: out/${NAME}

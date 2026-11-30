@@ -1,0 +1,14 @@
+appId: com.fukuda.nowmoji
+---
+- tapOn: "Doodle"
+- waitForAnimationToEnd
+- takeScreenshot: out/03_doodle_tab
+# 描く（下半分の白い四角の中を何本か）
+- swipe: { start: "20%, 62%", end: "80%, 70%", duration: 600 }
+- swipe: { start: "30%, 75%", end: "45%, 58%", duration: 400 }
+- swipe: { start: "60%, 58%", end: "70%, 78%", duration: 400 }
+- swipe: { start: "15%, 66%", end: "85%, 66%", duration: 500 }
+- takeScreenshot: out/03_drawn
+- tapOn: "Send"
+- waitForAnimationToEnd
+- takeScreenshot: out/03_sent

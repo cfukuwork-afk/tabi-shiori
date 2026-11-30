@@ -1,0 +1,18 @@
+appId: com.fukuda.nowmoji
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Get started"
+    timeout: 60000
+- tapOn: "The name your friends will see"
+- inputText: "Sim"
+- hideKeyboard
+- tapOn: "Get started"
+- runFlow:
+    when:
+      visible: "Allow"
+    commands:
+      - tapOn: "Allow"
+- waitForAnimationToEnd
+- takeScreenshot: out/01_after_start

@@ -1,0 +1,109 @@
+# Nowmoji を GitHub の Mac の iPhone シミュレーターで動かして試す（App Store には送らない）
+# 試験用のサーバーをこの Mac の中で動かし、アプリ・通知の拡張機能・ウィジェット用の画像の取り込みを確かめる
+name: Nowmoji simulator test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  simtest:
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Server code (app-server)
+        uses: actions/checkout@v4
+        with:
+          repository: cfukuwork-afk/app-server
+          path: srv
+
+      - name: Use the newest Xcode on this Mac
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
+          if [ -n "$X" ]; then sudo xcode-select -s "$X"; fi
+          xcodebuild -version
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Start the test server
+        run: |
+          cd srv/apps/nowmoji
+          (npm ci --omit=dev || npm install --omit=dev || true) >/dev/null 2>&1
+          DATA_DIR=/tmp/nmdata PORT=3999 nohup node server.js > /tmp/server.log 2>&1 &
+          sleep 3; curl -s http://127.0.0.1:3999/v1/health || curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3999/
+
+      - name: Install packages
+        working-directory: nowmoji
+        run: npm ci || npm install
+
+      - name: Point the app, the notification extension and the widget at the test server
+        working-directory: nowmoji
+        run: |
+          sed -i '' 's|https://tripfold.net/nowmoji|http://127.0.0.1:3999|; s|https://nowmoji.160-251-171-249.sslip.io|http://127.0.0.1:3999|' targets/nse/NotificationService.swift
+          grep -n 'let server\|let legacy' targets/nse/NotificationService.swift
+
+      - name: Make the native project
+        working-directory: nowmoji
+        env:
+          EXPO_PUBLIC_SERVER: http://127.0.0.1:3999
+        run: |
+          npx expo prebuild -p ios --clean
+          # 試験用サーバーは http なので、アプリと拡張機能で http を許可する（このビルドだけ）
+          for f in $(find ios -name Info.plist -not -path '*/Pods/*' -not -path '*/build/*'); do
+            /usr/libexec/PlistBuddy -c 'Delete :NSAppTransportSecurity' "$f" 2>/dev/null || true
+            /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity dict' -c 'Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true' "$f" && echo "ATS: $f"
+          done
+          ls ios
+
+      - name: Build for the simulator
+        working-directory: nowmoji
+        env:
+          EXPO_PUBLIC_SERVER: http://127.0.0.1:3999
+        run: |
+          WS=$(ls -d ios/*.xcworkspace | head -1); SCHEME=$(basename "$WS" .xcworkspace)
+          set -o pipefail
+          xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=YES DEVELOPMENT_TEAM= \
+            build 2>&1 | tee /tmp/xcodebuild.log | grep -E 'error:|warning: .*(entitle|sign)|BUILD (SUCCEEDED|FAILED)' | tail -40
+          ls build/Build/Products/Release-iphonesimulator/
+
+      - name: Boot a simulator and install
+        working-directory: nowmoji
+        run: |
+          UDID=$(xcrun simctl list devices available -j | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const d=JSON.parse(s).devices;const all=Object.entries(d).filter(([k])=>/iOS/.test(k)).flatMap(([k,v])=>v);const p=all.find(x=>/iPhone 1[6-9] Pro$|iPhone 2\d Pro$/.test(x.name))||all.find(x=>/iPhone/.test(x.name));console.log(p.udid)})")
+          echo "UDID=$UDID" >> $GITHUB_ENV
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          APP=$(ls -d build/Build/Products/Release-iphonesimulator/*.app | head -1)
+          xcrun simctl install "$UDID" "$APP"
+          codesign -d --entitlements - "$APP" 2>&1 | head -20 || true
+
+      - name: Install Maestro
+        run: |
+          curl -Ls "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> $GITHUB_PATH
+
+      - name: Run the tests
+        working-directory: nowmoji/simtest
+        run: |
+          export MAESTRO_DRIVER_STARTUP_TIMEOUT=240000
+          bash run.sh || true
+          cat out/report.txt
+
+      - name: Collect
+        if: always()
+        run: |
+          mkdir -p nowmoji/simtest/out
+          cp /tmp/server.log /tmp/xcodebuild.log nowmoji/simtest/out/ 2>/dev/null || true
+          xcrun simctl io booted screenshot nowmoji/simtest/out/zz_final.png 2>/dev/null || true
+          cp -r ~/.maestro/tests nowmoji/simtest/out/maestro-tests 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nowmoji-simtest
+          path: nowmoji/simtest/out
