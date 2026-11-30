@@ -158,3 +158,19 @@ export async function updateWidgets(s: Sync | null, theme = 'paper') {
     if (auth && dir) new FSFile(dir, 'remote.json').write(JSON.stringify({ urls: [SERVER, LEGACY], auth, theme: bg }));
   } catch {}
 }
+
+// データを消した・ログインし直したとき：ウィジェットを空にして、ウィジェットが前の鍵で取りに行かないようにする
+export async function clearWidgets() {
+  if (!load()) return;
+  try {
+    GW.updateSnapshot({ groups: {}, order: [], empty: t.widgetEmpty, hint: t.widgetHint, theme: THEMES.paper } as GroupWidgetProps);
+    FW.updateSnapshot({ people: {}, order: [], empty: t.widgetEmpty, theme: THEMES.paper } as FriendWidgetProps);
+  } catch {}
+  try {
+    if (dir) {
+      const f = new FSFile(dir, 'remote.json');
+      if (f.exists) f.delete();
+    }
+  } catch {}
+  cleanup(new Set());
+}

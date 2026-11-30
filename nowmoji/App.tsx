@@ -17,8 +17,8 @@ import { ART, fitFont, KAO, ltr, MOOD_IDS, type MoodId, tint } from './src/kao';
 import { EULA_URL, SKU_MONTH, SKU_YEAR, type PlusApi } from './src/plus';
 
 const FREE_ALL: PlusApi = { plus: false, prices: {}, busy: false, error: '', buy: async () => {}, restore: async () => {}, manage: () => {}, native: false } as unknown as PlusApi;
-import { hourlyOn, loadTheme, pushStatus, registerPush, registerRefresh, saveTheme, scheduleHourly } from './src/push';
-import { THEMES, updateWidgets } from './src/widgetSync';
+import { hourlyOn, loadTheme, pushStatus, registerPush, registerRefresh, resetPush, saveTheme, scheduleHourly } from './src/push';
+import { THEMES, clearWidgets, updateWidgets } from './src/widgetSync';
 import { charCount, graphemes } from './src/chars';
 
 const C = { bg: '#FFF6EE', card: '#FFFFFF', ink: '#2B2633', sub: '#8A8396', line: 'rgba(43,38,51,.09)', accent: '#F27A5E', soft: '#F3ECE2', danger: '#D0453A' };
@@ -73,8 +73,11 @@ function Root() {
     try {
       apply(await api.sync());
     } catch (e: any) {
+      // ログインが無効になったときは、この端末のログインだけを消す（サーバーのアカウントは消さない）
       if (e?.status === 401) {
-        await api.deleteMe().catch(() => {});
+        await api.signOutLocal();
+        resetPush();
+        clearWidgets();
         setAuthed(false);
       }
     }
@@ -173,6 +176,8 @@ function Root() {
       clearJoin={() => setJoinCode(null)}
       focusGroup={focusGroup}
       onSignedOut={() => {
+        resetPush();
+        clearWidgets();
         setAuthed(false);
         setS(null);
       }}
@@ -379,11 +384,7 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
         )}
       </KeyboardAvoidingView>
 
-      {toast ? (
-        <View pointerEvents="none" style={[st.toast, { top: insets.top + 54 }]}>
-          <Text style={{ color: '#fff', fontWeight: '800' }}>{toast}</Text>
-        </View>
-      ) : null}
+      {toast && !sheet && !view ? <Toast m={toast} top={insets.top + 54} /> : null}
 
       <Modal visible={!!view} transparent animationType="fade" onRequestClose={() => setView(null)}>
         <Pressable style={{ flex: 1, backgroundColor: 'rgba(20,16,24,.92)', alignItems: 'center', justifyContent: 'center', padding: 18 }} onPress={() => setView(null)}>
@@ -401,6 +402,7 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
           ) : null}
           <Text style={{ color: '#C9C2D2', fontSize: 12, marginTop: 18 }}>{t.tapToClose}</Text>
         </Pressable>
+        {toast ? <Toast m={toast} top={insets.top + 54} /> : null}
       </Modal>
       <Modal visible={!!sheet} transparent animationType="slide" onRequestClose={() => setSheet(null)}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
@@ -432,7 +434,17 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
           ) : null}
         </View>
         </KeyboardAvoidingView>
+        {/* シートを開いている間の案内（シートの下に隠れて見えなかった） */}
+        {toast ? <Toast m={toast} top={insets.top + 54} /> : null}
       </Modal>
+    </View>
+  );
+}
+
+function Toast({ m, top }: { m: string; top: number }) {
+  return (
+    <View pointerEvents="none" style={[st.toast, { top }]}>
+      <Text style={{ color: '#fff', fontWeight: '800' }}>{m}</Text>
     </View>
   );
 }
@@ -790,7 +802,7 @@ const DoodlePad = React.forwardRef<DoodleHandle, { plus: boolean; needPlus: () =
 /* ---------- グループ ---------- */
 function GroupSheet({ g, me, apply, close, say, onPerson }: { g: Group; me: User; apply: (s: Sync) => void; close: () => void; say: (m: string) => void; onPerson: (u: User) => void }) {
   const [name, setName] = useState(g.name);
-  const [muted, setMuted] = useState(false);
+  const muted = !!g.muted;
   const save = async () => {
     const n = name.trim();
     if (!n || n === g.name) return close();
@@ -836,8 +848,12 @@ function GroupSheet({ g, me, apply, close, say, onPerson }: { g: Group; me: User
         light
         label={muted ? t.unmute : t.mute}
         onPress={async () => {
-          await api.muteGroup(g.id, !muted).catch(() => {});
-          setMuted(!muted);
+          try {
+            apply(await api.muteGroup(g.id, !muted));
+            say(muted ? t.unmuted : t.mutedNote);
+          } catch {
+            say(t.network);
+          }
         }}
       />
       <Btn
@@ -968,7 +984,6 @@ function CalendarSheet({ g, me, plus, fav, needPlus, close }: { g: Group; me: Us
       .then((r) => {
         setPosts(r.posts);
         setUsers(r.users);
-        // サーバーの日付はUTCなので、前後の日も含めて点を打つ
         setDays(new Set(r.days));
       })
       .catch(() => setPosts([]));
@@ -977,7 +992,6 @@ function CalendarSheet({ g, me, plus, fav, needPlus, close }: { g: Group; me: Us
   const first = month.getDay();
   const n = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const cells: (Date | null)[] = [...Array(first).fill(null), ...Array.from({ length: n }, (_, i) => new Date(month.getFullYear(), month.getMonth(), i + 1))];
-  const utcKey = (d: Date) => new Date(d.getTime() + 12 * 3600e3).toISOString().slice(0, 10);
   return (
     <ScrollView contentContainerStyle={{ gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -998,7 +1012,7 @@ function CalendarSheet({ g, me, plus, fav, needPlus, close }: { g: Group; me: Us
               <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.ink : 'transparent' }}>
                 <Text style={{ color: on ? '#fff' : future ? '#CFC6D8' : old(d) && !plus ? '#B5AEBB' : C.ink, fontWeight: '800' }}>{d.getDate()}</Text>
               </View>
-              {days.has(utcKey(d)) ? <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: C.accent, marginTop: -2 }} /> : null}
+              {days.has(key(d)) ? <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: C.accent, marginTop: -2 }} /> : null}
             </Pressable>
           );
         })}
@@ -1192,7 +1206,7 @@ function SettingsSheet({ s, apply, plusApi, theme, setTheme, close, say, needPlu
           onPress={async () => {
             try {
               apply(await api.updateMe({ name: name.trim() }));
-              say(t.save);
+              say(t.saved);
             } catch {
               say(t.network);
             }

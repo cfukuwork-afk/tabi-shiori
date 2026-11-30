@@ -6,19 +6,29 @@ import { LANG } from './i18n';
 export const SERVER = process.env.EXPO_PUBLIC_SERVER || 'https://tripfold.net/nowmoji';
 export const LEGACY = 'https://nowmoji.160-251-171-249.sslip.io';
 let base = SERVER; // 直近につながった方を覚えておく
-// 通信：つながらない・時間切れのときは、もう一方の住所で 1 回だけやり直す
+// 通信：つながらないときは、もう一方の住所で 1 回だけやり直す。
+// ただし送信（GET 以外）が時間切れになったときは、サーバーに届いている可能性があるのでやり直さない（同じ投稿が2つにならないように）
 async function fetchAny(path: string, init: RequestInit, ms = 20000): Promise<Response> {
   const order = base === SERVER ? [SERVER, LEGACY] : [LEGACY, SERVER];
+  const write = (init.method || 'GET') !== 'GET';
   let last: unknown;
   for (const b of order) {
     const ctl = new AbortController();
-    const tm = setTimeout(() => ctl.abort(), ms);
+    let timedOut = false;
+    const tm = setTimeout(() => {
+      timedOut = true;
+      ctl.abort();
+    }, ms);
     try {
       const r = await fetch(b + path, { ...init, signal: ctl.signal });
       clearTimeout(tm);
       base = b;
       return r;
-    } catch (e) { clearTimeout(tm); last = e; }
+    } catch (e) {
+      clearTimeout(tm);
+      last = e;
+      if (write && timedOut) break;
+    }
   }
   throw last;
 }
@@ -27,7 +37,7 @@ const K_SYNC = 'nm.sync.v1';
 
 export type User = { id: string; name: string; color: string };
 export type Post = { id: string; g: string; from: string; kind: 'kao' | 'art' | 'doodle' | 'stamp'; mood: string | null; kao: string | null; word: string; img: string | null; at: number };
-export type Group = { id: string; name: string; code: string; owner: string; members: User[]; latest: Record<string, Post>; createdAt: number };
+export type Group = { id: string; name: string; code: string; owner: string; members: User[]; latest: Record<string, Post>; createdAt: number; muted?: boolean };
 export type Sync = { me: User & { lang: string; plus: boolean }; groups: Group[]; blocked: User[]; serverTime: number };
 
 let auth: string | null = null;
@@ -43,15 +53,19 @@ export class ApiError extends Error {
     super(code);
   }
 }
-async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function call<T>(method: string, path: string, body?: unknown, ms?: number): Promise<T> {
   const a = await loadAuth();
   let r: Response;
   try {
-    r = await fetchAny(path, {
-      method,
-      headers: { 'Content-Type': 'application/json', ...(a ? { Authorization: 'Bearer ' + a } : {}) },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
+    r = await fetchAny(
+      path,
+      {
+        method,
+        headers: { 'Content-Type': 'application/json', ...(a ? { Authorization: 'Bearer ' + a } : {}) },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      },
+      ms,
+    );
   } catch {
     throw new ApiError(0, 'network');
   }
@@ -89,6 +103,10 @@ export const sync = async () => keep(await call<Sync>('GET', '/v1/sync'));
 export const updateMe = async (b: { name?: string; pushToken?: string | null; plus?: boolean; lang?: string }) => keep(await call<Sync>('PUT', '/v1/me', b));
 export async function deleteMe() {
   await call('DELETE', '/v1/me');
+  await signOutLocal();
+}
+// この端末のログイン情報だけを消す（サーバーのアカウントは消さない）
+export async function signOutLocal() {
   auth = null;
   await AsyncStorage.multiRemove([K_AUTH, K_SYNC]).catch(() => {});
 }
@@ -105,15 +123,18 @@ export const joinGroup = async (code: string) => {
 export const inviteInfo = (code: string) => call<{ name: string; count: number; full: boolean; joined: boolean }>('GET', '/v1/invite/' + encodeURIComponent(code));
 export const renameGroup = async (g: string, name: string) => keep(await call<Sync>('PATCH', `/v1/groups/${g}`, { name }));
 export const leaveGroup = async (g: string) => keep(await call<Sync>('POST', `/v1/groups/${g}/leave`));
-export const muteGroup = (g: string, mute: boolean) => call('POST', `/v1/groups/${g}/mute`, { mute });
+export const muteGroup = async (g: string, mute: boolean) => keep(await call<Sync>('POST', `/v1/groups/${g}/mute`, { mute }));
 export const post = async (g: string, b: { kind: Post['kind']; mood?: string; kao?: string; word?: string; image?: string }) => {
-  const r = await call<Sync & { post: Post }>('POST', `/v1/groups/${g}/posts`, b);
+  // 画像つきは遅い回線（3G・混雑時）でも送り切れるように長めに待つ
+  const r = await call<Sync & { post: Post }>('POST', `/v1/groups/${g}/posts`, b, b.image ? 60000 : 20000);
   await keep(r);
   return r;
 };
-export const history = (g: string, from: number, to: number) => call<{ posts: Post[]; days: string[]; users: Record<string, User> }>('GET', `/v1/groups/${g}/history?from=${from}&to=${to}`);
+// tz：この端末の時差（分）。カレンダーの点を、この端末の日付で打つため
+export const history = (g: string, from: number, to: number) => call<{ posts: Post[]; days: string[]; users: Record<string, User> }>('GET', `/v1/groups/${g}/history?from=${from}&to=${to}&tz=${-new Date().getTimezoneOffset()}`);
 export const block = async (uid: string) => keep(await call<Sync>('POST', '/v1/block', { uid }));
 export const unblock = async (uid: string) => keep(await call<Sync>('DELETE', '/v1/block/' + uid));
 export const report = (b: { post?: string; uid?: string; reason: string }) => call('POST', '/v1/report', b);
-export const imgUrl = (p: string | null) => (p ? SERVER + p : '');
+// 画像は、いまつながっている方の住所から読む（tripfold.net に届かない回線でも出るように）
+export const imgUrl = (p: string | null) => (p ? base + p : '');
 export const inviteUrl = (code: string) => `${SERVER}/j/${code}`;

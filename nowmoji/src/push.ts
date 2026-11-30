@@ -52,6 +52,10 @@ if (Platform.OS !== 'web') Notifications.setNotificationHandler({
 });
 
 let registered = false;
+// 別のアカウントになったら、通知先をもう一度登録し直す
+export const resetPush = () => {
+  registered = false;
+};
 export async function registerPush(ask: boolean) {
   if (Platform.OS !== 'ios' || registered) return;
   try {
