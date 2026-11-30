@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Image, ImageBackground, Linking, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Image, ImageBackground, Linking, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -10,7 +10,12 @@ import * as A from 'astronomy-engine';
 import * as S from './src/sky';
 import { t, fmtTime, fmtDay, fmtDayTime, compassL, showerName, apiLang, setLang, lang, LANGS, Lang, DOT, rng, par, setTZ, ymdIn } from './src/i18n';
 
-const DEFAULT_PREFS = { aurora: true, golden: true, stars: true, events: true, sunset: false };
+const DEFAULT_PREFS = { aurora: true, golden: true, stars: true, events: true, sunset: false, quiet: false, qFrom: 0, qTo: 6 };
+// 通知を止める時間帯に入っているか（qFrom〜qTo時。日をまたいでもよい）
+const inQuiet = (p: typeof DEFAULT_PREFS, h: number) => !!p.quiet && p.qFrom !== p.qTo && (p.qFrom < p.qTo ? h >= p.qFrom && h < p.qTo : h >= p.qFrom || h < p.qTo);
+const deviceTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { return ''; } };
+// 通知の「見えた・見えなかった」ボタンから送れる現象（サーバーの報告で使える名前）
+const ACT_KEYS = ['aurora', 'goldenhour', 'stars', 'sunset', 'meteor'];
 const SERVERS = ['https://tripfold.net/skylab', 'https://skylab.160-251-171-249.sslip.io'];
 const WEB = 'https://tripfold.net/skylab';
 const C = { bg: '#0C1230', card: 'rgba(255,255,255,0.06)', cardSolid: '#18204A', line: 'rgba(255,255,255,0.12)', text: '#F2F3FF', sub: '#A9B0D6', accent: '#8FB7FF', good: '#6EE7B0', fair: '#F6C76B', poor: '#9A9FC4', exp: '#C9A5FF', bar: '#6FA8FF' };
@@ -94,6 +99,8 @@ function Main({ onLang }: { onLang: (l: Lang) => void }) {
   const [tab, setTabRaw] = useState<Tab>(lastTab);
   const setTab = (x: Tab) => { lastTab = x; setTabRaw(x); };
   const [loc, setLoc] = useState<Loc | null>(null);
+  const locRef = useRef<Loc | null>(null);
+  locRef.current = loc;
   const [locErr, setLocErr] = useState(false);
   const [data, setData] = useState<S.SkyData | null>(null);
   const [err, setErr] = useState(false);
@@ -123,6 +130,17 @@ function Main({ onLang }: { onLang: (l: Lang) => void }) {
     } catch { setLocErr(true); }
   }, []);
   useEffect(() => { locate(); }, [locate]);
+  // 旅行などで場所が変わったときのために、アプリに戻ったら現在地を取り直す（場所を選んでいるときはそのまま。30分に1回まで）
+  const lastLocate = useRef(Date.now());
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', async (st) => {
+      if (st !== 'active' || Date.now() - lastLocate.current < 30 * 60e3) return;
+      if (await AsyncStorage.getItem('place')) return;
+      lastLocate.current = Date.now();
+      locate();
+    });
+    return () => sub.remove();
+  }, [locate]);
 
   useEffect(() => { setTZ(loc?.tz); }, [loc]);
   // 場所が変わったら、前の場所のデータは消してから読み直す（取得に失敗したとき前の場所の結果が残らないように）
@@ -163,9 +181,38 @@ function Main({ onLang }: { onLang: (l: Lang) => void }) {
           try { token = (await Notifications.getExpoPushTokenAsync({ projectId: Constants.expoConfig?.extra?.eas?.projectId })).data; } catch {}
         }
       }
-      api('/api/register', { method: 'POST', body: JSON.stringify({ user: uid, token, lat: loc.lat, lon: loc.lon, lang: apiLang(), aurora: prefs.aurora }) }).catch(() => {});
+      api('/api/register', { method: 'POST', body: JSON.stringify({ user: uid, token, lat: loc.lat, lon: loc.lon, lang: apiLang(), aurora: prefs.aurora, quiet: prefs.quiet ? [prefs.qFrom, prefs.qTo] : null, tz: deviceTz() }) }).catch(() => {});
     })();
-  }, [loc, prefs.aurora]);
+  }, [loc, prefs.aurora, prefs.quiet, prefs.qFrom, prefs.qTo]);
+
+  // 通知の「見えた・見えなかった」ボタン：押すだけで観測の報告になる（予報の答え合わせに使う）
+  useEffect(() => {
+    Notifications.setNotificationCategoryAsync('sky', [
+      { identifier: 'seen', buttonTitle: t.actSeen, options: { opensAppToForeground: true } },
+      { identifier: 'missed', buttonTitle: t.actMissed, options: { opensAppToForeground: true } },
+    ]).catch(() => {});
+    const handle = async (r: Notifications.NotificationResponse | null) => {
+      if (!r || (r.actionIdentifier !== 'seen' && r.actionIdentifier !== 'missed')) return;
+      const id = r.notification.request.identifier;
+      if ((await AsyncStorage.getItem('lastAct')) === id) return; // 同じ通知から2回送らない
+      await AsyncStorage.setItem('lastAct', id);
+      const d: any = r.notification.request.content.data || {};
+      const key = d.k || (d.t === 'aurora' ? 'aurora' : '');
+      if (!ACT_KEYS.includes(key)) return;
+      const saved = await AsyncStorage.getItem('place');
+      const here = saved ? JSON.parse(saved) : locRef.current;
+      if (!here) return;
+      const outcome = r.actionIdentifier === 'seen' ? 'seen' : 'looked_not_seen';
+      const uid = await userId();
+      api('/api/report', { method: 'POST', body: JSON.stringify({ user: uid, phenomenon: key, outcome, lat: here.lat, lon: here.lon, at: new Date().toISOString(), app: 'ios-' + (Constants.expoConfig?.version || ''), engine: S.ENGINE_VERSION, via: 'notification' }) }).catch(() => {});
+      const prev = JSON.parse((await AsyncStorage.getItem('reports')) || '[]');
+      await AsyncStorage.setItem('reports', JSON.stringify([{ k: key, o: outcome, at: new Date().toISOString() }, ...prev].slice(0, 200)));
+      Alert.alert(t.reportThanks);
+    };
+    Notifications.getLastNotificationResponseAsync().then(handle).catch(() => {});
+    const sub = Notifications.addNotificationResponseReceivedListener(handle);
+    return () => sub.remove();
+  }, []);
 
   const items = useMemo(() => {
     if (!loc || !data) return [];
@@ -503,6 +550,21 @@ function Settings({ prefs, setPrefs, onLang }: { prefs: typeof DEFAULT_PREFS; se
           <View key={k} style={[st.row, i > 0 && { marginTop: 10 }]}><Text style={[st.line, { flex: 1 }]}>{l}</Text><Switch value={(prefs as any)[k]} onValueChange={(v) => setPrefs({ ...prefs, [k]: v })} /></View>
         ))}
       </View>
+      <View style={st.card}>
+        <View style={st.row}><Text style={[st.line, { flex: 1 }]}>{t.quietHours}</Text><Switch value={!!prefs.quiet} onValueChange={(v) => setPrefs({ ...prefs, quiet: v })} /></View>
+        {prefs.quiet ? (
+          <>
+            <Text style={[st.small, { marginTop: 6 }]}>{t.quietRange(prefs.qFrom, prefs.qTo)}</Text>
+            {([['qFrom', prefs.qFrom], ['qTo', prefs.qTo]] as const).map(([k, v]) => (
+              <View key={k} style={[st.row, { marginTop: 8, gap: 8 }]}>
+                <Pressable onPress={() => setPrefs({ ...prefs, [k]: (v + 23) % 24 })} style={st.stepBtn} hitSlop={6}><Text style={st.line}>−</Text></Pressable>
+                <Text style={[st.line, { minWidth: 56, textAlign: 'center' }]}>{`${v}:00`}</Text>
+                <Pressable onPress={() => setPrefs({ ...prefs, [k]: (v + 1) % 24 })} style={st.stepBtn} hitSlop={6}><Text style={st.line}>＋</Text></Pressable>
+              </View>
+            ))}
+          </>
+        ) : null}
+      </View>
       <Text style={st.h3}>{t.language}</Text>
       <View style={[st.card, { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }]}>
         {LANGS.map((l) => (
@@ -616,20 +678,21 @@ async function scheduleLocal(loc: Loc, items: S.Item[], prefs: typeof DEFAULT_PR
     const { status } = await Notifications.getPermissionsAsync();
     if (status !== 'granted') return;
     const now = Date.now();
-    const plan: { at: Date; title: string; body: string }[] = [];
-    if (prefs.golden) for (const g of items.filter((x) => x.key === 'goldenhour' && x.start && x.start.getTime() > now + 60e3)) plan.push({ at: new Date(g.start!.getTime() - 10 * 60e3), title: t.names.goldenhour, body: `${rng(fmtTime(g.start), fmtTime(g.end))}${DOT()}${t.dirSky(compassL(g.dir))}${DOT()}${pctText(g.p)}` });
+    const plan: { at: Date; title: string; body: string; k?: string }[] = [];
+    if (prefs.golden) for (const g of items.filter((x) => x.key === 'goldenhour' && x.start && x.start.getTime() > now + 60e3)) plan.push({ k: 'goldenhour', at: new Date(g.start!.getTime() - 10 * 60e3), title: t.names.goldenhour, body: `${rng(fmtTime(g.start), fmtTime(g.end))}${DOT()}${t.dirSky(compassL(g.dir))}${DOT()}${pctText(g.p)}` });
     const stars = items.find((i) => i.key === 'stars');
-    if (prefs.stars && (stars?.p ?? 0) >= 0.6 && stars?.start && stars.start.getTime() > now) plan.push({ at: stars.start, title: t.names.stars, body: `${pctText(stars.p)}${DOT()}${rng(fmtTime(stars.start), fmtTime(stars.end))}` });
+    if (prefs.stars && (stars?.p ?? 0) >= 0.6 && stars?.start && stars.start.getTime() > now) plan.push({ k: 'stars', at: stars.start, title: t.names.stars, body: `${pctText(stars.p)}${DOT()}${rng(fmtTime(stars.start), fmtTime(stars.end))}` });
     const ss = items.find((i) => i.key === 'sunset');
-    if (prefs.sunset && (ss?.p ?? 0) >= 0.5 && ss?.peak) plan.push({ at: new Date(ss.peak.getTime() - 30 * 60e3), title: t.names.sunset, body: `${pctText(ss.p)}${par(t.exp)}${DOT()}${fmtTime(ss.peak)}${DOT()}${t.dirSky(compassL(ss.dir))}` });
+    if (prefs.sunset && (ss?.p ?? 0) >= 0.5 && ss?.peak) plan.push({ k: 'sunset', at: new Date(ss.peak.getTime() - 30 * 60e3), title: t.names.sunset, body: `${pctText(ss.p)}${par(t.exp)}${DOT()}${fmtTime(ss.peak)}${DOT()}${t.dirSky(compassL(ss.dir))}` });
     if (prefs.events) {
-      for (const m of S.meteorShowers(loc.lat, loc.lon, new Date())) if (m.best.getTime() - now < 30 * 86400e3 && m.rate >= 10) plan.push({ at: new Date(m.best.getTime() - 3 * 3600e3), title: showerName(m), body: `${fmtTime(m.best)}${DOT()}${t.perHour(m.rate)}` });
+      for (const m of S.meteorShowers(loc.lat, loc.lon, new Date())) if (m.best.getTime() - now < 30 * 86400e3 && m.rate >= 10) plan.push({ k: 'meteor', at: new Date(m.best.getTime() - 3 * 3600e3), title: showerName(m), body: `${fmtTime(m.best)}${DOT()}${t.perHour(m.rate)}` });
       const mi = S.moonInfo(loc.lat, loc.lon, new Date());
       plan.push({ at: new Date(mi.full.getTime() - 6 * 3600e3), title: t.fullMoon, body: fmtDayTime(mi.full) });
       for (const e of S.eclipses(loc.lat, loc.lon, new Date())) if (e.visible && e.peak.getTime() - now < 60 * 86400e3) plan.push({ at: new Date(e.peak.getTime() - 24 * 3600e3), title: e.kind === 'lunar' ? t.lunar[e.type] : t.solar[e.type], body: fmtDayTime(e.peak) + (e.kind === 'solar' ? DOT() + t.eclipseSafety : '') });
     }
-    for (const n of plan.filter((x) => x.at.getTime() > now + 60e3).slice(0, 40)) {
-      await Notifications.scheduleNotificationAsync({ content: { title: n.title, body: n.body }, trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: n.at } });
+    for (const n of plan.filter((x) => x.at.getTime() > now + 60e3 && !inQuiet(prefs, x.at.getHours())).slice(0, 40)) {
+      const act = n.k && ACT_KEYS.includes(n.k);
+      await Notifications.scheduleNotificationAsync({ content: { title: n.title, body: n.body, data: n.k ? { k: n.k } : undefined, categoryIdentifier: act ? 'sky' : undefined }, trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: n.at } });
     }
   } catch {}
 }
@@ -643,6 +706,7 @@ function Btn({ label, onPress, ghost, disabled }: { label: string; onPress: () =
 }
 
 const st = StyleSheet.create({
+  stepBtn: { width: 40, height: 34, borderRadius: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
   root: { flex: 1, backgroundColor: C.bg },
   header: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 6 },
   logo: { color: C.text, fontSize: 28, fontStyle: 'italic', fontFamily: SERIF, fontWeight: '600' },
