@@ -66,7 +66,7 @@ export const EXP_CATS: { id: ExpenseCat; icon: string }[] = [
   { id: 'etc', icon: 'ellipsis-horizontal' },
 ];
 /** 旅行中の出費 */
-export type Expense = { id: string; title: string; cat: ExpenseCat; amount: number; currency: string; date: string; paidBy?: string; splitWith?: string[]; rate?: number; photo?: string; u?: number };
+export type Expense = { id: string; title: string; cat: ExpenseCat; amount: number; currency: string; date: string; paidBy?: string; splitWith?: string[]; rate?: number; photo?: string; u?: number; addBy?: string; by?: string }; // addBy・by：共有した旅で、追加した人・最後に変えた人（メンバーのid）
 /** あとで確認する読み取り（読めなかったメール・画像） */
 export type InboxItem = { id: string; text?: string; image?: string; at: number; u?: number };
 /** 持ち物・お土産 */
@@ -96,6 +96,8 @@ export type Trip = {
   pass?: number; // トリップパス（この旅で有料機能が使える。買った時刻。共有メンバー全員に効く）
   pub?: { id: string; key: string }; // みんなのしおりに公開したとき（この端末だけ。消す・直すための鍵）
   tomb?: Record<string, number>; // 消した項目（id → 消した時刻）
+  tombBy?: Record<string, string>; // 消した人（id → メンバーのid）
+  bin?: { item: Expense; at: number; by?: string }[]; // 最近消された支出（この端末だけ。戻せるように30日・30件まで）
   metaU?: number; // 名前・表紙・予算を変えた時刻
   createdAt: number;
 };
@@ -142,6 +144,7 @@ export function normalizeTrip(x: any): Trip | null {
     inbox: x.inbox == null ? x.inbox : arr(x.inbox),
     wishes: x.wishes == null ? x.wishes : arr(x.wishes),
     journal: x.journal && typeof x.journal === 'object' ? x.journal : undefined,
+    bin: Array.isArray(x.bin) ? x.bin.filter((b: any) => b && b.item && typeof b.item.id === 'string' && typeof b.item.amount === 'number' && isFinite(b.item.amount)) : undefined,
   };
 }
 export const loadTrips = async () => {

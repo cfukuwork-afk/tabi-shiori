@@ -275,6 +275,18 @@ const shareSafe = (c: Parameters<typeof Share.share>[0]) => Share.share(c).catch
 type UndoOp = { key: 'bookings' | 'expenses' | 'inbox' | 'checklist' | 'members'; remove?: string[]; put?: { id: string }[] };
 type UndoSnap = { tripId: string; label: string; ops: UndoOp[]; at: number };
 const undoBus: { push?: (u: Omit<UndoSnap, 'at'>) => void } = {};
+// 気温：アメリカなど華氏の国の端末では °F で出す（予報は摂氏で届く）
+const USE_F = (() => {
+  try {
+    const m = (Intl.DateTimeFormat().resolvedOptions().locale || '').match(/[-_]([A-Z]{2})\b/);
+    return !!m && ['US', 'LR', 'BS', 'BZ', 'KY', 'PW', 'FM', 'MH'].includes(m[1]);
+  } catch {
+    return false;
+  }
+})();
+const temp = (c: number) => (USE_F ? `${Math.round((c * 9) / 5 + 32)}°F` : `${Math.round(c)}°`);
+/** メンバーのidから名前（自分なら「自分」） */
+const whoName = (trip: Trip, id: string) => (id === trip.myId ? t('me') : trip.members.find((m) => m.id === id)?.name || '?');
 const pushUndo = (tripId: string | undefined, label: string, ops: UndoOp[]) => tripId && ops.length && undoBus.push?.({ tripId, label, ops });
 function applyUndo(tr: Trip, ops: UndoOp[]): Trip {
   const out: any = { ...tr };
@@ -2216,7 +2228,7 @@ function PlanTab({ trip, wx, onOpen, onJournal, onAddPlan, onChange }: { trip: T
               <View style={s.wxPill}>
                 <Icon name={wxIcon(wx.days[date].code).icon} size={14} color={C.ink} />
                 <Text style={s.wxText}>
-                  {wx.days[date].max}° / {wx.days[date].min}°{wx.days[date].rain ? `  ☂${wx.days[date].rain}%` : ''}
+                  {temp(wx.days[date].max)} / {temp(wx.days[date].min)}{wx.days[date].rain ? `  ☂${wx.days[date].rain}%` : ''}
                 </Text>
               </View>
             )}
@@ -2842,6 +2854,7 @@ function BudgetBar({ trip, total, rate, home, onChange }: { trip: Trip; total: n
 }
 
 function ExpenseBox({ trip, rate, onChange }: { trip: Trip; rate: RateInfo; onChange: (fn: (t: Trip) => Trip) => void }) {
+  const [binOpen, setBinOpen] = useState(false);
   const last = trip.expenses?.[0]?.currency;
   const [title, setTitle] = useState('');
   const [amt, setAmt] = useState('');
@@ -2993,6 +3006,13 @@ function ExpenseBox({ trip, rate, onChange }: { trip: Trip; rate: RateInfo; onCh
                   {trip.members.length > 1 ? ` · ${trip.members.find((m) => m.id === e.paidBy)?.name ?? ''}` : ''}
                   {e.rate ? ` · ${t('rateManual')}` : ''}
                 </Text>
+                {/* 共有した旅：だれが追加・変更したか（割り勘でもめないように） */}
+                {trip.share && trip.members.length > 1 && (e.by || e.addBy) ? (
+                  <Text style={[s.hint, { fontSize: 11 }]} numberOfLines={1}>
+                    {e.addBy ? t('expAddedBy', { n: whoName(trip, e.addBy) }) : ''}
+                    {e.by && e.by !== e.addBy ? `${e.addBy ? ' · ' : ''}${t('expChangedBy', { n: whoName(trip, e.by) })}` : ''}
+                  </Text>
+                ) : null}
               </View>
               {!!e.photo && <Image source={imgSrc(e.photo)} style={{ width: 26, height: 34, borderRadius: 4, marginRight: 8 }} />}
               <View style={{ alignItems: 'flex-end' }}>
@@ -3007,6 +3027,41 @@ function ExpenseBox({ trip, rate, onChange }: { trip: Trip; rate: RateInfo; onCh
           </View>
         </>
       )}
+      {/* 最近消された支出：自分やほかのメンバーが消したものを、30日以内なら戻せる */}
+      {trip.bin?.length ? (
+        <View style={{ marginTop: 10 }}>
+          <Pressable onPress={() => setBinOpen(!binOpen)} hitSlop={8} accessibilityRole="button">
+            <Text style={[s.hint, { fontWeight: '700' }]}>{(binOpen ? '▾ ' : '▸ ') + t('binTitle', { n: trip.bin.length })}</Text>
+          </Pressable>
+          {binOpen
+            ? trip.bin.map((b) => (
+                <View key={b.item.id + b.at} style={[s.expRow, { alignItems: 'center', opacity: 0.85 }]}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.tlTitle} numberOfLines={1}>{b.item.title}</Text>
+                    <Text style={s.hint} numberOfLines={1}>
+                      {fmtMoney(b.item.amount, b.item.currency)} · {prettyDate(new Date(b.at).toISOString().slice(0, 10))}
+                      {b.by && trip.members.length > 1 ? ` · ${t('binBy', { n: whoName(trip, b.by) })}` : ''}
+                    </Text>
+                  </View>
+                  <Pressable
+                    onPress={() =>
+                      onChange((tr) => ({
+                        ...tr,
+                        expenses: [b.item, ...(tr.expenses ?? []).filter((x) => x.id !== b.item.id)],
+                        bin: (tr.bin ?? []).filter((x) => x.item.id !== b.item.id),
+                      }))
+                    }
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: C.card }}
+                  >
+                    <Text style={{ fontWeight: '800', color: C.ink, fontSize: 13 }}>{t('binRestore')}</Text>
+                  </Pressable>
+                </View>
+              ))
+            : null}
+        </View>
+      ) : null}
     </View>
   );
 }

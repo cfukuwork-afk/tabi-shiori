@@ -152,7 +152,7 @@ async function downloadPhotos(trip: Trip) {
 
 /* ---------- サーバーとのやりとり ---------- */
 const strip = (t: Trip) => {
-  const { share: _s, myId: _m, pub: _p, ...rest } = t;
+  const { share: _s, myId: _m, pub: _p, bin: _b, ...rest } = t;
   return rest;
 };
 async function call(path: string, init?: RequestInit) {
