@@ -36,7 +36,7 @@ const K_AUTH = 'nm.auth.v1';
 const K_SYNC = 'nm.sync.v1';
 
 export type User = { id: string; name: string; color: string };
-export type Post = { id: string; g: string; from: string; kind: 'kao' | 'art' | 'doodle' | 'stamp'; mood: string | null; kao: string | null; word: string; img: string | null; at: number };
+export type Post = { id: string; g: string; from: string; kind: 'kao' | 'art' | 'doodle' | 'stamp'; mood: string | null; kao: string | null; word: string; img: string | null; at: number; re?: { u: string; r: number }[] };
 export type Group = { id: string; name: string; code: string; owner: string; members: User[]; latest: Record<string, Post>; createdAt: number; muted?: boolean };
 export type Sync = { me: User & { lang: string; plus: boolean; quietUntil?: number }; groups: Group[]; blocked: User[]; serverTime: number };
 
@@ -123,6 +123,9 @@ export const joinGroup = async (code: string) => {
 export const inviteInfo = (code: string) => call<{ name: string; count: number; full: boolean; joined: boolean }>('GET', '/v1/invite/' + encodeURIComponent(code));
 export const renameGroup = async (g: string, name: string) => keep(await call<Sync>('PATCH', `/v1/groups/${g}`, { name }));
 export const leaveGroup = async (g: string) => keep(await call<Sync>('POST', `/v1/groups/${g}/leave`));
+// リアクション（サーバーと同じ順番の顔文字8種類。番号で送る）
+export const REACTS = ['(≧▽≦)', '(°o°)', '( ´∀`)b', '(๑´ڡ`๑)', '(´；ω；`)', '(っ˘ω˘ς)', '٩(ˊᗜˋ*)و', '(｡•́︿•̀｡)'];
+export const react = async (g: string, post: string, r: number) => keep(await call<Sync>('POST', `/v1/groups/${g}/react`, { post, r }));
 export const muteGroup = async (g: string, mute: boolean) => keep(await call<Sync>('POST', `/v1/groups/${g}/mute`, { mute }));
 export const post = async (g: string, b: { kind: Post['kind']; mood?: string; kao?: string; word?: string; image?: string }) => {
   // 画像つきは遅い回線（3G・混雑時）でも送り切れるように長めに待つ

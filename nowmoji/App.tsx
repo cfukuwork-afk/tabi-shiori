@@ -233,7 +233,7 @@ function Welcome({ onDone }: { onDone: (s: Sync) => void }) {
 }
 
 /* ---------- メイン ---------- */
-type Sheet = null | { k: 'widget' } | { k: 'group' } | { k: 'new' } | { k: 'cal' } | { k: 'plus'; why?: string } | { k: 'settings' } | { k: 'person'; u: User; post?: Post } | { k: 'join'; code: string };
+type Sheet = null | { k: 'widget' } | { k: 'react'; u: User; post: Post } | { k: 'group' } | { k: 'new' } | { k: 'cal' } | { k: 'plus'; why?: string } | { k: 'settings' } | { k: 'person'; u: User; post?: Post } | { k: 'join'; code: string };
 
 function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise<void>; plusApi: PlusApi; theme: string; setTheme: (v: string) => void; joinCode: string | null; clearJoin: () => void; focusGroup: string | null; onSignedOut: () => void }) {
   const { s, apply, plusApi } = props;
@@ -408,6 +408,12 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
                   </View>
                   <Text style={{ fontSize: 14, color: C.ink }} numberOfLines={2}>{label(g.latest[s.me.id], true) || t.youNothing}</Text>
                   {g.latest[s.me.id] ? <Text style={{ fontSize: 12, color: C.sub }}>{ago(g.latest[s.me.id]!.at)}</Text> : null}
+                  {/* 自分の気分に届いたリアクション */}
+                  {g.latest[s.me.id]?.re?.length ? (
+                    <Text style={{ fontSize: 12, color: C.ink, fontWeight: '700' }} numberOfLines={2}>
+                      {g.latest[s.me.id]!.re!.map((x) => `${api.REACTS[x.r] || ''} ${g.members.find((m) => m.id === x.u)?.name ?? ''}`).join('　')}
+                    </Text>
+                  ) : null}
                 </View>
               </Pressable>
               {others.length === 0 ? (
@@ -422,7 +428,7 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
                   const p = blocked.has(m.id) ? undefined : g.latest[m.id];
                   const big = i < 4;
                   return (
-                    <Pressable key={m.id} style={[st.mem, big ? { width: (width - 36) / 2, paddingVertical: 9 } : { width: (width - 48) / 3 }]} onPress={() => p?.img && setView({ p, who: m.name })} onLongPress={() => setSheet({ k: 'person', u: m, post: p })} delayLongPress={350}>
+                    <Pressable key={m.id} style={[st.mem, big ? { width: (width - 36) / 2, paddingVertical: 9 } : { width: (width - 48) / 3 }]} onPress={() => (p?.img ? setView({ p, who: m.name }) : p ? setSheet({ k: 'react', u: m, post: p }) : undefined)} onLongPress={() => setSheet({ k: 'person', u: m, post: p })} delayLongPress={350}>
                       <MoodTile p={p} color={m.color} size={big ? Math.min(104, (width - 38) / 2 - 30) : 52} />
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 }}>
                         <View style={{ width: big ? 9 : 7, height: big ? 9 : 7, borderRadius: 5, backgroundColor: m.color }} />
@@ -430,6 +436,10 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
                       </View>
                       <Text style={{ fontSize: big ? 14 : 12, color: C.ink, textAlign: 'center' }} numberOfLines={1}>{label(p) || t.nothingYet}</Text>
                       {p ? <Text style={{ fontSize: big ? 12 : 11, color: C.sub }}>{ago(p.at)}</Text> : null}
+                      {(() => {
+                        const mine = p?.re?.find((x) => x.u === s.me.id);
+                        return mine ? <Text style={{ fontSize: big ? 12 : 11, color: C.accent, fontWeight: '800' }} numberOfLines={1}>{t.reactMine(api.REACTS[mine.r] || '')}</Text> : null;
+                      })()}
                     </Pressable>
                   );
                 })}
@@ -464,6 +474,20 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
           {view ? (
             <View style={{ alignItems: 'center', marginTop: 14, gap: 4 }}>
               <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '900' }}>{view.who}</Text>
+              {view.p.from !== s.me.id && g?.members.some((m) => m.id === view.p.from) ? (
+                <Pressable
+                  onPress={() => {
+                    const u = g!.members.find((m) => m.id === view.p.from)!;
+                    const post = view.p;
+                    setView(null);
+                    setTimeout(() => setSheet({ k: 'react', u, post }), 250);
+                  }}
+                  style={{ marginTop: 6, paddingVertical: 8, paddingHorizontal: 16, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.16)' }}
+                  accessibilityRole="button"
+                >
+                  <Text style={{ color: '#FFFFFF', fontWeight: '900' }}>{(() => { const mine = view.p.re?.find((x) => x.u === s.me.id); return mine ? t.reactMine(api.REACTS[mine.r] || '') : t.react; })()}</Text>
+                </Pressable>
+              ) : null}
               {view.p.word ? <Text style={{ color: '#FFFFFF', fontSize: 15 }}>{view.p.word}</Text> : null}
               <Text style={{ color: '#C9C2D2', fontSize: 12 }}>{ago(view.p.at)}</Text>
             </View>
@@ -482,6 +506,7 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
           {sheet?.k === 'cal' && g ? <CalendarSheet g={g} me={s.me} plus={plus} fav={fav} needPlus={() => say(t.olderPlus)} close={() => setSheet(null)} /> : null}
           {sheet?.k === 'plus' ? <PlusSheet api={plusApi} why={sheet.why} close={() => setSheet(null)} say={say} /> : null}
           {sheet?.k === 'settings' ? <SettingsSheet s={s} apply={apply} plusApi={plusApi} theme={props.theme} setTheme={props.setTheme} close={() => setSheet(null)} say={say} needPlus={(why) => why && say(why)} onSignedOut={props.onSignedOut} onWidgetGuide={() => setSheet({ k: 'widget' })} /> : null}
+          {sheet?.k === 'react' && g ? <ReactSheet g={g} u={sheet.u} post={g.latest[sheet.u.id]?.id === sheet.post.id ? g.latest[sheet.u.id] : sheet.post} me={s.me.id} apply={apply} close={() => setSheet(null)} say={say} /> : null}
           {sheet?.k === 'widget' ? <WidgetGuide close={() => setSheet(null)} done={() => (finishWidgetGuide(), setSheet(null))} /> : null}
           {sheet?.k === 'person' ? (
             <PersonSheet
@@ -1337,6 +1362,47 @@ function Btn({ label, onPress, disabled, busy, light, danger }: { label: string;
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" style={({ pressed }) => [st.btn, light && { backgroundColor: C.soft }, (disabled || pressed) && { opacity: disabled ? 0.4 : 0.8 }]}>
       {busy ? <ActivityIndicator color={light ? C.ink : '#fff'} /> : <Text style={{ color: danger ? C.danger : light ? C.ink : '#fff', fontWeight: '900', fontSize: 15 }}>{label}</Text>}
     </Pressable>
+  );
+}
+
+// リアクション：顔文字8種類から1つ（もう一度押すと取り消し）。相手に通知が届く
+function ReactSheet({ g, u, post, me, apply, close, say }: { g: Group; u: User; post: Post; me: string; apply: (s: Sync) => void; close: () => void; say: (m: string) => void }) {
+  const mine = post.re?.find((x) => x.u === me)?.r;
+  const [busy, setBusy] = useState(false);
+  const send = async (r: number) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      apply(await api.react(g.id, post.id, r));
+      close();
+    } catch {
+      say(t.network);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <View style={{ gap: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <MoodTile p={post} color={u.color} size={48} />
+        <Text style={st.h3}>{t.reactTo(u.name)}</Text>
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {api.REACTS.map((k, i) => (
+          <Pressable
+            key={k}
+            onPress={() => send(mine === i ? -1 : i)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: mine === i }}
+            style={{ width: '23%', paddingVertical: 12, borderRadius: 14, alignItems: 'center', backgroundColor: mine === i ? C.ink : C.card, borderWidth: 1, borderColor: mine === i ? C.ink : C.line }}
+          >
+            <Text style={{ fontSize: 13, fontWeight: '800', color: mine === i ? '#fff' : C.ink }} numberOfLines={1} adjustsFontSizeToFit>{ltr(k)}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {mine != null ? <Btn light label={t.reactRemove} onPress={() => send(-1)} /> : null}
+      <Btn light label={t.close} onPress={close} />
+    </View>
   );
 }
 
