@@ -7,6 +7,6 @@ appId: com.fukuda.nowmoji
       - swipe: { start: "8%, 57%", end: "92%, 80%", duration: 150 }
       - swipe: { start: "92%, 57%", end: "8%, 80%", duration: 150 }
 - takeScreenshot: out/04_heavy_drawn
-- tapOn: "Send"
+- tapOn: "^Send$"
 - waitForAnimationToEnd
 - takeScreenshot: out/04_heavy_sent
