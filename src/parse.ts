@@ -51,7 +51,9 @@ export function findDates(text: string, today = new Date()): Found[] {
   const r5 = /(?<![\d\/.])(\d{1,2})[\/.](\d{1,2})[\/.](20\d{2})/g; // 14/02/2026・14.02.2026（ヨーロッパ式）
   while ((m = r5.exec(text))) {
     // ふつうは 日/月/年。2つ目が13以上なら アメリカ式の 月/日/年
-    const us = +m[2] > 12 && +m[1] <= 12;
+    // どちらも12以下で決められないときは、アメリカのメールらしさ（午前・午後表記、ドル）で 月/日/年 と読む
+    const usLike = /\d\s?(am|pm)\b/i.test(text) || /(US\$|USD|\$\s?\d)/.test(text) && !/(€|£|EUR|GBP|AUD|CAD|NZD|A\$|C\$)/.test(text);
+    const us = (+m[2] > 12 && +m[1] <= 12) || (+m[1] <= 12 && +m[2] <= 12 && usLike);
     add(+m[3], us ? +m[1] : +m[2], us ? +m[2] : +m[1], m.index);
   }
   // 同じ位置の重複を消して、出てきた順に
@@ -211,7 +213,7 @@ export function parseBooking(text: string, today = new Date()): Partial<Booking>
   // 日付：ラベルの近くを優先（チェックイン・出発・受取 → start、チェックアウト・到着・返却 → end）
   const H = type === 'hotel';
   const START = new RegExp(`(check-?in|チェックイン|체크인|入住|pick-?up|受取|貸出|outbound|往路|乗車|利用日|宿泊日|到着日|date|datum|le |visit${H ? '|arrival' : '|出発|depart'})`, 'gi');
-  const END = new RegExp(`(check-?out|チェックアウト|체크아웃|退房|返却|drop-?off|return|復路${H ? '|departure' : ''})`, 'gi');
+  const END = new RegExp(`(check-?out|チェックアウト|체크아웃|退房|返却|drop-?off|return|復路${H ? '|departure' : '|arriv'})`, 'gi');
   const lastPos = (re: RegExp, s: string) => { let p = -1; let m: RegExpExecArray | null; re.lastIndex = 0; while ((m = re.exec(s))) p = m.index; return p; };
   const labelOf = (d: { index: number }) => {
     const ls = t.lastIndexOf('\n', d.index - 1) + 1;
@@ -270,9 +272,12 @@ export function parseBooking(text: string, today = new Date()): Partial<Booking>
   } else {
     const addr = firstMatch(t, /(?:address|adresse|dirección|indirizzo|住所|所在地|location|venue|会場|集合場所|meeting point|店舗住所)\s*[:：]\s*([^\n]{4,80})/i);
     if (addr) out.from = addr;
+    // 「Reservation for 2 at Dishoom」「Table for 4 at …」→ 店の名前
+    const at = firstMatch(t, /(?:reservation|table|booking) for \d+(?: people| guests)? at\s+([^\n,]{2,40})/i);
+    if (at) out.title = at;
     // 1行目のそれらしい名前
     const first = t.split('\n').map(cleanLine).find((l) => l.length >= 3 && l.length <= 40 && !/^\d/.test(l));
-    if (first) out.title = first;
+    if (first && !out.title) out.title = first;
   }
   // キャンセルのお知らせ
   if (/(キャンセル(?:が完了|済|しました|を承り|のお知らせ|のご確認|確定)|予約(?:を)?取り?消|ご予約の取消|cancell?ation (?:confirm|notice)|has been cancell?ed|(?:booking|reservation|flight|trip|order) (?:is |was |has been )?cancell?ed|you(?:'ve| have) cancell?ed|annulation|stornierung|cancelación|cancellazione)/i.test(t)) out.cancelled = true;
