@@ -421,7 +421,7 @@ function Detail({ it, data, onClose, onReport }: { it: S.Item | null; data: S.Sk
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                   {hours.map((h) => {
                     const lead = (Date.parse(h.t) - Date.now()) / 3600e3;
-                    const pc = S.pClear(h.cloud_cover?.mean ?? null, lead, data?.calibration ?? null).p;
+                    const pc = S.pClear(S.skyCloud(h), lead, data?.calibration ?? null).p;
                     return (
                       <View key={h.t} style={{ alignItems: 'center', width: 36 }}>
                         <View style={{ height: 70, justifyContent: 'flex-end' }}><View style={{ width: 12, height: Math.max(3, (pc ?? 0) * 70), backgroundColor: C.bar, borderRadius: 4 }} /></View>

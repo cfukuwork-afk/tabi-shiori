@@ -4,7 +4,7 @@
 import * as A from 'astronomy-engine';
 
 // 予測ロジックの版。判定を変えたら必ず上げる（報告・予測ログに記録し、版ごとに精度を比べる）
-export const ENGINE_VERSION = 'sky-1.1.0';
+export const ENGINE_VERSION = 'sky-1.2.0'; // 1.2.0：空が見えるかに雨を入れ、予報どうしが割れているときは曇り寄りに見る
 
 // 晴れ間の確率の較正表（サーバーが配る。過去の予報と空港観測から作ったもの）。無いときは雲量から素朴に出し、信頼度を下げる
 export type Calib = { by_lead: Record<string, { table: { lo: number; hi: number; n: number; p: number }[] }> } | null;
@@ -80,6 +80,17 @@ function hourAt(w: SkyData['weather'], d: Date): Hour | null {
   return bd <= 45 * 60e3 ? best : null;
 }
 const m = (v: V) => (v ? v.mean : null);
+/** 空が見えるかを決める雲の量（%）。
+ *  ・雨が降っている時間は空は見えない（雲の量だけだと、雨でも7割などと出てしまう）
+ *  ・予報どうしが大きく割れている（例：40%と100%）ときは、平均ではなく曇り寄りに見る */
+export function skyCloud(h: Hour): number | null {
+  const c = h.cloud_cover;
+  if (!c) return null;
+  const rain = Math.max(m(h.precipitation) ?? 0, m(h.showers) ?? 0);
+  const rainMax = Math.max(h.precipitation?.max ?? 0, h.showers?.max ?? 0);
+  if (rain >= 0.1 || rainMax >= 0.5) return 100;
+  return c.max - c.min > 40 ? (c.mean + c.max) / 2 : c.mean;
+}
 
 // 夕焼け・朝焼け（実験）：色づくのは中・上層の雲に低い角度の光が当たるとき。地平線側の低い雲・雨は光を遮る
 function glow(kind: 'sunset' | 'sunrise', lat: number, lon: number, w: SkyData['weather'], now: Date): Item | null {
@@ -111,7 +122,7 @@ export function goldenBlue(lat: number, lon: number, w: SkyData['weather'], now:
     if (end.getTime() > now.getTime()) {
       const mid = new Date((cur.start.getTime() + end.getTime()) / 2);
       const h = hourAt(w, mid);
-      const c = h ? m(h.cloud_cover) : null;
+      const c = h ? skyCloud(h) : null;
       out.push({ key: cur.key, level: c == null ? -1 : c < 40 ? 3 : c < 75 ? 2 : 1, exp: false, start: cur.start, end, peak: mid, dir: sunPos(lat, lon, mid).az, facts: [], extra: { cloud: c } });
     }
     cur = null;
@@ -177,7 +188,7 @@ export function stars(lat: number, lon: number, w: SkyData['weather'], now: Date
     if (sunPos(lat, lon, t).alt > -18) continue;
     const mp = moonPos(lat, lon, t);
     const h = hourAt(w, t);
-    res.push({ t, cloud: h ? m(h.cloud_cover) : null, moonUp: mp.alt > 0, moonFrac: mp.frac });
+    res.push({ t, cloud: h ? skyCloud(h) : null, moonUp: mp.alt > 0, moonFrac: mp.frac });
   }
   const score = (r: (typeof res)[0]) => (r.cloud == null ? -1 : r.cloud < 20 ? 3 : r.cloud < 50 ? 2 : 1);
   const night = res.filter((r) => r.t.getTime() < now.getTime() + 20 * 3600e3);
@@ -206,7 +217,7 @@ export function aurora(lat: number, lon: number, d: SkyData, now: Date): Item {
   const a = d.aurora;
   const darkNow = sunPos(lat, lon, now).alt < -10;
   const h = hourAt(d.weather, now);
-  const cloud = h ? m(h.cloud_cover) : null;
+  const cloud = h ? skyCloud(h) : null;
   const tonightKp = (d.kp_forecast || []).filter((k) => Date.parse(k.t) >= now.getTime() - 3 * 3600e3 && Date.parse(k.t) <= now.getTime() + 24 * 3600e3);
   const maxKp = tonightKp.length ? Math.max(...tonightKp.map((k) => k.kp)) : null;
   it.extra = { ovation: a?.visible_max ?? null, overhead: a?.overhead ?? null, km: a?.visible_km, cloud, darkNow, maxKp, valid: a?.valid };
@@ -311,7 +322,7 @@ export function withProb(items: Item[], lat: number, lon: number, d: SkyData, no
     if (!at) { it.p = it.level === 0 ? 0 : null; it.conf = 'low'; it.factors = []; continue; }
     const h = hourAt(d.weather, at);
     const leadH = Math.max(0, (at.getTime() - now.getTime()) / 3600e3);
-    const cloud = h ? m(h.cloud_cover) : null;
+    const cloud = h ? skyCloud(h) : null;
     const pc = pClear(cloud, leadH, cal);
     const confOf = (base: Conf): Conf => (pc.calibrated ? base : 'low');
     const F: Factor[] = [];
