@@ -1,0 +1,14 @@
+B=urQQP3q8p60 group=KOwur07B5Tw code=r6jxkmqk
+app user (A) = vtaVR8Mc9II
+A's latest after doodle: kind=doodle img=/img/FQumcburp67jEwuk.png
+doodle png: {"bytes":20703,"png":true,"width":720,"height":624,"colorType":6,"hasAlpha":true,"cornerAlpha":0}  (want 720x626, alpha 0 at corner)
+A's latest after heavy doodle: img=/img/H4ogh4yZADnMM2Oy.png (changed: yes)
+heavy png: {"bytes":17464,"png":true,"width":720,"height":624,"colorType":6,"hasAlpha":true,"cornerAlpha":0}
+group container: /Users/runner/Library/Developer/CoreSimulator/Devices/6F076DFB-80FD-49B9-9B76-5B3E028B2E1E/data/Containers/Shared/AppGroup/3BFB985A-D47A-41EF-8539-FF82091A6259
+widget images after app refresh: 2 files; B doodle /img/8MxgaKRxrv9lMfON.png present: 1
+Notification sent to 'com.fukuda.nowmoji'
+after push (app closed): B doodle2 /img/3qWUyq7ZaxIG5NH0.png downloaded by notification extension: 0
+widget data mentions doodle2: 0
+broke /Users/runner/Library/Developer/CoreSimulator/Devices/6F076DFB-80FD-49B9-9B76-5B3E028B2E1E/data/Containers/Shared/AppGroup/3BFB985A-D47A-41EF-8539-FF82091A6259/ExpoWidgets/r_8MxgaKRxrv9lMfON.png (      50 bytes)
+after reopening, file size: gone (should be >100 and valid): 
+device error lines:       40

@@ -1,0 +1,29 @@
+### maestro 01_start.yaml
+Anonymous analytics enabled. To opt out, set MAESTRO_CLI_NO_ANALYTICS environment variable to any value before running Maestro.
+Waiting for flows to complete...
+[Passed] 01_start (2m 26s)
+1/1 Flow Passed in 2m 26s
+### maestro -e JOIN_URL=nowmoji://join/r6jxkmqk 02_join.yaml
+Waiting for flows to complete...
+[Passed] 02_join (58s)
+1/1 Flow Passed in 58s
+### maestro -e NAME=05_got_kao 05_look.yaml
+Waiting for flows to complete...
+[Passed] 05_look (47s)
+1/1 Flow Passed in 47s
+### maestro 03_doodle.yaml
+Waiting for flows to complete...
+[Passed] 03_doodle (28s)
+1/1 Flow Passed in 28s
+### maestro 04_heavy.yaml
+Waiting for flows to complete...
+[Passed] 04_heavy (1m 48s)
+1/1 Flow Passed in 1m 48s
+### maestro -e NAME=06_got_doodle 05_look.yaml
+Waiting for flows to complete...
+[Passed] 05_look (30s)
+1/1 Flow Passed in 30s
+### maestro -e NAME=08_after_broken 05_look.yaml
+Waiting for flows to complete...
+[Passed] 05_look (22s)
+1/1 Flow Passed in 22s

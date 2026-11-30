@@ -1,0 +1,118 @@
+{
+  "MCMMetadataActiveDPClass" => -1
+  "MCMMetadataContentClass" => 7
+  "MCMMetadataCreator" => "com.apple.installd"
+  "MCMMetadataIdentifier" => "group.com.fukuda.nowmoji"
+  "MCMMetadataInfo" => {
+    "com.apple.MobileInstallation.ContentProtectionClass" => -1
+  }
+  "MCMMetadataSchemaVersion" => 2
+  "MCMMetadataUserIdentity" => {
+    "posixGID" => 20
+    "posixUID" => 501
+    "type" => 2
+    "version" => "2"
+  }
+  "MCMMetadataUUID" => "054E5C24-4956-49B1-A38B-6D468EBD8A38"
+  "MCMMetadataVersion" => 8
+}
+{
+  "__expo_widgets_FriendMood_configuration_options_person" => [
+    0 => {
+      "name" => "Ben（Test）"
+      "value" => "KOwur07B5Tw_urQQP3q8p60"
+    }
+  ]
+  "__expo_widgets_FriendMood_initial_props" => {
+    "empty" => "Nowmoji"
+    "order" => [
+    ]
+    "people" => {
+    }
+  }
+  "__expo_widgets_FriendMood_layout" => "function(p,env){var paper=p.theme||'#FFFDF8';var dark=paper==='#2F3550';var ink=dark?'#FFFFFF':'#2B2633';var sub=dark?'#C9CCE0':'#8A8396';var want=env.configuration?.person||'';var key=want&&p.people[want]?want:p.order[0];var x=key?p.people[key]:null;var url=x?`nowmoji://g/${x.g}`:'nowmoji://';if(env.widgetFamily==='accessoryCircular'){return/*#__PURE__*/_jsxs(ZStack,{modifiers:[widgetURL(url)],children:[/*#__PURE__*/_jsx(AccessoryWidgetBackground,{}),/*#__PURE__*/_jsxs(VStack,{spacing:0,children:[x?.img&&!x.k?/*#__PURE__*/_jsx(Image,{uiImage:x.img,modifiers:[resizable(),aspectRatio({contentMode:'fit'}),frame({width:34,height:30})]}):/*#__PURE__*/_jsx(Text,{modifiers:[font({size:13,weight:'heavy'}),lineLimit(1),minimumScaleFactor(0.35),padding({horizontal:4})],children:x?x.k||'( ✎ )':'(´ω`)'}),/*#__PURE__*/_jsx(Text,{modifiers:[font({size:9,weight:'semibold'}),lineLimit(1),minimumScaleFactor(0.7)],children:x?x.n:''})]})]});}if(!x){return/*#__PURE__*/_jsxs(VStack,{spacing:6,modifiers:[containerBackground(paper,'widget'),widgetURL(url)],children:[/*#__PURE__*/_jsx(Text,{modifiers:[font({size:26,weight:'heavy'}),foregroundStyle(ink)],children:"(\xB4\u03C9`)"}),/*#__PURE__*/_jsx(Text,{modifiers:[font({size:12,weight:'bold'}),foregroundStyle(sub),lineLimit(2)],children:p.empty})]});}return/*#__PURE__*/_jsxs(VStack,{alignment:"leading",spacing:4,modifiers:[containerBackground(p.theme&&p.theme!=='#FFFDF8'?paper:x.bg,'widget'),widgetURL(url)],children:[/*#__PURE__*/_jsx(Text,{modifiers:[font({size:13,weight:'heavy'}),foregroundStyle(x.c),lineLimit(1)],children:x.n}),/*#__PURE__*/_jsx(Spacer,{}),/*#__PURE__*/_jsx(VStack,{modifiers:[frame({maxWidth:9999})],children:x.img?/*#__PURE__*/_jsx(Image,{uiImage:x.img,modifiers:[resizable(),aspectRatio({contentMode:'fit'}),frame({width:78,height:70}),padding({all:3}),background(x.bg,shapes.roundedRectangle({cornerRadius:12}))]}):/*#__PURE__*/_jsx(Text,{modifiers:[font({size:28,weight:'heavy'}),foregroundStyle(x.np?sub:ink),lineLimit(1),minimumScaleFactor(0.3)],children:x.k||'( ✎ )'})}),/*#__PURE__*/_jsx(Spacer,{}),/*#__PURE__*/_jsx(Text,{modifiers:[font({size:12}),foregroundStyle(x.np?sub:ink),lineLimit(1),minimumScaleFactor(0.8)],children:x.w}),/*#__PURE__*/_jsx(Text,{modifiers:[font({size:10}),foregroundStyle(sub)],children:x.t})]});}"
+  "__expo_widgets_FriendMood_timeline" => [
+    0 => {
+      "props" => {
+        "empty" => "Make a group in the app"
+        "order" => [
+          0 => "KOwur07B5Tw_urQQP3q8p60"
+        ]
+        "people" => {
+          "KOwur07B5Tw_urQQP3q8p60" => {
+            "bg" => "#fbebe6"
+            "c" => "#E58B6B"
+            "g" => "KOwur07B5Tw"
+            "id" => "urQQP3q8p60"
+            "img" => "file:///Users/runner/Library/Developer/CoreSimulator/Devices/6F076DFB-80FD-49B9-9B76-5B3E028B2E1E/data/Containers/Shared/AppGroup/3BFB985A-D47A-41EF-8539-FF82091A6259/ExpoWidgets/r_8MxgaKRxrv9lMfON.png"
+            "k" => ""
+            "me" => false
+            "n" => "Ben"
+            "t" => "12:16"
+            "w" => ""
+          }
+        }
+        "theme" => "#FFFDF8"
+      }
+      "timestamp" => 1796041083412
+    }
+  ]
+  "__expo_widgets_GroupMoods_configuration_options_group" => [
+    0 => {
+      "name" => "Test"
+      "value" => "KOwur07B5Tw"
+    }
+  ]
+  "__expo_widgets_GroupMoods_initial_props" => {
+    "empty" => "Nowmoji"
+    "groups" => {
+    }
+    "hint" => ""
+    "order" => [
+    ]
+  }
+  "__expo_widgets_GroupMoods_layout" => "function(p,env){var paper=p.theme||'#FFFDF8';var dark=paper==='#2F3550';var ink=dark?'#FFFFFF':'#2B2633';var sub=dark?'#C9CCE0':'#8A8396';var want=env.configuration?.group||'';var gid=want&&p.groups[want]?want:p.order[0];var g=gid?p.groups[gid]:null;var fam=env.widgetFamily;var url=gid?`nowmoji://g/${gid}`:'nowmoji://';if(fam==='accessoryRectangular'||fam==='accessoryInline'){if(!g)return/*#__PURE__*/_jsx(Text,{modifiers:[font({size:12,weight:'bold'}),widgetURL(url)],children:p.empty});var top=g.people.filter(x=>!x.np&&(x.k||x.img)).slice(0,3);var rest=g.people.length-top.length;return/*#__PURE__*/_jsxs(VStack,{alignment:"leading",spacing:2,modifiers:[widgetURL(url)],children:[/*#__PURE__*/_jsxs(HStack,{spacing:4,children:[/*#__PURE__*/_jsx(Text,{modifiers:[font({size:11,weight:'heavy'}),lineLimit(1)],children:g.name}),rest>0?/*#__PURE__*/_jsx(Text,{modifiers:[font({size:10,weight:'semibold'}),foregroundStyle({type:'hierarchical',style:'secondary'})],children:`+${rest}`}):null,/*#__PURE__*/_jsx(Spacer,{})]}),top.length===0?/*#__PURE__*/_jsx(Text,{modifiers:[font({size:11}),lineLimit(1)],children:p.hint}):/*#__PURE__*/_jsx(HStack,{spacing:4,children:top.map((x,i)=>/*#__PURE__*/_jsxs(VStack,{spacing:1,modifiers:[frame({maxWidth:9999})],children:[x.k||!x.img?/*#__PURE__*/_jsx(Text,{modifiers:[font({size:13,weight:'heavy'}),lineLimit(1),minimumScaleFactor(0.45),frame({height:24})],children:x.k||'( ✎ )'}):/*#__PURE__*/_jsx(Image,{uiImage:x.img,modifiers:[resizable(),aspectRatio({contentMode:'fit'}),frame({height:24})]}),/*#__PURE__*/_jsx(Text,{modifiers:[font({size:9,weight:'semibold'}),lineLimit(1)],children:x.n})]},i))})]});}if(!g){return/*#__PURE__*/_jsxs(VStack,{spacing:6,modifiers:[containerBackground(paper,'widget'),widgetURL(url)],children:[/*#__PURE__*/_jsx(Text,{modifiers:[font({size:28,weight:'heavy'}),foregroundStyle(ink)],children:"(\xB4\u03C9`)"}),/*#__PURE__*/_jsx(Text,{modifiers:[font({size:13,weight:'bold'}),foregroundStyle(sub)],children:p.empty})]});}// ホーム画面：友だち4人を大きく、自分は右上に小さく
+var friends=g.people.filter(x=>!x.me).slice(0,4);var me=g.people.find(x=>x.me);var big=fam==='systemLarge';var head=/*#__PURE__*/_jsxs(HStack,{spacing:6,children:[/*#__PURE__*/_jsx(Text,{modifiers:[font({size:big?14:12,weight:'heavy'}),foregroundStyle(sub),lineLimit(1)],children:g.name}),/*#__PURE__*/_jsx(Spacer,{}),me?/*#__PURE__*/_jsxs(HStack,{spacing:4,modifiers:[padding({horizontal:7,vertical:2}),background(me.bg,shapes.capsule())],children:[me.img?/*#__PURE__*/_jsx(Image,{uiImage:me.img,modifiers:[resizable(),aspectRatio({contentMode:'fit'}),frame({width:16,height:16})]}):/*#__PURE__*/_jsx(Text,{modifiers:[font({size:10,weight:'heavy'}),foregroundStyle('#2B2633'),lineLimit(1),minimumScaleFactor(0.5)],children:me.k||'( ✎ )'}),/*#__PURE__*/_jsx(Text,{modifiers:[font({size:9,weight:'bold'}),foregroundStyle('#2B2633'),lineLimit(1)],children:me.n})]}):null]});var cell=(x,i)=>/*#__PURE__*/_jsxs(VStack,{spacing:big?4:3,modifiers:[frame({maxWidth:9999})],children:[/*#__PURE__*/_jsx(VStack,{modifiers:[frame({maxWidth:9999,minHeight:big?96:62,maxHeight:big?96:62}),background(x.bg,shapes.roundedRectangle({cornerRadius:big?18:14}))],children:x.img?/*#__PURE__*/_jsx(Image,{uiImage:x.img,modifiers:[resizable(),aspectRatio({contentMode:'fit'}),frame({width:big?84:54,height:big?84:54})]}):/*#__PURE__*/_jsx(Text,{modifiers:[font({size:big?26:17,weight:'heavy'}),foregroundStyle('#2B2633'),lineLimit(1),minimumScaleFactor(0.35),padding({horizontal:4})],children:x.k||'( ✎ )'})}),/*#__PURE__*/_jsx(Text,{modifiers:[font({size:big?13:11,weight:'heavy'}),foregroundStyle(x.c),lineLimit(1)],children:x.n}),big?/*#__PURE__*/_jsx(Text,{modifiers:[font({size:12}),foregroundStyle(ink),lineLimit(1)],children:x.w||' '}):null,/*#__PURE__*/_jsx(Text,{modifiers:[font({size:big?10:9}),foregroundStyle(sub),lineLimit(1)],children:x.t||' '})]},i);if(big){return/*#__PURE__*/_jsxs(VStack,{alignment:"leading",spacing:10,modifiers:[containerBackground(paper,'widget'),widgetURL(url)],children:[head,/*#__PURE__*/_jsx(HStack,{spacing:10,children:friends.slice(0,2).map(cell)}),/*#__PURE__*/_jsxs(HStack,{spacing:10,children:[friends.slice(2,4).map((x,i)=>cell(x,i+2)),friends.length===3?/*#__PURE__*/_jsx(Spacer,{}):null]}),/*#__PURE__*/_jsx(Spacer,{})]});}return/*#__PURE__*/_jsxs(VStack,{alignment:"leading",spacing:6,modifiers:[containerBackground(paper,'widget'),widgetURL(url)],children:[head,/*#__PURE__*/_jsx(HStack,{spacing:7,children:friends.map(cell)})]});}"
+  "__expo_widgets_GroupMoods_timeline" => [
+    0 => {
+      "props" => {
+        "empty" => "Make a group in the app"
+        "groups" => {
+          "KOwur07B5Tw" => {
+            "name" => "Test"
+            "people" => [
+              0 => {
+                "bg" => "#fbebe6"
+                "c" => "#E58B6B"
+                "id" => "urQQP3q8p60"
+                "img" => "file:///Users/runner/Library/Developer/CoreSimulator/Devices/6F076DFB-80FD-49B9-9B76-5B3E028B2E1E/data/Containers/Shared/AppGroup/3BFB985A-D47A-41EF-8539-FF82091A6259/ExpoWidgets/r_8MxgaKRxrv9lMfON.png"
+                "k" => ""
+                "me" => false
+                "n" => "Ben"
+                "t" => "12:16"
+                "w" => ""
+              }
+              1 => {
+                "bg" => "#ebeee3"
+                "c" => "#8C9A5B"
+                "id" => "vtaVR8Mc9II"
+                "img" => "file:///Users/runner/Library/Developer/CoreSimulator/Devices/6F076DFB-80FD-49B9-9B76-5B3E028B2E1E/data/Containers/Shared/AppGroup/3BFB985A-D47A-41EF-8539-FF82091A6259/ExpoWidgets/r_H4ogh4yZADnMM2Oy.png"
+                "k" => ""
+                "me" => true
+                "n" => "You"
+                "t" => "12:16"
+                "w" => ""
+              }
+            ]
+          }
+        }
+        "hint" => "No one has posted yet"
+        "order" => [
+          0 => "KOwur07B5Tw"
+        ]
+        "theme" => "#FFFDF8"
+      }
+      "timestamp" => 1796041083371
+    }
+  ]
+}
