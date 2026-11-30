@@ -1,11 +1,11 @@
 // 1人のウィジェット：ロック画面の丸・ホーム画面の小
 // この関数はウィジェットの中だけで動く（外の変数・関数は使えない）
-import { AccessoryWidgetBackground, Image, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
+import { AccessoryWidgetBackground, HStack, Image, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
 import { background, containerBackground, font, shapes, foregroundStyle, frame, lineLimit, minimumScaleFactor, padding, resizable, aspectRatio, widgetURL } from '@expo/ui/swift-ui/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
-export type FPerson = { n: string; c: string; bg: string; k: string; img: string; t: string; w: string; g: string; np?: boolean };
-export type FriendWidgetProps = { people: Record<string, FPerson>; order: string[]; empty: string; theme?: string };
+export type FPerson = { n: string; c: string; bg: string; k: string; img: string; t: string; w: string; g: string; np?: boolean; at?: number };
+export type FriendWidgetProps = { people: Record<string, FPerson>; order: string[]; empty: string; theme?: string; ago?: string[] };
 
 const FriendWidget = (p: FriendWidgetProps, env: WidgetEnvironment<{ person: string }>) => {
   'widget';
@@ -54,7 +54,15 @@ const FriendWidget = (p: FriendWidgetProps, env: WidgetEnvironment<{ person: str
       </VStack>
       <Spacer />
       <Text modifiers={[font({ size: 12 }), foregroundStyle(x.np ? sub : ink), lineLimit(1), minimumScaleFactor(0.8)]}>{x.w}</Text>
-      <Text modifiers={[font({ size: 10 }), foregroundStyle(sub)]}>{x.t}</Text>
+      {x.at ? (
+        <HStack spacing={0}>
+          <Text modifiers={[font({ size: 10 }), foregroundStyle(sub), lineLimit(1)]}>{(p.ago && p.ago[0]) || ''}</Text>
+          <Text date={new Date(x.at)} dateStyle="relative" modifiers={[font({ size: 10 }), foregroundStyle(sub), lineLimit(1)]} />
+          <Text modifiers={[font({ size: 10 }), foregroundStyle(sub), lineLimit(1)]}>{(p.ago && p.ago[1]) || ''}</Text>
+        </HStack>
+      ) : (
+        <Text modifiers={[font({ size: 10 }), foregroundStyle(sub)]}>{x.t}</Text>
+      )}
     </VStack>
   );
 };

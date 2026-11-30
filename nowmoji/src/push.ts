@@ -33,6 +33,7 @@ if (Platform.OS !== 'web') TaskManager.defineTask(BG_REFRESH, async () => {
     const s = await sync();
     const theme = (await AsyncStorage.getItem(K_THEME).catch(() => null)) || 'paper';
     await updateWidgets(s, theme);
+    await scheduleHourly();
     return BackgroundTask.BackgroundTaskResult.Success;
   } catch {
     return BackgroundTask.BackgroundTaskResult.Failed;
@@ -76,27 +77,55 @@ export async function registerPush(ask: boolean) {
 const K_HOURLY = 'nm.hourly.v1';
 export const HOURS = Array.from({ length: 17 }, (_, i) => i + 7); // 7..23
 export const hourlyOn = async () => (await AsyncStorage.getItem(K_HOURLY).catch(() => null)) !== 'off';
+// 通知を一時オフ（1時間・3時間など）。期限はこの端末に保存し、サーバーにも伝えて友だちの通知を静かにしてもらう
+const K_QUIET = 'nm.quiet.v1';
+export const quietUntil = async () => {
+  const v = Number(await AsyncStorage.getItem(K_QUIET).catch(() => null)) || 0;
+  return v > Date.now() ? v : 0;
+};
+export async function setQuiet(min: number) {
+  const until = min > 0 ? Date.now() + min * 60e3 : 0;
+  await AsyncStorage.setItem(K_QUIET, String(until)).catch(() => {});
+  await scheduleHourly();
+  return until;
+}
+
 export async function scheduleHourly(on?: boolean, words?: { body: string }) {
   if (Platform.OS !== 'ios') return;
   try {
     if (on !== undefined) await AsyncStorage.setItem(K_HOURLY, on ? 'on' : 'off');
     const enabled = on ?? (await hourlyOn());
     const all = await Notifications.getAllScheduledNotificationsAsync();
-    const mine = all.filter((n) => n.identifier.startsWith('hourly-'));
+    const mine = all.filter((n) => n.identifier.startsWith('hourly-') || n.identifier.startsWith('hourskip-'));
     if (!enabled) {
       for (const n of mine) await Notifications.cancelScheduledNotificationAsync(n.identifier);
       return;
     }
     if ((await Notifications.getPermissionsAsync()).status !== 'granted') return;
-    if (mine.length === HOURS.length && on === undefined) return; // もう入っている
+    // 一時オフの間に鳴る時刻（次の1回だけ）は毎日の通知から外し、明日以降の分を1回ずつの通知で入れておく
+    const q = await quietUntil();
+    const now = Date.now();
+    const nextAt = (h: number) => {
+      const d = new Date(now);
+      d.setHours(h, 0, 0, 0);
+      if (d.getTime() <= now) d.setDate(d.getDate() + 1);
+      return d.getTime();
+    };
+    const skip = new Set(HOURS.filter((h) => q && nextAt(h) < q));
+    const want = HOURS.filter((h) => !skip.has(h)).map((h) => `hourly-${h}`);
+    if (!skip.size && on === undefined && !words && mine.length === HOURS.length && mine.every((n) => want.includes(n.identifier))) return; // もう入っている
     for (const n of mine) await Notifications.cancelScheduledNotificationAsync(n.identifier);
     const body = words?.body || t.hourlyBody;
     for (const h of HOURS) {
-      await Notifications.scheduleNotificationAsync({
-        identifier: `hourly-${h}`,
-        content: { title: `${h}:00`, body, sound: undefined, data: { t: 'hourly' } },
-        trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: h, minute: 0 },
-      });
+      const content = { title: `${h}:00`, body, sound: undefined, data: { t: 'hourly' } };
+      if (!skip.has(h)) {
+        await Notifications.scheduleNotificationAsync({ identifier: `hourly-${h}`, content, trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: h, minute: 0 } });
+        continue;
+      }
+      // アプリを開くまで毎日の通知に戻せないので、1週間分を先に入れておく（開いたら毎日の通知に戻す）
+      for (let k = 1; k <= 7; k++) {
+        await Notifications.scheduleNotificationAsync({ identifier: `hourskip-${k}-${h}`, content, trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(nextAt(h) + k * 86400e3) } });
+      }
     }
   } catch {}
 }

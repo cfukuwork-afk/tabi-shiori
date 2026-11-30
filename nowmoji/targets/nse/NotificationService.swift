@@ -86,7 +86,7 @@ final class NotificationService: UNNotificationServiceExtension {
         guard var groups = props["groups"] as? [String: Any], var gr = groups[g] as? [String: Any], var people = gr["people"] as? [[String: Any]] else { return nil }
         guard let i = people.firstIndex(where: { ($0["id"] as? String) == uid }) else { return nil }
         var p = people.remove(at: i)
-        p["k"] = kk; p["img"] = img; p["t"] = t; p["w"] = word; p["np"] = false
+        p["k"] = kk; p["img"] = img; p["t"] = t; p["w"] = word; p["np"] = false; p["at"] = at
         people.insert(p, at: 0)
         gr["people"] = people; groups[g] = gr
         var out = props; out["groups"] = groups
@@ -95,7 +95,7 @@ final class NotificationService: UNNotificationServiceExtension {
       self.patch(widget: "FriendMood") { props in
         let key = "\(g)_\(uid)"
         guard var people = props["people"] as? [String: Any], var p = people[key] as? [String: Any] else { return nil }
-        p["k"] = kk; p["img"] = img; p["t"] = t; p["w"] = word; p["np"] = false
+        p["k"] = kk; p["img"] = img; p["t"] = t; p["w"] = word; p["np"] = false; p["at"] = at
         people[key] = p
         var out = props; out["people"] = people
         if var order = props["order"] as? [String], let i = order.firstIndex(of: key) { order.remove(at: i); order.insert(key, at: 0); out["order"] = order }

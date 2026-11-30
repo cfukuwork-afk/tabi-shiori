@@ -8,6 +8,16 @@ import { SERVER, LEGACY, loadAuth } from './api';
 import { hhmm, t } from './i18n';
 import { ART, KAO, MOOD_IDS, type MoodId, tint } from './kao';
 import type { GroupWidgetProps, WPerson } from './widgets/GroupWidget';
+import { getLocales } from 'expo-localization';
+// ウィジェットの「5分」はiPhoneの言語で出るので、「前」「ago」なども iPhoneの言語に合わせる
+const AGO: Record<string, string[]> = { ja: ['', '前'], en: ['', ' ago'], ko: ['', ' 전'], zh: ['', '前'], es: ['hace ', ''], fr: ['il y a ', ''], de: ['vor ', ''], it: ['', ' fa'], pt: ['há ', ''], nl: ['', ' geleden'], sv: ['för ', ' sedan'] };
+const agoWords = () => {
+  try {
+    return AGO[getLocales()[0]?.languageCode || 'en'] || AGO.en;
+  } catch {
+    return AGO.en;
+  }
+};
 import type { FriendWidgetProps, FPerson } from './widgets/FriendWidget';
 
 export const widgetsAvailable = Platform.OS === 'ios' && !!requireOptionalNativeModule('ExpoWidgets');
@@ -106,7 +116,7 @@ export async function updateWidgets(s: Sync | null, theme = 'paper') {
     k = k.replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '');
     // まだ気分を送っていない（または画像を読み込めない）ときは「・」だけにせず、待っている顔と一言を出す
     if (!k && !img) return { id: u.id, n: me ? t.you : u.name, c: u.color, bg: tint(u.color), k: '( ˘ω˘ )', img: '', t: '', w: p ? p.word || '' : me ? t.wNoPostMe : t.wNoPost, me, np: !p };
-    return { id: u.id, n: me ? t.you : u.name, c: u.color, bg: tint(u.color), k, img, t: p ? hhmm(p.at) : '', w: p?.word || '', me };
+    return { id: u.id, n: me ? t.you : u.name, c: u.color, bg: tint(u.color), k, img, t: p ? hhmm(p.at) : '', w: p?.word || '', me, at: p?.at };
   };
   const groups: GroupWidgetProps['groups'] = {};
   const people: FriendWidgetProps['people'] = {};
@@ -138,8 +148,8 @@ export async function updateWidgets(s: Sync | null, theme = 'paper') {
   const order = s.groups.map((g) => g.id);
   const bg = THEMES[theme] || THEMES.paper;
   try {
-    GW.updateSnapshot({ groups, order, empty: t.widgetEmpty, hint: t.widgetHint, theme: bg } as GroupWidgetProps);
-    FW.updateSnapshot({ people, order: personOrder, empty: t.widgetEmpty, theme: bg } as FriendWidgetProps);
+    GW.updateSnapshot({ groups, order, empty: t.widgetEmpty, hint: t.widgetHint, theme: bg, ago: agoWords() } as GroupWidgetProps);
+    FW.updateSnapshot({ people, order: personOrder, empty: t.widgetEmpty, theme: bg, ago: agoWords() } as FriendWidgetProps);
     GW.setConfigurationParameterEnum?.('group', s.groups.map((g) => ({ name: g.name, value: g.id })));
     FW.setConfigurationParameterEnum?.(
       'person',

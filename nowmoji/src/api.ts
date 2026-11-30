@@ -38,7 +38,7 @@ const K_SYNC = 'nm.sync.v1';
 export type User = { id: string; name: string; color: string };
 export type Post = { id: string; g: string; from: string; kind: 'kao' | 'art' | 'doodle' | 'stamp'; mood: string | null; kao: string | null; word: string; img: string | null; at: number };
 export type Group = { id: string; name: string; code: string; owner: string; members: User[]; latest: Record<string, Post>; createdAt: number; muted?: boolean };
-export type Sync = { me: User & { lang: string; plus: boolean }; groups: Group[]; blocked: User[]; serverTime: number };
+export type Sync = { me: User & { lang: string; plus: boolean; quietUntil?: number }; groups: Group[]; blocked: User[]; serverTime: number };
 
 let auth: string | null = null;
 export async function loadAuth() {
@@ -100,7 +100,7 @@ export async function waitChange(v: number): Promise<{ v: number; changed: boole
   return r.json();
 }
 export const sync = async () => keep(await call<Sync>('GET', '/v1/sync'));
-export const updateMe = async (b: { name?: string; pushToken?: string | null; plus?: boolean; lang?: string }) => keep(await call<Sync>('PUT', '/v1/me', b));
+export const updateMe = async (b: { name?: string; pushToken?: string | null; plus?: boolean; lang?: string; quietMin?: number }) => keep(await call<Sync>('PUT', '/v1/me', b));
 export async function deleteMe() {
   await call('DELETE', '/v1/me');
   await signOutLocal();

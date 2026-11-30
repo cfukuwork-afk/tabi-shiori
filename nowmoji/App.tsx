@@ -17,7 +17,7 @@ import { ART, fitFont, KAO, ltr, MOOD_IDS, type MoodId, tint } from './src/kao';
 import { EULA_URL, SKU_MONTH, SKU_YEAR, type PlusApi } from './src/plus';
 
 const FREE_ALL: PlusApi = { plus: false, prices: {}, busy: false, error: '', buy: async () => {}, restore: async () => {}, manage: () => {}, native: false } as unknown as PlusApi;
-import { hourlyOn, loadTheme, pushStatus, registerPush, registerRefresh, resetPush, saveTheme, scheduleHourly } from './src/push';
+import { hourlyOn, loadTheme, pushStatus, quietUntil, registerPush, registerRefresh, resetPush, saveTheme, scheduleHourly, setQuiet } from './src/push';
 import { THEMES, clearWidgets, updateWidgets } from './src/widgetSync';
 import { charCount, graphemes } from './src/chars';
 
@@ -26,6 +26,7 @@ const FREE_DAYS = 7;
 const PENS_FREE = ['#2B2633', '#F27A5E', '#6C9BD2'];
 const PENS_PLUS = ['#2B2633', '#F27A5E', '#6C9BD2', '#E8546B', '#F2B233', '#5AA39B', '#7C6BC4', '#C98BB5', '#8C9A5B', '#B08455', '#4FA0B8', '#FFFFFF'];
 const WIDTHS = [4, 8, 14];
+const K_WGUIDE = 'nm.wguide.v1';
 const K_FAV = 'nm.fav.v1';
 const K_STY = 'nm.sty.v1';
 const K_MYKAO = 'nm.mykao.v1'; // 登録した顔文字
@@ -232,7 +233,7 @@ function Welcome({ onDone }: { onDone: (s: Sync) => void }) {
 }
 
 /* ---------- メイン ---------- */
-type Sheet = null | { k: 'group' } | { k: 'new' } | { k: 'cal' } | { k: 'plus'; why?: string } | { k: 'settings' } | { k: 'person'; u: User; post?: Post } | { k: 'join'; code: string };
+type Sheet = null | { k: 'widget' } | { k: 'group' } | { k: 'new' } | { k: 'cal' } | { k: 'plus'; why?: string } | { k: 'settings' } | { k: 'person'; u: User; post?: Post } | { k: 'join'; code: string };
 
 function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise<void>; plusApi: PlusApi; theme: string; setTheme: (v: string) => void; joinCode: string | null; clearJoin: () => void; focusGroup: string | null; onSignedOut: () => void }) {
   const { s, apply, plusApi } = props;
@@ -267,6 +268,57 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
     const sub = AppState.addEventListener('change', (st) => st === 'active' && check());
     return () => sub.remove();
   }, []);
+  // 通知の一時オフ（1時間・3時間・明日の朝まで）。期限が来たら自動で戻る
+  const sRef = useRef(s);
+  sRef.current = s;
+  const [quiet, setQuietAt] = useState(0);
+  useEffect(() => {
+    const check = async () => {
+      const q = await quietUntil();
+      setQuietAt(q);
+      // サーバー側の期限がずれていたら（送れなかった等）合わせる
+      const sv = sRef.current.me.quietUntil || 0;
+      if (Math.abs(q - sv) > 120e3) api.updateMe({ quietMin: q ? Math.ceil((q - Date.now()) / 60e3) : 0 }).then(props.apply).catch(() => {});
+    };
+    check();
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && check());
+    const iv = setInterval(() => quietUntil().then(setQuietAt), 30e3);
+    return () => (sub.remove(), clearInterval(iv));
+  }, []);
+  const quietFor = async (min: number) => {
+    const until = await setQuiet(min);
+    setQuietAt(until);
+    say(until ? t.quietUntilT(clock(until)) + '（' + t.quietWidgets + '）' : t.quietResumed);
+    try {
+      props.apply(await api.updateMe({ quietMin: min }));
+    } catch {
+      // サーバーに伝わらなくても、この端末の毎時のお知らせは止まっている。次に開いたときにもう一度送る
+    }
+  };
+  const quietMenu = () => {
+    const toMorning = () => {
+      const d = new Date();
+      d.setDate(d.getDate() + (d.getHours() >= 7 ? 1 : 0));
+      d.setHours(7, 0, 0, 0);
+      return Math.ceil((d.getTime() - Date.now()) / 60e3);
+    };
+    Alert.alert(t.quietTitle, quiet ? t.quietUntilT(clock(quiet)) : t.quietWidgets, [
+      ...(quiet ? [{ text: t.quietResume, onPress: () => quietFor(0) }] : []),
+      { text: t.quiet1h, onPress: () => quietFor(60) },
+      { text: t.quiet3h, onPress: () => quietFor(180) },
+      { text: t.quietMorning, onPress: () => quietFor(toMorning()) },
+      { text: t.cancel, style: 'cancel' as const },
+    ]);
+  };
+  // ウィジェットの置き方の案内（「置けた」を押すまで出す）
+  const [wgDone, setWgDone] = useState(true);
+  useEffect(() => {
+    AsyncStorage.getItem(K_WGUIDE).then((v) => setWgDone(v === 'done')).catch(() => {});
+  }, []);
+  const finishWidgetGuide = () => {
+    setWgDone(true);
+    AsyncStorage.setItem(K_WGUIDE, 'done').catch(() => {});
+  };
   // 落書き・イラストを大きく見る
   const [view, setView] = useState<{ p: Post; who: string } | null>(null);
   const turnOnPush = async () => {
@@ -297,6 +349,12 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
               <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={C.ink} strokeWidth={1.8} strokeLinecap="round"><Rect x={3.5} y={5} width={17} height={15.5} rx={3} /><Path d="M3.5 10h17M8 3v4M16 3v4" /></Svg>
             </Pressable>
           ) : null}
+          <Pressable onPress={quietMenu} style={[st.iconBtn, quiet ? { backgroundColor: '#2B2622' } : null]} accessibilityLabel={quiet ? t.quietUntilT(clock(quiet)) : t.quietTitle}>
+            <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={quiet ? '#fff' : C.ink} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+              <Path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15L6 16.5zM10 20.5a2 2 0 0 0 4 0" />
+              {quiet ? <Path d="M4 4l16 16" /> : null}
+            </Svg>
+          </Pressable>
           <Pressable onPress={() => setSheet({ k: 'settings' })} style={st.iconBtn} accessibilityLabel={t.settings}>
             <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={C.ink} strokeWidth={1.8} strokeLinecap="round"><Circle cx={12} cy={12} r={3} /><Path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" /></Svg>
           </Pressable>
@@ -328,6 +386,16 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
                     <Text style={{ fontSize: 12, color: C.ink, lineHeight: 17, marginTop: 2 }}>{t.pushBody}</Text>
                   </View>
                   <Text style={{ fontSize: 13, fontWeight: '900', color: '#9A4A21' }}>{push === 'denied' ? t.pushOpen : t.pushOn}</Text>
+                </Pressable>
+              ) : null}
+              {push === 'granted' && !wgDone ? (
+                <Pressable onPress={() => setSheet({ k: 'widget' })} style={[st.pushBanner, { backgroundColor: '#E6EEFF' }]} accessibilityRole="button">
+                  <Text style={{ fontSize: 20 }}>📱</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 14, fontWeight: '900', color: C.ink }}>{t.wgTitle}</Text>
+                    <Text style={{ fontSize: 12, color: C.ink, lineHeight: 17, marginTop: 2 }}>{t.wgBody}</Text>
+                  </View>
+                  <Text style={{ fontSize: 13, fontWeight: '900', color: '#2E4FA3' }}>{t.wgHow}</Text>
                 </Pressable>
               ) : null}
               {/* 自分の今の気分（横長の帯で、友だちのカードの上に） */}
@@ -413,7 +481,8 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
           {sheet?.k === 'join' ? <JoinSheet code={sheet.code} plus={plus} s={s} apply={apply} close={() => setSheet(null)} say={say} onJoined={(id) => setGid(id)} needPlus={() => say(t.groupsPlus)} /> : null}
           {sheet?.k === 'cal' && g ? <CalendarSheet g={g} me={s.me} plus={plus} fav={fav} needPlus={() => say(t.olderPlus)} close={() => setSheet(null)} /> : null}
           {sheet?.k === 'plus' ? <PlusSheet api={plusApi} why={sheet.why} close={() => setSheet(null)} say={say} /> : null}
-          {sheet?.k === 'settings' ? <SettingsSheet s={s} apply={apply} plusApi={plusApi} theme={props.theme} setTheme={props.setTheme} close={() => setSheet(null)} say={say} needPlus={(why) => why && say(why)} onSignedOut={props.onSignedOut} /> : null}
+          {sheet?.k === 'settings' ? <SettingsSheet s={s} apply={apply} plusApi={plusApi} theme={props.theme} setTheme={props.setTheme} close={() => setSheet(null)} say={say} needPlus={(why) => why && say(why)} onSignedOut={props.onSignedOut} onWidgetGuide={() => setSheet({ k: 'widget' })} /> : null}
+          {sheet?.k === 'widget' ? <WidgetGuide close={() => setSheet(null)} done={() => (finishWidgetGuide(), setSheet(null))} /> : null}
           {sheet?.k === 'person' ? (
             <PersonSheet
               u={sheet.u}
@@ -1158,7 +1227,7 @@ function PlusSheet({ api: p, why, close, say }: { api: PlusApi; why?: string; cl
 }
 
 /* ---------- 設定 ---------- */
-function SettingsSheet({ s, apply, plusApi, theme, setTheme, close, say, needPlus, onSignedOut }: { s: Sync; apply: (s: Sync) => void; plusApi: PlusApi; theme: string; setTheme: (v: string) => void; close: () => void; say: (m: string) => void; needPlus: (why: string) => void; onSignedOut: () => void }) {
+function SettingsSheet({ s, apply, plusApi, theme, setTheme, close, say, needPlus, onSignedOut, onWidgetGuide }: { s: Sync; apply: (s: Sync) => void; plusApi: PlusApi; theme: string; setTheme: (v: string) => void; close: () => void; say: (m: string) => void; needPlus: (why: string) => void; onSignedOut: () => void; onWidgetGuide: () => void }) {
   const [name, setName] = useState(s.me.name);
   const [hourly, setHourly] = useState(true);
   const setLangNow = React.useContext(LangCtx);
@@ -1223,7 +1292,7 @@ function SettingsSheet({ s, apply, plusApi, theme, setTheme, close, say, needPlu
           </View>
         </>
       ) : null}
-      <Text style={st.note}>{t.widgetTip}</Text>
+      <Btn light label={t.wgHow} onPress={onWidgetGuide} />
       <Text style={st.label}>{t.blockedList}</Text>
       {s.blocked.length === 0 ? <Text style={st.note}>{t.none}</Text> : s.blocked.map((b) => (
         <View key={b.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -1271,6 +1340,44 @@ function Btn({ label, onPress, disabled, busy, light, danger }: { label: string;
   );
 }
 
+// ウィジェットの置き方：ロック画面とホーム画面の手順を、小さな絵つきで
+function WidgetGuide({ close, done }: { close: () => void; done: () => void }) {
+  const Step = ({ n, text }: { n: number; text: string }) => (
+    <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
+      <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: '#fff', fontWeight: '900', fontSize: 13 }}>{n}</Text>
+      </View>
+      <Text style={{ flex: 1, fontSize: 14, color: C.ink, lineHeight: 20 }}>{text}</Text>
+    </View>
+  );
+  return (
+    <ScrollView contentContainerStyle={{ gap: 12 }}>
+      <Text style={st.h3}>{t.wgTitle}</Text>
+      {/* ロック画面の見本 */}
+      <View style={{ alignSelf: 'center', width: 170, height: 150, borderRadius: 26, backgroundColor: '#2F3550', alignItems: 'center', paddingTop: 16, gap: 8 }}>
+        <Text style={{ color: '#fff', fontSize: 40, fontWeight: '300' }}>9:41</Text>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {['(^ω^)', '( ˘ω˘ )'].map((k) => (
+            <View key={k} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#fff', borderStyle: 'dashed' }}>
+              <Text style={{ color: '#fff', fontSize: 9, fontWeight: '900' }}>{k}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+      <Text style={st.label}>{t.wgLockH}</Text>
+      <Step n={1} text={t.wgLock1} />
+      <Step n={2} text={t.wgLock2} />
+      <Step n={3} text={t.wgLock3} />
+      <Text style={st.label}>{t.wgHomeH}</Text>
+      <Step n={1} text={t.wgHome1} />
+      <Step n={2} text={t.wgHome2} />
+      <Btn label={t.wgDone} onPress={done} />
+      <Btn light label={t.close} onPress={close} />
+    </ScrollView>
+  );
+}
+
+const clock = (ms: number) => new Date(ms).toLocaleTimeString(LANG, { hour: 'numeric', minute: '2-digit' });
 const st = StyleSheet.create({
   label: { fontSize: 13, fontWeight: '900', color: C.sub, marginTop: 4 },
   note: { fontSize: 12, color: C.sub, lineHeight: 18 },

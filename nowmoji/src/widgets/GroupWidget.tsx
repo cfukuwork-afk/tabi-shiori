@@ -4,13 +4,14 @@ import { HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import { background, font, foregroundStyle, frame, lineLimit, minimumScaleFactor, padding, resizable, aspectRatio, shapes, containerBackground, widgetURL } from '@expo/ui/swift-ui/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
-export type WPerson = { id?: string; n: string; c: string; bg: string; k: string; img: string; t: string; w: string; me?: boolean; np?: boolean };
+export type WPerson = { id?: string; n: string; c: string; bg: string; k: string; img: string; t: string; w: string; me?: boolean; np?: boolean; at?: number };
 export type GroupWidgetProps = {
   groups: Record<string, { name: string; people: WPerson[] }>;
   order: string[];
   empty: string;
   hint: string;
   theme?: string;
+  ago?: string[]; // 「◯分前」の前後につける言葉（端末の言語）
 };
 
 const GroupWidget = (p: GroupWidgetProps, env: WidgetEnvironment<{ group: string }>) => {
@@ -96,7 +97,16 @@ const GroupWidget = (p: GroupWidgetProps, env: WidgetEnvironment<{ group: string
       </VStack>
       <Text modifiers={[font({ size: big ? 13 : 11, weight: 'heavy' }), foregroundStyle(x.c), lineLimit(1)]}>{x.n}</Text>
       {big ? <Text modifiers={[font({ size: 12 }), foregroundStyle(ink), lineLimit(1)]}>{x.w || ' '}</Text> : null}
-      <Text modifiers={[font({ size: big ? 10 : 9 }), foregroundStyle(sub), lineLimit(1)]}>{x.t || ' '}</Text>
+      {x.at ? (
+        // 「5分前」：iPhoneが自動で数え直すので、通知が来なくても古さがわかる
+        <HStack spacing={0}>
+          <Text modifiers={[font({ size: big ? 10 : 9 }), foregroundStyle(sub), lineLimit(1)]}>{(p.ago && p.ago[0]) || ''}</Text>
+          <Text date={new Date(x.at)} dateStyle="relative" modifiers={[font({ size: big ? 10 : 9 }), foregroundStyle(sub), lineLimit(1)]} />
+          <Text modifiers={[font({ size: big ? 10 : 9 }), foregroundStyle(sub), lineLimit(1)]}>{(p.ago && p.ago[1]) || ''}</Text>
+        </HStack>
+      ) : (
+        <Text modifiers={[font({ size: big ? 10 : 9 }), foregroundStyle(sub), lineLimit(1)]}>{x.t || ' '}</Text>
+      )}
     </VStack>
   );
   if (big) {
