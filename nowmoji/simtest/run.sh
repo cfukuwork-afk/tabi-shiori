@@ -11,7 +11,7 @@ R=out/report.txt
 note() { echo "$*" | tee -a $R; }
 j() { node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const o=JSON.parse(s);console.log($1)})"; }
 call() { curl -s -X "$1" "$SRV$2" -H 'Content-Type: application/json' ${3:+-H "Authorization: Bearer $3"} ${4:+-d "$4"}; }
-M() { maestro test "$@" 2>&1 | tail -25 >> out/maestro.log; }
+M() { echo "### maestro $*" >> out/maestro.log; maestro test --format junit --output out/junit_$(date +%s).xml "$@" 2>&1 | grep -v '^\s*$' | tail -30 >> out/maestro.log; }
 
 # 相手（B）をサーバーに作り、グループを作る
 B=$(call POST /v1/register "" '{"name":"Ben","lang":"en"}')

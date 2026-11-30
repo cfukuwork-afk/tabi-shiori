@@ -5,6 +5,9 @@ name: Nowmoji simulator test
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   simtest:
     runs-on: macos-26
@@ -52,7 +55,7 @@ jobs:
         run: |
           npx expo prebuild -p ios --clean
           # 試験用サーバーは http なので、アプリと拡張機能で http を許可する（このビルドだけ）
-          for f in $(find ios -name Info.plist -not -path '*/Pods/*' -not -path '*/build/*'); do
+          for f in $(find ios targets -name Info.plist -not -path '*/Pods/*' -not -path '*/build/*'); do
             /usr/libexec/PlistBuddy -c 'Delete :NSAppTransportSecurity' "$f" 2>/dev/null || true
             /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity dict' -c 'Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true' "$f" && echo "ATS: $f"
           done
@@ -92,7 +95,10 @@ jobs:
         run: |
           export MAESTRO_DRIVER_STARTUP_TIMEOUT=240000
           bash run.sh || true
-          cat out/report.txt
+          echo '===== report'; cat out/report.txt
+          echo '===== maestro'; cat out/maestro.log
+          echo '===== device errors'; head -60 out/device_errors.txt
+          echo '===== files'; ls -la out
 
       - name: Collect
         if: always()
@@ -101,6 +107,17 @@ jobs:
           cp /tmp/server.log /tmp/xcodebuild.log nowmoji/simtest/out/ 2>/dev/null || true
           xcrun simctl io booted screenshot nowmoji/simtest/out/zz_final.png 2>/dev/null || true
           cp -r ~/.maestro/tests nowmoji/simtest/out/maestro-tests 2>/dev/null || true
+
+      # 結果（スクリーンショットなど）を simtest-results ブランチに置く（このリポジトリの外から見られるように）
+      - name: Publish results to the simtest-results branch
+        if: always()
+        run: |
+          cd nowmoji/simtest/out
+          rm -f xcodebuild.log
+          git init -q . && git checkout -q -b simtest-results
+          git -c user.name=github-actions -c user.email=actions@users.noreply.github.com add -A
+          git -c user.name=github-actions -c user.email=actions@users.noreply.github.com commit -qm "simtest ${{ github.run_id }}"
+          git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" HEAD:simtest-results
 
       - uses: actions/upload-artifact@v4
         if: always()
