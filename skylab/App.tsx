@@ -10,7 +10,7 @@ import * as A from 'astronomy-engine';
 import * as S from './src/sky';
 import { t, fmtTime, fmtDay, fmtDayTime, compassL, showerName, apiLang, setLang, lang, LANGS, Lang, DOT, rng, par, setTZ, ymdIn } from './src/i18n';
 
-const DEFAULT_PREFS = { aurora: true, golden: true, stars: true, events: true, sunset: false, quiet: false, qFrom: 0, qTo: 6 };
+const DEFAULT_PREFS = { aurora: true, golden: true, stars: true, events: true, sunset: false, quiet: false, qFrom: 0, qTo: 6, digest: false };
 // 通知を止める時間帯に入っているか（qFrom〜qTo時。日をまたいでもよい）
 const inQuiet = (p: typeof DEFAULT_PREFS, h: number) => !!p.quiet && p.qFrom !== p.qTo && (p.qFrom < p.qTo ? h >= p.qFrom && h < p.qTo : h >= p.qFrom || h < p.qTo);
 const deviceTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { return ''; } };
@@ -551,6 +551,10 @@ function Settings({ prefs, setPrefs, onLang }: { prefs: typeof DEFAULT_PREFS; se
         ))}
       </View>
       <View style={st.card}>
+        <View style={st.row}><Text style={[st.line, { flex: 1 }]}>{t.digest}</Text><Switch value={!!prefs.digest} onValueChange={(v) => setPrefs({ ...prefs, digest: v })} /></View>
+        <Text style={[st.small, { marginTop: 4 }]}>{t.digestNote}</Text>
+      </View>
+      <View style={st.card}>
         <View style={st.row}><Text style={[st.line, { flex: 1 }]}>{t.quietHours}</Text><Switch value={!!prefs.quiet} onValueChange={(v) => setPrefs({ ...prefs, quiet: v })} /></View>
         {prefs.quiet ? (
           <>
@@ -689,6 +693,26 @@ async function scheduleLocal(loc: Loc, items: S.Item[], prefs: typeof DEFAULT_PR
       const mi = S.moonInfo(loc.lat, loc.lon, new Date());
       plan.push({ at: new Date(mi.full.getTime() - 6 * 3600e3), title: t.fullMoon, body: fmtDayTime(mi.full) });
       for (const e of S.eclipses(loc.lat, loc.lon, new Date())) if (e.visible && e.peak.getTime() - now < 60 * 86400e3) plan.push({ at: new Date(e.peak.getTime() - 24 * 3600e3), title: e.kind === 'lunar' ? t.lunar[e.type] : t.solar[e.type], body: fmtDayTime(e.peak) + (e.kind === 'solar' ? DOT() + t.eclipseSafety : '') });
+    }
+    // 1日1回まとめる：その日の朝8時〜翌朝8時の分を、朝8時に1つの通知で（過ぎていればすぐ近くの時刻に）
+    if (prefs.digest) {
+      const days = new Map<number, typeof plan>();
+      for (const x of plan) {
+        if (x.at.getTime() <= now + 60e3) continue;
+        const d = new Date(x.at);
+        if (d.getHours() < 8) d.setDate(d.getDate() - 1);
+        d.setHours(8, 0, 0, 0);
+        const k = d.getTime();
+        days.set(k, [...(days.get(k) ?? []), x]);
+      }
+      const out = [...days.entries()].sort((a, b) => a[0] - b[0]).slice(0, 30);
+      for (const [k, xs] of out) {
+        const at = new Date(Math.max(k, now + 2 * 60e3));
+        if (inQuiet(prefs, at.getHours())) at.setHours(prefs.qTo, 0, 0, 0);
+        const body = xs.sort((a, b) => a.at.getTime() - b.at.getTime()).map((x) => `${fmtTime(x.at)} ${x.title}`).join('\n');
+        await Notifications.scheduleNotificationAsync({ content: { title: t.digestTitle, body }, trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at } });
+      }
+      return;
     }
     for (const n of plan.filter((x) => x.at.getTime() > now + 60e3 && !inQuiet(prefs, x.at.getHours())).slice(0, 40)) {
       const act = n.k && ACT_KEYS.includes(n.k);
