@@ -120,6 +120,18 @@ export async function rescheduleAll(trips: Trip[], on: boolean, opt: { remind?: 
         });
       }),
     );
+    // 行きたい場所の「予約・購入の期限」：前日と当日の朝9時
+    trips.forEach((trip) =>
+      (trip.wishes ?? []).forEach((w) => {
+        if (!w.buyBy || !/^\d{4}-\d{2}-\d{2}$/.test(w.buyBy)) return;
+        for (const back of [1, 0]) {
+          const d = parseDate(w.buyBy);
+          d.setDate(d.getDate() - back);
+          d.setHours(9, 0, 0, 0);
+          list.push({ when: d, title: `${t('nBuy')} · ${trip.name}`, body: `${w.title} · ${t('buyLeft', { d: prettyDate(w.buyBy) })}` });
+        }
+      }),
+    );
     const upcoming = list.filter((x) => x.when.getTime() > now + 60000).sort((a, b) => a.when.getTime() - b.when.getTime()).slice(0, 60);
     for (const x of upcoming) {
       await Notifications.scheduleNotificationAsync({

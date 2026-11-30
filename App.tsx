@@ -2050,6 +2050,11 @@ function WishSection({ trip, onChange, onToPlan }: { trip: Trip; onChange: (fn: 
                   <Text style={s.wishTitle} numberOfLines={2}>
                     {w.title || pf.name}
                   </Text>
+                  {!!w.buyBy && (
+                    <Text style={[s.hint, { fontSize: 10, marginTop: 2, color: w.buyBy <= todayStr() ? C.pink : C.sub, fontWeight: '800' }]} numberOfLines={1}>
+                      {t('buyLeft', { d: prettyDate(w.buyBy) })}
+                    </Text>
+                  )}
                   {!!w.likes?.length && trip.members.length > 1 && (
                     <Text style={[s.hint, { fontSize: 10, marginTop: 2 }]} numberOfLines={1}>
                       ♥ {w.likes.map((i) => trip.members.find((m) => m.id === i)?.name ?? '').filter(Boolean).join(dot())}
@@ -2186,6 +2191,9 @@ function WishSheet({
             <Icon name="image-outline" size={22} color={C.sub} />
           </Pressable>
         </ScrollView>
+        {/* 予約・チケットが必要な場所：期限を入れると前日と当日の朝に知らせる */}
+        <DateField label={t('buyBy')} value={w.buyBy ?? ''} onChange={(v) => setW({ ...w, buyBy: v || undefined })} optional />
+        {!!w.buyBy && <Text style={[s.hint, { fontSize: 11, marginTop: 4 }]}>{t('buyByHint')}</Text>}
         {!!wish && !!w.title.trim() && <FindRow title={t('findTickets')} links={activityLinks(w.title.trim(), city)} />}
         <Pressable style={[s.primary, !(w.title || w.url) && { opacity: 0.35 }]} disabled={!(w.title || w.url)} onPress={() => onSave({ ...w, title: w.title.trim() || pf.name })}>
           <Text style={s.primaryText}>{t('save')}</Text>

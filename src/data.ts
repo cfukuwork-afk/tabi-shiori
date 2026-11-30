@@ -73,7 +73,7 @@ export type InboxItem = { id: string; text?: string; image?: string; at: number;
 export type CheckItem = { id: string; text: string; done: boolean; kind?: 'gift'; who?: string; photo?: string; u?: number };
 
 /** 行きたい場所（SNSで見つけた所など） */
-export type Wish = { id: string; title: string; url?: string; memo?: string; image?: string; photos?: string[]; likes?: string[]; u?: number; createdAt: number };
+export type Wish = { id: string; title: string; url?: string; memo?: string; image?: string; photos?: string[]; likes?: string[]; u?: number; createdAt: number; buyBy?: string }; // buyBy：予約・チケット購入の期限（YYYY-MM-DD）
 
 export type Trip = {
   id: string;
