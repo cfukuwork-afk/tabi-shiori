@@ -1,7 +1,7 @@
 // Nowmoji：親しい人のロック画面に、いまの気分を顔文字で
 import './src/push';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, Image, useWindowDimensions, KeyboardAvoidingView, Linking, Modal, PanResponder, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Image, PixelRatio, useWindowDimensions, KeyboardAvoidingView, Linking, Modal, PanResponder, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Clipboard from 'expo-clipboard';
@@ -742,7 +742,8 @@ const DoodlePad = React.forwardRef<DoodleHandle, { plus: boolean; needPlus: () =
               clearTimeout(done);
               resolve(b64 ? b64.replace(/^data:image\/png;base64,/, '') : null);
             },
-            { width: DOODLE_W, height: DOODLE_H },
+            // 指定は画面の点の単位で、端末の倍率（2〜3倍）がかかる。倍率で割って、画素で 720×626 にする
+            { width: DOODLE_W / PixelRatio.get(), height: DOODLE_H / PixelRatio.get() },
           );
         });
       } catch {

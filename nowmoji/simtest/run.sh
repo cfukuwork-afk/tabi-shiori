@@ -37,7 +37,7 @@ sleep 2
 IMG=$(call GET /v1/sync "$BT" | j '(o.groups[0].latest["'$AU'"]||{}).img||""')
 KIND=$(call GET /v1/sync "$BT" | j '(o.groups[0].latest["'$AU'"]||{}).kind||""')
 note "A's latest after doodle: kind=$KIND img=$IMG"
-if [ -n "$IMG" ]; then curl -s "$SRV$IMG" -o out/a_doodle.png; note "doodle png: $(node png.js check out/a_doodle.png)"; fi
+if [ -n "$IMG" ]; then curl -s "$SRV$IMG" -o out/a_doodle.png; note "doodle png: $(node png.js check out/a_doodle.png)  (want 720x626, alpha 0 at corner)"; fi
 
 # 5) びっしり描いた落書き
 M 04_heavy.yaml
@@ -81,7 +81,7 @@ if [ -n "$GC" ]; then
 fi
 # 8) 壊れた画像（途中で切れた）を置いておき、取り直すか
 if [ -n "$GC" ]; then
-  F=$(find "$GC" -name "r_$(basename "$BIMG1")" | head -1)
+  F=$(find "$GC" -name "r_$(basename "$BIMG2")" | head -1); [ -z "$F" ] && F=$(find "$GC" -name "r_$(basename "$BIMG1")" | head -1)
   if [ -n "$F" ]; then head -c 50 "$F" > "$F.tmp" && mv "$F.tmp" "$F"; note "broke $F ($(wc -c < "$F") bytes)"; fi
   M -e NAME=08_after_broken 05_look.yaml; sleep 5
   [ -n "$F" ] && note "after reopening, file size: $(wc -c < "$F" 2>/dev/null || echo gone) (should be >100 and valid): $(node png.js check "$F" 2>/dev/null)"

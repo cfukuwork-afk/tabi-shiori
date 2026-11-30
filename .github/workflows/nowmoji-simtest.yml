@@ -113,7 +113,7 @@ jobs:
         if: always()
         run: |
           cd nowmoji/simtest/out
-          rm -f xcodebuild.log
+          rm -f xcodebuild.log; rm -rf maestro-tests; find . -size +5M -delete
           git init -q . && git checkout -q -b simtest-results
           git -c user.name=github-actions -c user.email=actions@users.noreply.github.com add -A
           git -c user.name=github-actions -c user.email=actions@users.noreply.github.com commit -qm "simtest ${{ github.run_id }}"
