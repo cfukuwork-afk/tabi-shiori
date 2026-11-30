@@ -1,7 +1,7 @@
 // 1人のウィジェット：ロック画面の丸・ホーム画面の小
 // この関数はウィジェットの中だけで動く（外の変数・関数は使えない）
 import { AccessoryWidgetBackground, Image, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
-import { containerBackground, font, foregroundStyle, frame, lineLimit, minimumScaleFactor, padding, resizable, aspectRatio, widgetURL } from '@expo/ui/swift-ui/modifiers';
+import { background, containerBackground, font, shapes, foregroundStyle, frame, lineLimit, minimumScaleFactor, padding, resizable, aspectRatio, widgetURL } from '@expo/ui/swift-ui/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
 export type FPerson = { n: string; c: string; bg: string; k: string; img: string; t: string; w: string; g: string; np?: boolean };
@@ -26,7 +26,7 @@ const FriendWidget = (p: FriendWidgetProps, env: WidgetEnvironment<{ person: str
           {x?.img && !x.k ? (
             <Image uiImage={x.img} modifiers={[resizable(), aspectRatio({ contentMode: 'fit' }), frame({ width: 34, height: 30 })]} />
           ) : (
-            <Text modifiers={[font({ size: 13, weight: 'heavy' }), lineLimit(1), minimumScaleFactor(0.35), padding({ horizontal: 4 })]}>{x ? x.k || '·' : '(´ω`)'}</Text>
+            <Text modifiers={[font({ size: 13, weight: 'heavy' }), lineLimit(1), minimumScaleFactor(0.35), padding({ horizontal: 4 })]}>{x ? x.k || '( ✎ )' : '(´ω`)'}</Text>
           )}
           <Text modifiers={[font({ size: 9, weight: 'semibold' }), lineLimit(1), minimumScaleFactor(0.7)]}>{x ? x.n : ''}</Text>
         </VStack>
@@ -47,9 +47,9 @@ const FriendWidget = (p: FriendWidgetProps, env: WidgetEnvironment<{ person: str
       <Spacer />
       <VStack modifiers={[frame({ maxWidth: 9999 })]}>
         {x.img ? (
-          <Image uiImage={x.img} modifiers={[resizable(), aspectRatio({ contentMode: 'fit' }), frame({ width: 78, height: 70 })]} />
+          <Image uiImage={x.img} modifiers={[resizable(), aspectRatio({ contentMode: 'fit' }), frame({ width: 78, height: 70 }), padding({ all: 3 }), background(x.bg, shapes.roundedRectangle({ cornerRadius: 12 }))]} />
         ) : (
-          <Text modifiers={[font({ size: 28, weight: 'heavy' }), foregroundStyle(x.np ? sub : ink), lineLimit(1), minimumScaleFactor(0.3)]}>{x.k || '·'}</Text>
+          <Text modifiers={[font({ size: 28, weight: 'heavy' }), foregroundStyle(x.np ? sub : ink), lineLimit(1), minimumScaleFactor(0.3)]}>{x.k || '( ✎ )'}</Text>
         )}
       </VStack>
       <Spacer />

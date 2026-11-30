@@ -1,5 +1,44 @@
+diff --git a/node_modules/expo-widgets/CHANGELOG.md b/node_modules/expo-widgets/CHANGELOG.md
+index ef7a3b3..c3992f8 100644
+--- a/node_modules/expo-widgets/CHANGELOG.md
++++ b/node_modules/expo-widgets/CHANGELOG.md
+@@ -1,12 +1,5 @@
+ # Changelog
+ 
+-## 58.0.30
+-
+-### Patch Changes
+-
+-- Updated dependencies. ([#53984](https://github.com/expo/expo/pull/53984), [#51972](https://github.com/expo/expo/pull/51972), [#54090](https://github.com/expo/expo/pull/54090), [#54068](https://github.com/expo/expo/pull/54068), [#53781](https://github.com/expo/expo/pull/53781), [#53765](https://github.com/expo/expo/pull/53765), [#53399](https://github.com/expo/expo/pull/53399), [#47930](https://github.com/expo/expo/pull/47930), [#54014](https://github.com/expo/expo/pull/54014), [#52653](https://github.com/expo/expo/pull/52653), [#53573](https://github.com/expo/expo/pull/53573), [#53767](https://github.com/expo/expo/pull/53767), [#51607](https://github.com/expo/expo/pull/51607), [#52899](https://github.com/expo/expo/pull/52899), [#53294](https://github.com/expo/expo/pull/53294), [#54060](https://github.com/expo/expo/pull/54060))
+-  - @expo/ui@58.0.30
+-
+ ## 58.0.29
+ 
+ ### Patch Changes
+diff --git a/node_modules/expo-widgets/android/build.gradle b/node_modules/expo-widgets/android/build.gradle
+index 4a0eb7b..df3bdb4 100644
+--- a/node_modules/expo-widgets/android/build.gradle
++++ b/node_modules/expo-widgets/android/build.gradle
+@@ -6,7 +6,7 @@ plugins {
+ }
+ 
+ group = 'expo.modules.widgets'
+-version = '58.0.30'
++version = '58.0.29'
+ 
+ def expoWidgetsPackageDirFile = project.projectDir.parentFile
+ def expoWidgetsPackageDir = expoWidgetsPackageDirFile.absolutePath
+@@ -39,7 +39,7 @@ android {
+   namespace "expo.modules.widgets"
+   defaultConfig {
+     versionCode 1
+-    versionName '58.0.30'
++    versionName '58.0.29'
+     consumerProguardFiles("proguard-rules.pro")
+ 
+     externalNativeBuild {
 diff --git a/node_modules/expo-widgets/ios/Widgets/TimelineProvider.swift b/node_modules/expo-widgets/ios/Widgets/TimelineProvider.swift
-index f339d98..b4323fb 100644
+index f339d98..829bc74 100644
 --- a/node_modules/expo-widgets/ios/Widgets/TimelineProvider.swift
 +++ b/node_modules/expo-widgets/ios/Widgets/TimelineProvider.swift
 @@ -29,10 +29,15 @@ public struct WidgetsTimelineProvider: TimelineProvider {
@@ -22,7 +61,7 @@ index f339d98..b4323fb 100644
    }
  
    public typealias Entry = WidgetsTimelineEntry
-@@ -43,3 +48,83 @@ public struct WidgetsTimelineProvider: TimelineProvider {
+@@ -43,3 +48,97 @@ public struct WidgetsTimelineProvider: TimelineProvider {
      self.name = name
    }
  }
@@ -68,6 +107,15 @@ index f339d98..b4323fb 100644
 +    get(0)
 +  }
 +
++  // 中身が本当に画像（PNG / JPEG）か
++  static func isImage(_ u: URL) -> Bool {
++    guard let h = try? FileHandle(forReadingFrom: u) else { return false }
++    defer { try? h.close() }
++    let size = (try? FileManager.default.attributesOfItem(atPath: u.path)[.size] as? Int) ?? 0
++    guard size >= 100, let d = try? h.read(upToCount: 3), d.count == 3 else { return false }
++    return (d[0] == 0x89 && d[1] == 0x50) || (d[0] == 0xFF && d[1] == 0xD8)
++  }
++
 +  // "art:<気分>" → 端末にある絵、"remote:/img/..." → 取りに行って共有フォルダへ
 +  private static func resolveImages(_ all: [String: Any], base: String, dir: URL, _ done: @escaping ([String: Any]) -> Void) {
 +    var need: Set<String> = []
@@ -80,11 +128,16 @@ index f339d98..b4323fb 100644
 +    let group = DispatchGroup()
 +    for path in need {
 +      let dest = dir.appendingPathComponent("r_" + (path.split(separator: "/").last.map(String.init) ?? "x"))
-+      if FileManager.default.fileExists(atPath: dest.path) { continue }
++      if FileManager.default.fileExists(atPath: dest.path) {
++        if isImage(dest) { continue }
++        try? FileManager.default.removeItem(at: dest) // 途中で切れたファイルは取り直す
++      }
 +      guard let u = URL(string: base + path) else { continue }
 +      group.enter()
-+      URLSession.shared.downloadTask(with: u) { tmp, resp, _ in
-+        if let tmp, (resp as? HTTPURLResponse)?.statusCode == 200 { try? FileManager.default.moveItem(at: tmp, to: dest) }
++      var req = URLRequest(url: u)
++      req.timeoutInterval = 10
++      URLSession.shared.downloadTask(with: req) { tmp, resp, _ in
++        if let tmp, (resp as? HTTPURLResponse)?.statusCode == 200, isImage(tmp) { try? FileManager.default.moveItem(at: tmp, to: dest) }
 +        group.leave()
 +      }.resume()
 +    }
@@ -94,7 +147,7 @@ index f339d98..b4323fb 100644
 +          if s.hasPrefix("art:") { return dir.appendingPathComponent("m_\(s.dropFirst(4)).png").absoluteString }
 +          if s.hasPrefix("remote:") {
 +            let f = dir.appendingPathComponent("r_" + (s.split(separator: "/").last.map(String.init) ?? "x"))
-+            return FileManager.default.fileExists(atPath: f.path) ? f.absoluteString : ""
++            return isImage(f) ? f.absoluteString : ""
 +          }
 +          return s
 +        }

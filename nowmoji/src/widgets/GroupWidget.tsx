@@ -43,7 +43,7 @@ const GroupWidget = (p: GroupWidgetProps, env: WidgetEnvironment<{ group: string
             {top.map((x, i) => (
               <VStack key={i} spacing={1} modifiers={[frame({ maxWidth: 9999 })]}>
                 {x.k || !x.img ? (
-                  <Text modifiers={[font({ size: 13, weight: 'heavy' }), lineLimit(1), minimumScaleFactor(0.45), frame({ height: 24 })]}>{x.k || '·'}</Text>
+                  <Text modifiers={[font({ size: 13, weight: 'heavy' }), lineLimit(1), minimumScaleFactor(0.45), frame({ height: 24 })]}>{x.k || '( ✎ )'}</Text>
                 ) : (
                   <Image uiImage={x.img} modifiers={[resizable(), aspectRatio({ contentMode: 'fit' }), frame({ height: 24 })]} />
                 )}
@@ -78,7 +78,7 @@ const GroupWidget = (p: GroupWidgetProps, env: WidgetEnvironment<{ group: string
           {me.img ? (
             <Image uiImage={me.img} modifiers={[resizable(), aspectRatio({ contentMode: 'fit' }), frame({ width: 16, height: 16 })]} />
           ) : (
-            <Text modifiers={[font({ size: 10, weight: 'heavy' }), foregroundStyle('#2B2633'), lineLimit(1), minimumScaleFactor(0.5)]}>{me.k || '·'}</Text>
+            <Text modifiers={[font({ size: 10, weight: 'heavy' }), foregroundStyle('#2B2633'), lineLimit(1), minimumScaleFactor(0.5)]}>{me.k || '( ✎ )'}</Text>
           )}
           <Text modifiers={[font({ size: 9, weight: 'bold' }), foregroundStyle('#2B2633'), lineLimit(1)]}>{me.n}</Text>
         </HStack>
@@ -91,7 +91,7 @@ const GroupWidget = (p: GroupWidgetProps, env: WidgetEnvironment<{ group: string
         {x.img ? (
           <Image uiImage={x.img} modifiers={[resizable(), aspectRatio({ contentMode: 'fit' }), frame({ width: big ? 84 : 54, height: big ? 84 : 54 })]} />
         ) : (
-          <Text modifiers={[font({ size: big ? 26 : 17, weight: 'heavy' }), foregroundStyle('#2B2633'), lineLimit(1), minimumScaleFactor(0.35), padding({ horizontal: 4 })]}>{x.k || '·'}</Text>
+          <Text modifiers={[font({ size: big ? 26 : 17, weight: 'heavy' }), foregroundStyle('#2B2633'), lineLimit(1), minimumScaleFactor(0.35), padding({ horizontal: 4 })]}>{x.k || '( ✎ )'}</Text>
         )}
       </VStack>
       <Text modifiers={[font({ size: big ? 13 : 11, weight: 'heavy' }), foregroundStyle(x.c), lineLimit(1)]}>{x.n}</Text>

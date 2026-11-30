@@ -14,7 +14,9 @@ import * as api from './src/api';
 import type { Group, Post, Sync, User } from './src/api';
 import { ago, LANG, LANGS, setLang, t, type Lang } from './src/i18n';
 import { ART, fitFont, KAO, ltr, MOOD_IDS, type MoodId, tint } from './src/kao';
-import { usePlus, EULA_URL, SKU_MONTH, SKU_YEAR, type PlusApi } from './src/plus';
+import { EULA_URL, SKU_MONTH, SKU_YEAR, type PlusApi } from './src/plus';
+
+const FREE_ALL: PlusApi = { plus: true, prices: {}, busy: false, error: '', buy: async () => {}, restore: async () => {}, manage: () => {}, native: false } as unknown as PlusApi;
 import { hourlyOn, loadTheme, pushStatus, registerPush, registerRefresh, saveTheme, scheduleHourly } from './src/push';
 import { THEMES, updateWidgets } from './src/widgetSync';
 
@@ -58,7 +60,8 @@ function Root() {
   const pendingCode = useRef<string | null>(null);
   const [joinCode, setJoinCode] = useState<string | null>(null);
   const [focusGroup, setFocusGroup] = useState<string | null>(null);
-  const plusApi = usePlus((on) => api.hasAuth() && api.updateMe({ plus: on }).then(setS).catch(() => {}));
+  // 今は無料だけで出す：Plus の機能は全員が使える（課金の画面・ストアの購入は出さない）
+  const plusApi = FREE_ALL;
 
   const apply = useCallback((n: Sync) => {
     setS(n);
@@ -141,10 +144,6 @@ function Root() {
     };
   }, [refresh]);
 
-  // Plus の状態をサーバーにも伝える（グループ数の上限のため）
-  useEffect(() => {
-    if (s && s.me.plus !== plusApi.plus && api.hasAuth()) api.updateMe({ plus: plusApi.plus }).then(apply).catch(() => {});
-  }, [plusApi.plus, s?.me.plus]);
 
   if (!ready) return <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={C.accent} /></View>;
   if (!authed || !s)
@@ -287,9 +286,6 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Text style={{ fontSize: 28, fontWeight: '900', color: C.ink, flex: 1 }}>Nowmoji</Text>
-          <Pressable onPress={() => setSheet({ k: 'plus' })} style={[st.pill, { backgroundColor: plus ? C.soft : '#FFD3B8' }]} accessibilityRole="button">
-            <Text style={{ fontWeight: '900', color: plus ? C.sub : '#9A4A21', fontSize: 13 }}>{plus ? t.plusOn : 'Plus'}</Text>
-          </Pressable>
           {g ? (
             <Pressable onPress={() => setSheet({ k: 'cal' })} style={st.iconBtn} accessibilityLabel={t.calendar}>
               <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={C.ink} strokeWidth={1.8} strokeLinecap="round"><Rect x={3.5} y={5} width={17} height={15.5} rx={3} /><Path d="M3.5 10h17M8 3v4M16 3v4" /></Svg>
@@ -554,8 +550,8 @@ function Composer({ g, plus, say, onSent, needPlus, bottom }: { g: Group; plus: 
       if (tab === 'pic') setStamp(null);
       onSent(r);
       say(t.sentTo(g.name));
-    } catch {
-      say(t.network);
+    } catch (e: any) {
+      say(e?.status === 413 ? t.tooBig : e?.status === 429 ? t.slowDown : t.network);
     }
     setBusy(false);
   };
@@ -679,6 +675,9 @@ function Composer({ g, plus, say, onSent, needPlus, bottom }: { g: Group; plus: 
 }
 
 /* ---------- 落書き ---------- */
+// 送る落書きの大きさ（画素）。端末の画面より小さくして、送れない・ウィジェットに出ないを防ぐ
+const DOODLE_W = 720;
+const DOODLE_H = 626;
 type DoodleHandle = { dirty: () => boolean; capture: () => Promise<string | null>; clear: () => void };
 const DoodlePad = React.forwardRef<DoodleHandle, { plus: boolean; needPlus: () => void }>(function DoodlePad({ plus, needPlus }, ref) {
   const [lines, setLines] = useState<{ d: string; c: string; w: number }[]>([]);
@@ -687,6 +686,7 @@ const DoodlePad = React.forwardRef<DoodleHandle, { plus: boolean; needPlus: () =
   const [pen, setPen] = useState(PENS_FREE[0]);
   const [width, setWidth] = useState(WIDTHS[1]);
   const shot = useRef<any>(null);
+  const [box, setBox] = useState({ w: 0, h: 0 });
   const responder = useMemo(
     () =>
       PanResponder.create({
@@ -723,7 +723,14 @@ const DoodlePad = React.forwardRef<DoodleHandle, { plus: boolean; needPlus: () =
         return await new Promise<string | null>((resolve) => {
           const svg = shot.current;
           if (!svg?.toDataURL) return resolve(null);
-          svg.toDataURL((b64: string) => resolve(b64 ? b64.replace(/^data:image\/png;base64,/, '') : null));
+          const done = setTimeout(() => resolve(null), 8000);
+          svg.toDataURL(
+            (b64: string) => {
+              clearTimeout(done);
+              resolve(b64 ? b64.replace(/^data:image\/png;base64,/, '') : null);
+            },
+            { width: DOODLE_W, height: DOODLE_H },
+          );
         });
       } catch {
         return null;
@@ -733,9 +740,13 @@ const DoodlePad = React.forwardRef<DoodleHandle, { plus: boolean; needPlus: () =
   const pens = plus ? PENS_PLUS : PENS_PLUS.slice(0, 6);
   return (
     <View style={{ gap: 8 }}>
-      <View style={{ aspectRatio: 1.15, borderRadius: 16, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, overflow: 'hidden' }} {...responder.panHandlers}>
-        <Svg ref={shot} width="100%" height="100%">
-          <Rect x={0} y={0} width="100%" height="100%" fill="#FFFFFF" />
+      <View
+        style={{ aspectRatio: 1.15, borderRadius: 16, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, overflow: 'hidden' }}
+        onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+        {...responder.panHandlers}
+      >
+        <Svg ref={shot} width="100%" height="100%" viewBox={box.w ? `0 0 ${box.w} ${box.h}` : undefined}>
+          {/* 背景は透明で書き出す（ロック画面のウィジェットは画像を単色で表示するので、白い背景があると白い四角になってしまう） */}
           {[...lines, ...(cur.current ? [cur.current] : [])].map((l, i) => (
             <Path key={i} d={l.d} stroke={l.c} strokeWidth={l.w} strokeLinecap="round" strokeLinejoin="round" fill="none" />
           ))}
@@ -1174,7 +1185,7 @@ function SettingsSheet({ s, apply, plusApi, theme, setTheme, close, say, needPlu
           }}
         />
       </View>
-      <Text style={st.label}>{`${t.theme}${plusApi.plus ? '' : '（Plus）'}`}</Text>
+      <Text style={st.label}>{t.theme}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {Object.entries(THEMES).map(([k, c]) => (
           <Pressable key={k} onPress={() => (plusApi.plus || k === 'paper' ? setTheme(k) : needPlus(t.theme))} style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c, borderWidth: theme === k ? 3 : 1, borderColor: theme === k ? C.accent : C.line }} accessibilityLabel={k} />
@@ -1188,8 +1199,6 @@ function SettingsSheet({ s, apply, plusApi, theme, setTheme, close, say, needPlu
           <Btn light label={t.unblock} onPress={async () => apply(await api.unblock(b.id).catch(() => s))} />
         </View>
       ))}
-      <Btn light label={plusApi.plus ? t.manageSub : 'Nowmoji Plus'} onPress={() => (plusApi.plus ? plusApi.manage() : needPlus(''))} />
-      <Btn light label={t.restore} onPress={plusApi.restore} />
       <Btn light label={t.terms} onPress={() => Linking.openURL(`${api.SERVER}/terms?lang=${LANG}`)} />
       <Btn light label={t.privacy} onPress={() => Linking.openURL(`${api.SERVER}/privacy?lang=${LANG}`)} />
       <Btn light label={t.contact} onPress={() => Linking.openURL(`${api.SERVER}/support?lang=${LANG}`)} />

@@ -37,20 +37,33 @@ final class NotificationService: UNNotificationServiceExtension {
     return d
   }
 
-  // 画像（落書き・スタンプ）を共有フォルダへ。tripfold.net → 予備の順
+  // 中身が本当に画像（PNG / JPEG）か。途中で切れたファイルを使わないため
+  private func isImage(_ u: URL) -> Bool {
+    guard let h = try? FileHandle(forReadingFrom: u) else { return false }
+    defer { try? h.close() }
+    let size = (try? FileManager.default.attributesOfItem(atPath: u.path)[.size] as? Int) ?? 0
+    guard size >= 100, let d = try? h.read(upToCount: 3), d.count == 3 else { return false }
+    return (d[0] == 0x89 && d[1] == 0x50) || (d[0] == 0xFF && d[1] == 0xD8)
+  }
+
+  // 画像（落書き・スタンプ）を共有フォルダへ。tripfold.net → 予備の順。壊れたファイルは消して取り直す
   private func download(_ path: String, _ done: @escaping (String) -> Void) {
     guard let d = dir() else { return done("") }
     let name = "r_" + (path.split(separator: "/").last.map(String.init) ?? UUID().uuidString)
     let dest = d.appendingPathComponent(name)
-    if FileManager.default.fileExists(atPath: dest.path) { return done(dest.absoluteString) }
+    if FileManager.default.fileExists(atPath: dest.path) {
+      if isImage(dest) { return done(dest.absoluteString) }
+      try? FileManager.default.removeItem(at: dest)
+    }
     func get(_ bases: [String]) {
       guard let b = bases.first, let u = URL(string: b + path) else { return done("") }
       var req = URLRequest(url: u); req.timeoutInterval = 12
       URLSession.shared.downloadTask(with: req) { tmp, resp, err in
-        if let tmp, err == nil, (resp as? HTTPURLResponse)?.statusCode == 200 {
-          try? FileManager.default.moveItem(at: tmp, to: dest)
-          done(dest.absoluteString)
-        } else { get(Array(bases.dropFirst())) }
+        if let tmp, err == nil, (resp as? HTTPURLResponse)?.statusCode == 200, self.isImage(tmp) {
+          try? FileManager.default.removeItem(at: dest)
+          if (try? FileManager.default.moveItem(at: tmp, to: dest)) != nil || self.isImage(dest) { return done(dest.absoluteString) }
+        }
+        get(Array(bases.dropFirst()))
       }.resume()
     }
     get([server, legacy])
@@ -65,12 +78,15 @@ final class NotificationService: UNNotificationServiceExtension {
     let imgPath = w["img"] as? String
     let fmt = DateFormatter(); fmt.dateFormat = "HH:mm"
     let t = fmt.string(from: Date(timeIntervalSince1970: at / 1000))
-    let apply: (String) -> Void = { img in
+    let apply: (String) -> Void = { img0 in
+      // 画像を取れなかったときは空にせず、鉛筆の顔文字を出す（前の気分が残ったり、空白になったりしない）
+      let img = img0
+      let kk = (img.isEmpty && k.isEmpty) ? "( ✎ )" : k
       self.patch(widget: "GroupMoods") { props in
         guard var groups = props["groups"] as? [String: Any], var gr = groups[g] as? [String: Any], var people = gr["people"] as? [[String: Any]] else { return nil }
         guard let i = people.firstIndex(where: { ($0["id"] as? String) == uid }) else { return nil }
         var p = people.remove(at: i)
-        p["k"] = k; p["img"] = img; p["t"] = t; p["w"] = word; p["np"] = false
+        p["k"] = kk; p["img"] = img; p["t"] = t; p["w"] = word; p["np"] = false
         people.insert(p, at: 0)
         gr["people"] = people; groups[g] = gr
         var out = props; out["groups"] = groups
@@ -79,7 +95,7 @@ final class NotificationService: UNNotificationServiceExtension {
       self.patch(widget: "FriendMood") { props in
         let key = "\(g)_\(uid)"
         guard var people = props["people"] as? [String: Any], var p = people[key] as? [String: Any] else { return nil }
-        p["k"] = k; p["img"] = img; p["t"] = t; p["w"] = word; p["np"] = false
+        p["k"] = kk; p["img"] = img; p["t"] = t; p["w"] = word; p["np"] = false
         people[key] = p
         var out = props; out["people"] = people
         if var order = props["order"] as? [String], let i = order.firstIndex(of: key) { order.remove(at: i); order.insert(key, at: 0); out["order"] = order }

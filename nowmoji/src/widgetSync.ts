@@ -38,24 +38,44 @@ async function ensureArt() {
   }
   artReady = true;
 }
-// 落書き・画像を共有フォルダへ（なければ取ってくる）
+// 落書き・画像を共有フォルダへ（なければ取ってくる）。途中で切れた・壊れたファイルは使わずに取り直す
+const okImage = (f: FSFile) => {
+  try {
+    if (!f.exists || (f.size ?? 0) < 100) return false;
+    const h = f.bytesSync().subarray(0, 3);
+    return (h[0] === 0x89 && h[1] === 0x50) || (h[0] === 0xff && h[1] === 0xd8);
+  } catch {
+    return false;
+  }
+};
 async function remote(path: string) {
   if (!dir) return '';
   const name = 'r_' + path.replace(/^.*\//, '');
   const f = new FSFile(dir, name);
-  try {
-    if (!f.exists) await FSFile.downloadFileAsync(SERVER + path, f);
-    return f.uri;
-  } catch {
-    return '';
+  if (okImage(f)) return f.uri;
+  for (const base of [SERVER, LEGACY]) {
+    const tmp = new FSFile(dir, name + '.part');
+    try {
+      if (tmp.exists) tmp.delete();
+      if (f.exists) f.delete();
+      await FSFile.downloadFileAsync(base + path, tmp);
+      if (okImage(tmp)) {
+        await tmp.move(f);
+        return f.uri;
+      }
+    } catch {}
+    try {
+      if (tmp.exists) tmp.delete();
+    } catch {}
   }
+  return '';
 }
 // 使わなくなった画像を消す
 function cleanup(keep: Set<string>) {
   if (!dir) return;
   try {
     for (const it of new Directory(dir).list()) {
-      if (it instanceof FSFile && it.name.startsWith('r_') && !keep.has(it.uri)) it.delete();
+      if (it instanceof FSFile && it.name.startsWith('r_') && (it.name.endsWith('.part') || !keep.has(it.uri))) it.delete();
     }
   } catch {}
 }
