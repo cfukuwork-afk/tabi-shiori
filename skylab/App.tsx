@@ -287,7 +287,9 @@ function Home(p: { loc: Loc | null; locErr: boolean; locate: () => void; openPic
   // おすすめ：確率が最も高いもの（同じなら優先順）。見込みが小さいときは出さない
   // 研究段階（信頼度 低）のものは、確かなものが無いときだけ選ぶ
   const cands = [...sorted].filter((i) => (i.p ?? 0) >= 0.3).sort((a, b) => (b.p ?? 0) - (a.p ?? 0));
-  const pick = cands.find((i) => i.conf !== 'low') || cands[0];
+  // オーロラは めったに見られないので、「良い」以上で見込みがあるときは いちばんに出す
+  const aur = cands.find((i) => i.key === 'aurora' && i.level >= 2);
+  const pick = aur || cands.find((i) => i.conf !== 'low') || cands[0];
   return (
     <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 28 }} refreshControl={<RefreshControl refreshing={p.busy} onRefresh={p.reload} tintColor={C.accent} />}>
       <Text style={st.h1}>{t.today}</Text>

@@ -4,7 +4,7 @@
 import * as A from 'astronomy-engine';
 
 // 予測ロジックの版。判定を変えたら必ず上げる（報告・予測ログに記録し、版ごとに精度を比べる）
-export const ENGINE_VERSION = 'sky-1.3.0'; // 1.2.0：雨の時間は見えない・予報が割れたら曇り寄り。1.3.0：近くの空港の観測を今〜3時間先に混ぜる
+export const ENGINE_VERSION = 'sky-1.3.1'; // 1.2.0：雨の時間は見えない・予報が割れたら曇り寄り。1.3.0：近くの空港の観測を今〜3時間先に混ぜる
 
 // 晴れ間の確率の較正表（サーバーが配る。過去の予報と空港観測から作ったもの）。無いときは雲量から素朴に出し、信頼度を下げる
 export type Calib = { by_lead: Record<string, { table: { lo: number; hi: number; n: number; p: number }[] }> } | null;
@@ -21,7 +21,8 @@ export function pClear(cloud: number | null, leadH: number, cal: Calib): { p: nu
     const row = tab.find((r) => cloud! >= r.lo && cloud! < r.hi) || tab[Math.min(tab.length - 1, Math.floor(cloud / 10))];
     if (row && isFinite(row.p)) return { p: Math.max(0, Math.min(1, row.p)), calibrated: true };
   }
-  return { p: Math.max(0, Math.min(1, 1 - cloud / 100)), calibrated: false };
+  // 学習での補正がまだないうちは「必ず見える」と言い切らない（雲0%でも見えないことはある）：上限95%
+  return { p: Math.max(0, Math.min(0.95, 1 - cloud / 100)), calibrated: false };
 }
 
 export type Level = 3 | 2 | 1 | 0 | -1; // 3 良い / 2 まあまあ / 1 見込み薄 / 0 見えない / -1 データなし
@@ -354,7 +355,8 @@ const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 export function withProb(items: Item[], lat: number, lon: number, d: SkyData, now = new Date()): Item[] {
   const cal = d.calibration ?? null;
   for (const it of items) {
-    const at = it.peak || it.start;
+    // オーロラは「いま見えている」ときは時刻を持たないので、いまの時刻で計算する（以前は％が出ず「—」になっていた）
+    const at = it.peak || it.start || (it.key === 'aurora' && it.level > 0 ? now : undefined);
     if (!at) { it.p = it.level === 0 ? 0 : null; it.conf = 'low'; it.factors = []; continue; }
     const h = hourAt(d.weather, at);
     const leadH = Math.max(0, (at.getTime() - now.getTime()) / 3600e3);
