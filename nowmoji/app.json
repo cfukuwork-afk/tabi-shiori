@@ -135,6 +135,12 @@
           "resizeMode": "contain",
           "backgroundColor": "#0B0A0F"
         }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Nowmoji uses Face ID to unlock the app when you turn on the app lock."
+        }
       ]
     ],
     "extra": {

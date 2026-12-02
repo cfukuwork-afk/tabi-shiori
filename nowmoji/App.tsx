@@ -5,6 +5,7 @@ import { ActivityIndicator, Alert, AppState, Image, PixelRatio, useWindowDimensi
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Clipboard from 'expo-clipboard';
+import * as LocalAuth from 'expo-local-authentication';
 import * as Haptics from 'expo-haptics';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
@@ -52,8 +53,9 @@ export default function App() {
   }, []);
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       <LangCtx.Provider value={change}>{lng && <Root key={lng} />}</LangCtx.Provider>
+      {lng ? <AppLock /> : null}
     </SafeAreaProvider>
   );
 }
@@ -675,6 +677,78 @@ function shade(hex: string, f: number) {
   if (!isFinite(n)) return hex;
   const c = (v: number) => Math.round(v * f).toString(16).padStart(2, '0');
   return '#' + c(n >> 16) + c((n >> 8) & 255) + c(n & 255);
+}
+
+/* ---------- Face ID でロック ---------- */
+// 設定でオンにすると、アプリを開くたび（裏から戻ったときも）Face ID／パスコードを求める
+const K_LOCK = 'nm.lock.v1';
+let lockListeners: ((on: boolean) => void)[] = [];
+export function AppLock() {
+  const [on, setOn] = useState(false);
+  const [locked, setLocked] = useState(false);
+  const busy = useRef(false);
+  const ask = useCallback(async () => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      const r = await LocalAuth.authenticateAsync({ promptMessage: t.lockPrompt, fallbackLabel: t.lockPasscode });
+      if (r.success) setLocked(false);
+    } catch {}
+    busy.current = false;
+  }, []);
+  useEffect(() => {
+    AsyncStorage.getItem(K_LOCK).then((v) => { if (v === '1') { setOn(true); setLocked(true); } }).catch(() => {});
+    const l = (v: boolean) => setOn(v);
+    lockListeners.push(l);
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'background') setLocked((x) => x || onRef.current);
+    });
+    return () => { lockListeners = lockListeners.filter((x) => x !== l); sub.remove(); };
+  }, []);
+  const onRef = useRef(on);
+  onRef.current = on;
+  useEffect(() => {
+    if (locked) ask();
+  }, [locked, ask]);
+  if (!on || !locked) return null;
+  return (
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: D.bg, alignItems: 'center', justifyContent: 'center', gap: 18 }]}>
+      <Image source={require('./assets/icon.png')} style={{ width: 92, height: 92, borderRadius: 22 }} />
+      <Pressable onPress={ask} style={{ backgroundColor: '#FFE14D', borderRadius: 999, paddingHorizontal: 26, paddingVertical: 14 }} accessibilityRole="button">
+        <Text style={{ fontSize: 16, fontWeight: '900', color: '#111' }}>{t.lockOpen}</Text>
+      </Pressable>
+    </View>
+  );
+}
+function LockRow({ say }: { say: (m: string) => void }) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    AsyncStorage.getItem(K_LOCK).then((v) => setOn(v === '1')).catch(() => {});
+  }, []);
+  const toggle = async () => {
+    const v = !on;
+    if (v) {
+      const has = await LocalAuth.hasHardwareAsync().catch(() => false);
+      const enrolled = await LocalAuth.isEnrolledAsync().catch(() => false);
+      if (!has || !enrolled) return say(t.lockUnavailable);
+      const r = await LocalAuth.authenticateAsync({ promptMessage: t.lockPrompt }).catch(() => ({ success: false }));
+      if (!r.success) return;
+    }
+    setOn(v);
+    AsyncStorage.setItem(K_LOCK, v ? '1' : '0').catch(() => {});
+    lockListeners.forEach((l) => l(v));
+  };
+  return (
+    <Pressable onPress={toggle} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.card, borderRadius: 14, padding: 12 }} accessibilityRole="switch" accessibilityState={{ checked: on }}>
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontSize: 14, fontWeight: '900', color: C.ink }}>{t.lockTitle}</Text>
+        <Text style={{ fontSize: 12, color: C.sub, marginTop: 2 }}>{t.lockNote}</Text>
+      </View>
+      <View style={{ width: 46, height: 28, borderRadius: 14, backgroundColor: on ? '#3BB273' : 'rgba(255,255,255,0.15)', padding: 3, alignItems: on ? 'flex-end' : 'flex-start' }}>
+        <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: '#fff' }} />
+      </View>
+    </Pressable>
+  );
 }
 
 /* ---------- 機種変更の引き継ぎ ---------- */
@@ -1564,7 +1638,7 @@ function SettingsSheet({ s, apply, plusApi, theme, setTheme, close, say, needPlu
           <Text style={{ fontSize: 14, fontWeight: '900', color: C.ink }}>{t.hourlyTitle}</Text>
           <Text style={{ fontSize: 12, color: C.sub, marginTop: 2 }}>{t.hourlyNote}</Text>
         </View>
-        <View style={{ width: 46, height: 28, borderRadius: 14, backgroundColor: hourly ? '#3BB273' : '#D9D2CA', padding: 3, alignItems: hourly ? 'flex-end' : 'flex-start' }}>
+        <View style={{ width: 46, height: 28, borderRadius: 14, backgroundColor: hourly ? '#3BB273' : 'rgba(255,255,255,0.15)', padding: 3, alignItems: hourly ? 'flex-end' : 'flex-start' }}>
           <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: '#fff' }} />
         </View>
       </Pressable>
@@ -1605,6 +1679,7 @@ function SettingsSheet({ s, apply, plusApi, theme, setTheme, close, say, needPlu
         </>
       ) : null}
       <Btn light label={t.wgHow} onPress={onWidgetGuide} />
+      <LockRow say={say} />
       <XferBox say={say} />
       <Text style={st.label}>{t.blockedList}</Text>
       {s.blocked.length === 0 ? <Text style={st.note}>{t.none}</Text> : s.blocked.map((b) => (
