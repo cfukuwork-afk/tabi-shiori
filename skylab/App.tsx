@@ -68,6 +68,8 @@ async function directWeather(lat: number, lon: number) {
       for (const v of W_VARS) {
         const xs = W_MODELS.map((m) => H[v + '_' + m]?.[i]).filter((x: any) => x != null) as number[];
         o[v] = xs.length ? { mean: Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10, min: Math.min(...xs), max: Math.max(...xs), n: xs.length } : null;
+        // 雲量はモデルごとの値も持つ（晴れ間の確率をモデル別の表で較正するため）
+        if (v === 'cloud_cover' && o[v]) o[v].by = Object.fromEntries(W_MODELS.map((m) => [m, H[v + '_' + m]?.[i]]).filter((e) => e[1] != null));
       }
       return o;
     }).filter((o: any) => { const x = Date.parse(o.t); return x >= from && x <= lim; });
@@ -473,7 +475,7 @@ function Detail({ it, data, plus, onPlus, onClose, onReport }: { it: S.Item | nu
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                   {hours.map((h) => {
                     const lead = (Date.parse(h.t) - Date.now()) / 3600e3;
-                    const pc = S.pClear(S.skyCloud(h), lead, data?.calibration ?? null).p;
+                    const pc = S.pClear(S.skyCloud(h), lead, data?.calibration ?? null, h, loc?.lat, loc?.lon).p;
                     return (
                       <View key={h.t} style={{ alignItems: 'center', width: 36 }}>
                         <View style={{ height: 70, justifyContent: 'flex-end' }}><View style={{ width: 12, height: Math.max(3, (pc ?? 0) * 70), backgroundColor: C.bar, borderRadius: 4 }} /></View>

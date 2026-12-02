@@ -4,22 +4,67 @@
 import * as A from 'astronomy-engine';
 
 // 予測ロジックの版。判定を変えたら必ず上げる（報告・予測ログに記録し、版ごとに精度を比べる）
-export const ENGINE_VERSION = 'sky-1.4.0'; // 1.2.0：雨の時間は見えない・予報が割れたら曇り寄り。1.3.0：近くの空港の観測を今〜3時間先に混ぜる。1.4.0：流星群の夜の見える数、極大日の探し方を修正
+export const ENGINE_VERSION = 'sky-1.5.0'; // 1.5.0：晴れ間の確率を地域別・モデル別の表で較正（検証地域の近くだけ）。 1.2.0：雨の時間は見えない・予報が割れたら曇り寄り。1.3.0：近くの空港の観測を今〜3時間先に混ぜる。1.4.0：流星群の夜の見える数、極大日の探し方を修正
 
 // 晴れ間の確率の較正表（サーバーが配る。過去の予報と空港観測から作ったもの）。無いときは雲量から素朴に出し、信頼度を下げる
-export type Calib = { by_lead: Record<string, { table: { lo: number; hi: number; n: number; p: number }[] }> } | null;
+// regional（1.5.0〜）：検証した地域（英国・北欧北部・アラスカ/カナダ・日本）の近く（いちばん近い検証空港から radius_km 以内）では、
+// その地域の表を使う。雲量と「晴れ間あり」の関係は地域で違い、英国の表を他の地域に当てると確率がずれるため（2026-12-02 の実験）。
+// 各モデル（ECMWF・ICON・GFS）をそれぞれ表で確率にしてから平均し、等張回帰の表（recal）で較正し直す（H-C2）
+type Tab = { lo: number; hi: number; n?: number; p: number }[];
+type RegLead = { models: Record<string, number[]>; recal: { x: number[]; y: number[] }; fallback: Tab };
+export type Calib = {
+  by_lead: Record<string, { table: Tab }>;
+  regional?: { radius_km: number; regions: Record<string, { stations: Record<string, [number, number]>; by_lead: Record<string, RegLead> }> };
+} | null;
 export type Conf = 'high' | 'mid' | 'low';
 export type Factor = { key: string; v: number }; // 0〜1
-export function pClear(cloud: number | null, leadH: number, cal: Calib): { p: number | null; calibrated: boolean } {
+const nearestLead = (leads: string[], leadH: number) => {
+  const day = Math.max(1, Math.round(leadH / 24));
+  return leads.map(Number).sort((a, b) => a - b).reduce((a, b) => (Math.abs(b - day) < Math.abs(a - day) ? b : a));
+};
+const tabP = (tab: Tab, x: number) => (tab.find((r) => x >= r.lo && x < r.hi) || tab[Math.min(tab.length - 1, Math.floor(x / 10))])?.p;
+/** 等張回帰の表（x の昇順）を直線でつなぐ（scikit-learn の IsotonicRegression.predict と同じ） */
+function interp(xs: number[], ys: number[], x: number): number {
+  if (x <= xs[0]) return ys[0];
+  if (x >= xs[xs.length - 1]) return ys[ys.length - 1];
+  let i = 1;
+  while (xs[i] < x) i++;
+  return xs[i] === xs[i - 1] ? ys[i] : ys[i - 1] + ((ys[i] - ys[i - 1]) * (x - xs[i - 1])) / (xs[i] - xs[i - 1]);
+}
+function regionOf(cal: Calib, lat?: number, lon?: number) {
+  if (!cal?.regional || lat == null || lon == null) return null;
+  let best: string | null = null, bd = Infinity;
+  const r = Math.PI / 180;
+  for (const [g, reg] of Object.entries(cal.regional.regions)) {
+    for (const [lo, la] of Object.values(reg.stations)) {
+      const c = Math.sin(lat * r) * Math.sin(la * r) + Math.cos(lat * r) * Math.cos(la * r) * Math.cos((lon - lo) * r);
+      const km = 6371 * Math.acos(Math.max(-1, Math.min(1, c)));
+      if (km < bd) { bd = km; best = g; }
+    }
+  }
+  return best && bd <= cal.regional.radius_km ? cal.regional.regions[best] : null;
+}
+/** 晴れ間の確率。h（その時刻の予報）と地点を渡すと、検証した地域の近くでは地域の表を使う */
+export function pClear(cloud: number | null, leadH: number, cal: Calib, h?: Hour | null, lat?: number, lon?: number): { p: number | null; calibrated: boolean } {
   if (cloud == null || !isFinite(cloud)) return { p: null, calibrated: false };
   cloud = Math.max(0, Math.min(100, cloud));
-  const leads = cal ? Object.keys(cal.by_lead).map(Number).sort((a, b) => a - b) : [];
+  const reg = regionOf(cal, lat, lon);
+  if (reg) {
+    const R = reg.by_lead[String(nearestLead(Object.keys(reg.by_lead), leadH))];
+    const by = h?.cloud_cover?.by;
+    // 雨（雲量を100%に置き換えた時間）や空港の観測を混ぜた時間は、各モデルの値ではなく、置き換えた雲量で表を引く
+    const plain = h && by && !(h.obs && h.obs.w > 0) && modelCloud(h) !== 100;
+    if (R && plain) {
+      const ps = Object.entries(R.models).map(([m, tab]) => (by![m] == null ? null : tab[Math.min(9, Math.max(0, Math.floor(by![m] / 10)))])).filter((x): x is number => x != null);
+      if (ps.length >= 2) return { p: Math.max(0, Math.min(1, interp(R.recal.x, R.recal.y, ps.reduce((a, b) => a + b, 0) / ps.length))), calibrated: true };
+    }
+    const p = R ? tabP(R.fallback, cloud) : undefined;
+    if (p != null && isFinite(p)) return { p: Math.max(0, Math.min(1, p)), calibrated: true };
+  }
+  const leads = cal ? Object.keys(cal.by_lead) : [];
   if (leads.length) {
-    const day = Math.max(1, Math.round(leadH / 24));
-    const L = leads.reduce((a, b) => (Math.abs(b - day) < Math.abs(a - day) ? b : a));
-    const tab = cal!.by_lead[String(L)]?.table || [];
-    const row = tab.find((r) => cloud! >= r.lo && cloud! < r.hi) || tab[Math.min(tab.length - 1, Math.floor(cloud / 10))];
-    if (row && isFinite(row.p)) return { p: Math.max(0, Math.min(1, row.p)), calibrated: true };
+    const p = tabP(cal!.by_lead[String(nearestLead(leads, leadH))]?.table || [], cloud);
+    if (p != null && isFinite(p)) return { p: Math.max(0, Math.min(1, p)), calibrated: true };
   }
   // 学習での補正がまだないうちは「必ず見える」と言い切らない（雲0%でも見えないことはある）：上限95%
   return { p: Math.max(0, Math.min(0.95, 1 - cloud / 100)), calibrated: false };
@@ -34,7 +79,7 @@ export type Hour = {
 };
 /** 近くの空港の最新の観測（METAR）。サーバーが50km以内・2時間以内のものを返す */
 export type Obs = { id: string; km: number; at: string; wx: string; cloud: number | null; clearLow: boolean; precip: boolean; fog: boolean; vis_m: number | null };
-type V = { mean: number; min: number; max: number; n: number } | null;
+type V = { mean: number; min: number; max: number; n: number; by?: Record<string, number> } | null; // by：モデルごとの値（雲量だけ、1.5.0〜）
 export type SkyData = {
   calibration?: Calib;
   weather: { hours: Hour[]; models: string[] } | null;
@@ -337,7 +382,7 @@ export function meteorNight(lat: number, lon: number, w: SkyData['weather'], now
     const rate = s.zhr * act * Math.sin((alt * Math.PI) / 180) * moon;
     const h = hourAt(w, t);
     const cloud = h ? skyCloud(h) : null;
-    const pc = pClear(cloud, (t.getTime() - now.getTime()) / 3600e3, cal).p;
+    const pc = pClear(cloud, (t.getTime() - now.getTime()) / 3600e3, cal, h, lat, lon).p;
     hours.push({ t, rate: Math.round(rate), vis: pc == null ? null : Math.round(rate * pc), cloud });
   }
   if (!hours.length) return null;
@@ -399,7 +444,7 @@ export function withProb(items: Item[], lat: number, lon: number, d: SkyData, no
     const h = hourAt(d.weather, at);
     const leadH = Math.max(0, (at.getTime() - now.getTime()) / 3600e3);
     const cloud = h ? skyCloud(h) : null;
-    const pc = pClear(cloud, leadH, cal);
+    const pc = pClear(cloud, leadH, cal, h, lat, lon);
     const confOf = (base: Conf): Conf => (pc.calibrated ? base : 'low');
     const F: Factor[] = [];
     if (pc.p != null) F.push({ key: 'clear', v: pc.p });
