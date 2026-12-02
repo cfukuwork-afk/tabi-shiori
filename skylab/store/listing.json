@@ -1,0 +1,14 @@
+{
+ "en": {
+  "promo": "Will you see the aurora tonight? SkyLab checks clouds, darkness and space weather — plus the sky right now at the nearest airport — so you know when to look up.",
+  "desc": "SkyLab tells you when and where to look up.\n\nAurora, starry skies, the Milky Way, sunsets, rainbows, golden hour, meteor showers and full moons — SkyLab turns weather forecasts, space weather and live airport observations into a simple chance (%) for each, with the best time and direction.\n\n■ Features\n• Aurora: NOAA’s aurora forecast combined with darkness and clouds, plus the direction to look\n• Sky right now: live observations from the nearest airport (rain, fog, cloud) are blended into the next few hours\n• Stars and the Milky Way: dark hours, cloud cover and moonlight\n• Sunsets and sunrises, golden hour and blue hour, rainbows\n• A calendar of meteor showers, full moons and new moons\n• Alerts only when it’s worth looking, with quiet hours and a once-a-day digest option\n• “Saw it / Didn’t see it” buttons right on the notification\n\n■ Getting better every day\nItems marked “experimental” are still being validated. Your sighting reports let SkyLab compare its forecasts with what people actually saw, so it becomes more accurate over time.\n\nForecasts are estimates and can’t guarantee that something will be visible. Please stay safe when observing at night or in the cold.\n\nTerms of Use: https://tripfold.net/skylab/terms\nPrivacy Policy: https://tripfold.net/skylab/privacy",
+  "kw": "aurora,northern lights,stars,milky way,sunset,rainbow,meteor,golden hour,astronomy,sky,forecast,kp"
+ },
+ "ja": {
+  "promo": "今夜オーロラは見える？ 雲・暗さ・宇宙天気に、いちばん近い空港の「いまの空」まで合わせて、空を見上げるタイミングを教えます。",
+  "desc": "SkyLab は「いつ・どこで・どの方向に」空を見上げればいいかを教えるアプリです。\n\nオーロラ、星空、天の川、夕焼け、虹、ゴールデンアワー、流星群、満月。天気予報・宇宙天気・空港の実際の観測を組み合わせて、それぞれの見える確率（%）と、おすすめの時間・方向を出します。\n\n■ できること\n・オーロラ：NOAA のオーロラ予報に、暗さと雲を合わせて判定。見る方向も表示\n・いまの空：いちばん近い空港の観測（雨・霧・雲）を、数時間先までの予報に反映\n・星空・天の川：暗い時間、雲の量、月明かりから判定\n・夕焼け・朝焼け、ゴールデンアワー・ブルーアワー、虹\n・流星群・満月・新月のカレンダー\n・見えそうなときだけ通知。通知を止める時間帯や、1日1回まとめて受け取る設定も\n・通知の「見えた／見えなかった」ボタンから、そのまま報告\n\n■ 毎日、少しずつ賢く\n「実験中」の項目は、精度を確かめている途中です。みなさんの報告と予報を照らし合わせて、予報の精度を上げていきます。\n\n予報は目安で、必ず見えることを保証するものではありません。夜間や寒い場所での観測は、安全に十分お気をつけください。\n\n利用規約：https://tripfold.net/skylab/terms\nプライバシーポリシー：https://tripfold.net/skylab/privacy",
+  "kw": "オーロラ,星空,天の川,夕焼け,虹,流星群,満月,天体観測,天気,星,空,写真,予報,宇宙天気,ゴールデンアワー"
+ },
+ "support": "https://tripfold.net/skylab/support",
+ "marketing": "https://tripfold.net/skylab/"
+}

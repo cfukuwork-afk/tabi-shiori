@@ -275,7 +275,8 @@ function TabBar({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
 }
 
 const pctText = (p?: number | null) => (p == null ? '—' : t.pct(p));
-const ORDER = ['sunset', 'rainbow', 'stars', 'milkyway', 'aurora', 'sunrise', 'goldenhour', 'bluehour'];
+const ORDER = ['meteor', 'sunset', 'rainbow', 'stars', 'milkyway', 'aurora', 'sunrise', 'goldenhour', 'bluehour'];
+const title = (it: S.Item) => (it.key === 'meteor' && it.extra?.shower ? showerName(it.extra.shower) : t.names[it.key]);
 
 function Home(p: { loc: Loc | null; locErr: boolean; locate: () => void; openPicker: () => void; data: S.SkyData | null; err: boolean; busy: boolean; at: Date | null; items: S.Item[]; reload: () => void; onOpen: (i: S.Item) => void }) {
   if (p.locErr && !p.loc) return <Center><Text style={st.sub}>{t.noLoc}</Text><Btn label={t.searchCity} onPress={p.openPicker} /><Btn label={t.retry} onPress={p.locate} ghost /></Center>;
@@ -289,7 +290,9 @@ function Home(p: { loc: Loc | null; locErr: boolean; locate: () => void; openPic
   const cands = [...sorted].filter((i) => (i.p ?? 0) >= 0.3).sort((a, b) => (b.p ?? 0) - (a.p ?? 0));
   // オーロラは めったに見られないので、「良い」以上で見込みがあるときは いちばんに出す
   const aur = cands.find((i) => i.key === 'aurora' && i.level >= 2);
-  const pick = aur || cands.find((i) => i.conf !== 'low') || cands[0];
+  // 流星群の極大の夜で、1時間に10個以上見込めるときも いちばんに出す（年に数回しかない）
+  const met = cands.find((i) => i.key === 'meteor' && i.level >= 2);
+  const pick = aur || met || cands.find((i) => i.conf !== 'low') || cands[0];
   return (
     <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 28 }} refreshControl={<RefreshControl refreshing={p.busy} onRefresh={p.reload} tintColor={C.accent} />}>
       <Text style={st.h1}>{t.today}</Text>
@@ -342,7 +345,8 @@ function Hero({ it, onPress }: { it: S.Item; onPress: () => void }) {
             <View style={{ flex: 1 }} />
             <ConfTag it={it} />
           </View>
-          <Text style={st.heroTitle}>{t.names[it.key]}</Text>
+          <Text style={st.heroTitle}>{title(it)}</Text>
+          {it.key === 'meteor' && it.extra?.vis != null && <Text style={[st.small2, { marginTop: 4 }]}>{t.meteorVis(it.extra.vis)}</Text>}
           <View style={st.heroPanel}>
             <View style={{ flex: 1 }}>
               <Text style={st.heroLabel}>{t.recTime}</Text>
@@ -365,7 +369,7 @@ function Row({ it, onPress }: { it: S.Item; onPress: () => void }) {
     <Pressable onPress={onPress} style={st.rowCard}>
       <Image source={SCENE[it.key] || SCENE.stars} style={st.thumb} />
       <View style={{ flex: 1, marginLeft: 12 }}>
-        <View style={st.row}><Text style={st.h2}>{t.names[it.key]}</Text>{it.exp && <Text style={[st.expText, { marginLeft: 6 }]}>⚗</Text>}</View>
+        <View style={st.row}><Text style={st.h2} numberOfLines={1}>{title(it)}</Text>{it.exp && <Text style={[st.expText, { marginLeft: 6 }]}>⚗</Text>}</View>
         <Text style={st.rowSub} numberOfLines={1}>{when(it) || t.lv[String(it.level)]}{it.dir != null ? `${DOT()}${t.dirSky(compassL(it.dir))}` : ''}</Text>
       </View>
       <View style={[st.pctPill, { borderColor: LV_COLOR[String(it.level)] }]}><Text style={[st.pctPillText, { color: LV_COLOR[String(it.level)] }]}>{pctText(it.p)}</Text></View>
@@ -389,6 +393,7 @@ function Detail({ it, data, onClose, onReport }: { it: S.Item | null; data: S.Sk
   if (it.key === 'rainbow' && it.level === 0) notes.unshift(t.noRainbow);
   if (it.key === 'rainbow' && it.dir != null && it.level > 0) notes.unshift(t.rainbowAt(compassL(it.dir), x.top));
   if ((it.key === 'sunset' || it.key === 'sunrise') && x.tot != null && x.tot < 10) notes.unshift(t.clearSky);
+  if (it.key === 'meteor') notes.unshift(t.meteorNote);
   const calibrated = !!data?.calibration;
   notes.push(it.exp ? t.probNoteExp : calibrated ? t.probNote : t.probNoteRaw);
   const hours = (data?.weather?.hours || []).filter((h) => { const d = Date.parse(h.t); return d >= Date.now() - 3600e3 && d <= Date.now() + 24 * 3600e3; });
@@ -404,7 +409,8 @@ function Detail({ it, data, onClose, onReport }: { it: S.Item | null; data: S.Sk
             </View>
           </ImageBackground>
           <View style={{ padding: 18 }}>
-            <Text style={st.h1}>{t.names[it.key]}</Text>
+            <Text style={st.h1}>{title(it)}</Text>
+            {it.key === 'meteor' && x.vis != null && <Text style={[st.h2, { marginTop: 8, color: C.fair }]}>{t.meteorVis(x.vis)}</Text>}
             <Text style={[st.sub, { marginTop: 10 }]}>{t.prob(t.names[it.key])}</Text>
             <View style={[st.row, { alignItems: 'flex-end' }]}>
               <Text style={st.bigPct}>{pctText(it.p)}</Text>
@@ -431,7 +437,24 @@ function Detail({ it, data, onClose, onReport }: { it: S.Item | null; data: S.Sk
                 ))}
               </View>
             )}
-            {!!hours.length && (
+            {it.key === 'meteor' && !!x.hours?.length && (
+              <View style={st.card}>
+                <Text style={[st.h2, { marginBottom: 10 }]}>{t.meteorHourly}</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                  {(() => {
+                    const mx = Math.max(10, ...x.hours.map((h: any) => h.vis ?? 0));
+                    return x.hours.map((h: any) => (
+                      <View key={h.t.getTime()} style={{ alignItems: 'center', width: 36 }}>
+                        <Text style={[st.small, { marginBottom: 2 }]}>{h.vis ?? '—'}</Text>
+                        <View style={{ height: 70, justifyContent: 'flex-end' }}><View style={{ width: 12, height: Math.max(3, ((h.vis ?? 0) / mx) * 70), backgroundColor: C.fair, borderRadius: 4 }} /></View>
+                        <Text style={[st.small, { marginTop: 4 }]}>{h.t.getHours()}</Text>
+                      </View>
+                    ));
+                  })()}
+                </ScrollView>
+              </View>
+            )}
+            {!!hours.length && it.key !== 'meteor' && (
               <View style={st.card}>
                 <Text style={[st.h2, { marginBottom: 10 }]}>{t.hourly}</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
