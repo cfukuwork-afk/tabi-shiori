@@ -21,7 +21,8 @@ import { hourlyOn, loadTheme, pushStatus, quietUntil, registerPush, registerRefr
 import { THEMES, clearWidgets, updateWidgets } from './src/widgetSync';
 import { charCount, graphemes } from './src/chars';
 
-const C = { bg: '#FFF6EE', card: '#FFFFFF', ink: '#2B2633', sub: '#8A8396', line: 'rgba(43,38,51,.09)', accent: '#F27A5E', soft: '#F3ECE2', danger: '#D0453A' };
+// 画面全体を暗い配色に（ホームと同じ。黒地に白い文字、差し色は黄色）
+const C = { bg: '#17151C', card: '#24212B', ink: '#F5F2FA', sub: '#8C8698', line: 'rgba(255,255,255,.09)', accent: '#FFE14D', soft: 'rgba(255,255,255,.08)', danger: '#FF6B6B', onInk: '#141217' };
 // ホームの暗い配色（若い人に人気の友だちアプリに多い、黒地に大きな丸と白い文字）
 const D = { bg: '#0B0A0F', card: '#1A1820', ink: '#F5F2FA', sub: '#8C8698', line: 'rgba(255,255,255,.08)' };
 const FREE_DAYS = 7;
@@ -214,8 +215,8 @@ function Welcome({ onDone }: { onDone: (s: Sync) => void }) {
           <Text style={{ fontSize: 22, fontWeight: '800', color: C.ink, lineHeight: 30 }}>{t.tagline}</Text>
           <Text style={{ fontSize: 15, color: C.sub, lineHeight: 23 }}>{t.welcomeBody}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginVertical: 6 }}>
-            {(['happy', 'miss', 'sleepy', 'work'] as MoodId[]).map((m) => (
-              <Image key={m} source={ART[m]} style={{ width: 64, height: 64 }} />
+            {(['happy', 'miss', 'sleepy', 'work'] as MoodId[]).map((m, i) => (
+              <Sticker key={m} p={{ id: m, g: '', from: '', kind: 'kao', mood: m, kao: KAO[m], word: '', img: null, at: 0 }} color={SERVER_COLORS[[0, 2, 3, 1][i]]} size={72} tilt={[-4, 3, -2, 4][i]} mini />
             ))}
           </View>
           <Text style={st.label}>{t.yourName}</Text>
@@ -421,7 +422,7 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
                 <Pressable onPress={() => setSheet({ k: 'focus' })} style={({ pressed }) => [st.together, pressed && { opacity: 0.6 }]} accessibilityRole="button">
                   <View style={{ flexDirection: 'row' }}>
                     {others.filter((m) => !blocked.has(m.id) && left(g.latest[m.id]) > 0).slice(0, 4).map((m, i) => (
-                      <View key={m.id} style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: VIVID[g.members.findIndex((x) => x.id === m.id) % VIVID.length], marginLeft: i ? -4 : 0, borderWidth: 2, borderColor: D.bg }} />
+                      <View key={m.id} style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: vivid(m.color), marginLeft: i ? -4 : 0, borderWidth: 2, borderColor: D.bg }} />
                     ))}
                   </View>
                   <Text style={{ flex: 1, fontSize: 13, color: D.sub, fontWeight: '700' }}>{t.focusTogether(focusing)}</Text>
@@ -443,7 +444,7 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
                   const mine = p?.re?.find((x) => x.u === s.me.id);
                   return (
                     <Pressable key={m.id} style={({ pressed }) => [{ width: size }, pressed && { transform: [{ scale: 0.96 }] }]} onPress={() => (p?.img ? setView({ p, who: m.name }) : p ? setSheet({ k: 'react', u: m, post: p }) : undefined)} onLongPress={() => setSheet({ k: 'person', u: m, post: p })} delayLongPress={350}>
-                      <Sticker p={p} color={g.members.findIndex((x) => x.id === m.id)} size={size} tilt={TILTS[i % TILTS.length]} name={m.name} small={i >= 4} top={p ? (fl ? null : ago(p.at)) : null} focus={fl ? t.focusRemain(fl) : null} react={mine ? api.REACTS[mine.r] : null} />
+                      <Sticker p={p} color={m.color} size={size} tilt={TILTS[i % TILTS.length]} name={m.name} small={i >= 4} top={p ? (fl ? null : ago(p.at)) : null} focus={fl ? t.focusRemain(fl) : null} react={mine ? api.REACTS[mine.r] : null} />
                       {p && !fl && label(p) ? <Text style={{ fontSize: i < 4 ? 12.5 : 11, color: D.sub, fontWeight: '700', marginTop: 12, textAlign: 'center' }} numberOfLines={1}>{label(p)}</Text> : null}
                       {!p ? <Text style={{ fontSize: 12, color: D.sub, fontWeight: '700', marginTop: 12, textAlign: 'center' }}>{t.nothingYet}</Text> : null}
                     </Pressable>
@@ -455,7 +456,7 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
             {/* 下：自分の気分・送る・作業 */}
             <View style={[st.dock, { paddingBottom: insets.bottom + 10 }]}>
               <Pressable onPress={() => (me?.img ? setView({ p: me, who: t.you }) : setSheet({ k: 'compose' }))} style={{ alignItems: 'center', width: 64 }} accessibilityLabel={t.you}>
-                <Sticker p={me} color={g.members.findIndex((x) => x.id === s.me.id)} size={52} tilt={-4} mini />
+                <Sticker p={me} color={s.me.color} size={52} tilt={-4} mini />
                 <Text style={{ fontSize: 10.5, color: D.sub, fontWeight: '800', marginTop: 6 }} numberOfLines={1}>{myLeft ? t.focusRemain(myLeft) : t.you}</Text>
               </Pressable>
               <Pressable onPress={() => setSheet({ k: 'compose' })} style={({ pressed }) => [st.shutter, pressed && { transform: [{ scale: 0.94 }] }]} accessibilityRole="button" accessibilityLabel={t.send}>
@@ -567,11 +568,15 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
 
 /* ---------- ステッカー ---------- */
 // 友だちの気分は、平らな強い色の「切り抜きステッカー」。少し傾けて貼ったように並べる
-const VIVID = ['#FF6B4A', '#8B6CFF', '#2FD39A', '#FFC83D', '#4DA8FF', '#FF7AC8', '#FF9F2E', '#38D6E0'];
+// サーバーが決める10色（落ち着いた色）を、同じ順番で鮮やかな10色に置き換える。同じ人はどの画面でも同じ色
+const SERVER_COLORS = ['#E58B6B', '#5AA39B', '#C98BB5', '#6C9BD2', '#D9A441', '#8C9A5B', '#7C6BC4', '#D9727F', '#4FA0B8', '#B08455'];
+const VIVID = ['#FF6B4A', '#2FD39A', '#FF7AC8', '#4DA8FF', '#FFC83D', '#A8E04B', '#8B6CFF', '#FF4F7B', '#38D6E0', '#FF9F2E'];
 const TILTS = [-3, 2.5, 2, -2.5, 3, -2];
 function vivid(color: string) {
+  const i = SERVER_COLORS.indexOf((color || '').toUpperCase());
+  if (i >= 0) return VIVID[i];
   let h = 0;
-  for (const ch of color) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  for (const ch of color || '') h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return VIVID[h % VIVID.length];
 }
 function Sticker({ p, color, size, tilt, name, small, mini, top, focus, react }: { p?: Post | null; color: string | number; size: number; tilt: number; name?: string; small?: boolean; mini?: boolean; top?: string | null; focus?: string | null; react?: string | null }) {
@@ -709,7 +714,7 @@ function FocusSheet({ g, apply, close, say }: { g: Group; apply: (s: Sync) => vo
 function Toast({ m, top }: { m: string; top: number }) {
   return (
     <View pointerEvents="none" style={[st.toast, { top }]}>
-      <Text style={{ color: '#fff', fontWeight: '800' }}>{m}</Text>
+      <Text style={{ color: C.onInk, fontWeight: '800' }}>{m}</Text>
     </View>
   );
 }
@@ -723,11 +728,11 @@ const label = (p?: Post | null, mine = false) => {
 };
 
 function MoodTile({ p, color, size, bare }: { p?: Post | null; color: string; size: number; bare?: boolean }) {
-  const box = { width: size, height: size, borderRadius: size * 0.24, backgroundColor: bare ? 'transparent' : tint(color), alignItems: 'center' as const, justifyContent: 'center' as const, overflow: 'hidden' as const };
+  const box = { width: size, height: size, borderRadius: size * 0.24, backgroundColor: bare ? 'transparent' : vivid(color), alignItems: 'center' as const, justifyContent: 'center' as const, overflow: 'hidden' as const };
   if (!p)
     return (
       <View style={box}>
-        <View style={{ width: size * 0.56, height: size * 0.56, borderRadius: size, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#CFC6D8' }} />
+        <View style={{ width: size * 0.56, height: size * 0.56, borderRadius: size, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(0,0,0,0.25)' }} />
       </View>
     );
   if (p.kind === 'art' && p.mood && ART[p.mood as MoodId]) return <View style={box}><Image source={ART[p.mood as MoodId]} style={{ width: size * 0.9, height: size * 0.9 }} /></View>;
@@ -735,7 +740,7 @@ function MoodTile({ p, color, size, bare }: { p?: Post | null; color: string; si
   const k = p.kao || (p.mood ? KAO[p.mood as MoodId] : '');
   return (
     <View style={box}>
-      <Text style={{ fontSize: fitFont(k, size - 8, size * 0.26), fontWeight: '800', color: C.ink }} numberOfLines={1}>{ltr(k)}</Text>
+      <Text style={{ fontSize: fitFont(k, size - 8, size * 0.26), fontWeight: '900', color: '#141217' }} numberOfLines={1}>{ltr(k)}</Text>
     </View>
   );
 }
@@ -1075,8 +1080,8 @@ function GroupSheet({ g, me, apply, close, say, onPerson }: { g: Group; me: User
       <Text style={st.label}>{`${t.members}（${g.members.length}/5）`}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {g.members.map((m) => (
-          <Pressable key={m.id} disabled={m.id === me.id} onPress={() => onPerson(m)} style={[st.pill, { backgroundColor: tint(m.color) }]}>
-            <Text style={{ fontWeight: '800', color: C.ink }}>{m.id === me.id ? `${m.name}（${t.you}）` : m.name}</Text>
+          <Pressable key={m.id} disabled={m.id === me.id} onPress={() => onPerson(m)} style={[st.pill, { backgroundColor: vivid(m.color) }]}>
+            <Text style={{ fontWeight: '900', color: '#141217' }}>{m.id === me.id ? `${m.name}（${t.you}）` : m.name}</Text>
           </Pressable>
         ))}
       </View>
@@ -1205,7 +1210,7 @@ function JoinSheet({ code, s, plus, apply, close, say, onJoined, needPlus }: { c
   };
   return (
     <View style={{ gap: 12, alignItems: 'center' }}>
-      <Image source={ART.miss} style={{ width: 110, height: 110 }} />
+      <Sticker p={{ id: 'j', g: '', from: '', kind: 'kao', mood: 'miss', kao: KAO.miss, word: '', img: null, at: 0 }} color={SERVER_COLORS[2]} size={110} tilt={-3} />
       {err ? <Text style={{ color: C.danger }}>{err}</Text> : !info ? <ActivityIndicator color={C.accent} /> : (
         <>
           <Text style={[st.h3, { textAlign: 'center' }]}>{t.joinQ(info.name)}</Text>
@@ -1261,7 +1266,7 @@ function CalendarSheet({ g, me, plus, fav, needPlus, close }: { g: Group; me: Us
           return (
             <Pressable key={i} disabled={future} onPress={() => (old(d) && !plus ? needPlus() : setDay(d))} style={{ width: '14.28%', height: 40, alignItems: 'center', justifyContent: 'center' }}>
               <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.ink : 'transparent' }}>
-                <Text style={{ color: on ? '#fff' : future ? '#CFC6D8' : old(d) && !plus ? '#B5AEBB' : C.ink, fontWeight: '800' }}>{d.getDate()}</Text>
+                <Text style={{ color: on ? C.onInk : future ? '#4A4553' : old(d) && !plus ? '#B5AEBB' : C.ink, fontWeight: '800' }}>{d.getDate()}</Text>
               </View>
               {days.has(key(d)) ? <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: C.accent, marginTop: -2 }} /> : null}
             </Pressable>
@@ -1442,8 +1447,8 @@ function SettingsSheet({ s, apply, plusApi, theme, setTheme, close, say, needPlu
         <Text style={{ fontSize: 14, fontWeight: '900', color: C.ink }}>{t.language}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {LANGS.map((l) => (
-            <Pressable key={l.id} onPress={() => setLangNow(l.id)} accessibilityRole="button" accessibilityState={{ selected: l.id === LANG }} style={{ paddingVertical: 7, paddingHorizontal: 11, borderRadius: 16, backgroundColor: l.id === LANG ? C.ink : '#fff', borderWidth: 1, borderColor: l.id === LANG ? C.ink : '#E3D9CD' }}>
-              <Text style={{ fontSize: 13, fontWeight: '800', color: l.id === LANG ? '#fff' : C.ink }}>{l.name}</Text>
+            <Pressable key={l.id} onPress={() => setLangNow(l.id)} accessibilityRole="button" accessibilityState={{ selected: l.id === LANG }} style={{ paddingVertical: 7, paddingHorizontal: 11, borderRadius: 16, backgroundColor: l.id === LANG ? C.ink : C.soft, borderWidth: 1, borderColor: l.id === LANG ? C.ink : C.line }}>
+              <Text style={{ fontSize: 13, fontWeight: '800', color: l.id === LANG ? C.onInk : C.ink }}>{l.name}</Text>
             </Pressable>
           ))}
         </View>
@@ -1517,7 +1522,7 @@ function SettingsSheet({ s, apply, plusApi, theme, setTheme, close, say, needPlu
 function Btn({ label, onPress, disabled, busy, light, danger }: { label: string; onPress: () => void; disabled?: boolean; busy?: boolean; light?: boolean; danger?: boolean }) {
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" style={({ pressed }) => [st.btn, light && { backgroundColor: C.soft }, (disabled || pressed) && { opacity: disabled ? 0.4 : 0.8 }]}>
-      {busy ? <ActivityIndicator color={light ? C.ink : '#fff'} /> : <Text style={{ color: danger ? C.danger : light ? C.ink : '#fff', fontWeight: '900', fontSize: 15 }}>{label}</Text>}
+      {busy ? <ActivityIndicator color={light ? C.ink : C.onInk} /> : <Text style={{ color: danger ? C.danger : light ? C.ink : C.onInk, fontWeight: '900', fontSize: 15 }}>{label}</Text>}
     </Pressable>
   );
 }
@@ -1553,7 +1558,7 @@ function ReactSheet({ g, u, post, me, apply, close, say }: { g: Group; u: User; 
             accessibilityState={{ selected: mine === i }}
             style={{ width: '23%', paddingVertical: 12, borderRadius: 14, alignItems: 'center', backgroundColor: mine === i ? C.ink : C.card, borderWidth: 1, borderColor: mine === i ? C.ink : C.line }}
           >
-            <Text style={{ fontSize: 13, fontWeight: '800', color: mine === i ? '#fff' : C.ink }} numberOfLines={1} adjustsFontSizeToFit>{ltr(k)}</Text>
+            <Text style={{ fontSize: 13, fontWeight: '800', color: mine === i ? C.onInk : C.ink }} numberOfLines={1} adjustsFontSizeToFit>{ltr(k)}</Text>
           </Pressable>
         ))}
       </View>
@@ -1568,7 +1573,7 @@ function WidgetGuide({ close, done }: { close: () => void; done: () => void }) {
   const Step = ({ n, text }: { n: number; text: string }) => (
     <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
       <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ color: '#fff', fontWeight: '900', fontSize: 13 }}>{n}</Text>
+        <Text style={{ color: C.onInk, fontWeight: '900', fontSize: 13 }}>{n}</Text>
       </View>
       <Text style={{ flex: 1, fontSize: 14, color: C.ink, lineHeight: 20 }}>{text}</Text>
     </View>
@@ -1606,14 +1611,14 @@ const st = StyleSheet.create({
   note: { fontSize: 12, color: C.sub, lineHeight: 18 },
   link: { color: C.accent, fontWeight: '800' },
   h3: { fontSize: 19, fontWeight: '900', color: C.ink },
-  input: { backgroundColor: '#F3ECE2', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: C.ink },
+  input: { backgroundColor: C.soft, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: C.ink },
   btn: { backgroundColor: C.ink, borderRadius: 999, paddingVertical: 14, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center', minHeight: 48 },
   pill: { borderRadius: 999, paddingVertical: 8, paddingHorizontal: 14 },
-  iconBtn: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  chip: { borderRadius: 999, paddingVertical: 9, paddingHorizontal: 16, backgroundColor: '#fff', borderWidth: 1.5, borderColor: '#fff', maxWidth: 180 },
+  iconBtn: { width: 42, height: 42, borderRadius: 14, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
+  chip: { borderRadius: 999, paddingVertical: 9, paddingHorizontal: 16, backgroundColor: C.card, borderWidth: 1.5, borderColor: C.card, maxWidth: 180 },
   chipOn: { backgroundColor: C.ink, borderColor: C.ink },
   chipT: { fontWeight: '900', color: C.ink, fontSize: 14 },
-  mem: { width: '31.9%', backgroundColor: '#fff', borderRadius: 20, padding: 8, alignItems: 'center', gap: 2 },
+  mem: { width: '31.9%', backgroundColor: C.card, borderRadius: 20, padding: 8, alignItems: 'center', gap: 2 },
   kaoChip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: C.soft },
   kaoBtn: { alignItems: 'center', justifyContent: 'center', paddingVertical: 10, borderRadius: 12, backgroundColor: C.soft },
   pushBanner: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 18, padding: 12, marginBottom: 8, backgroundColor: '#FFE3D3' },
@@ -1636,10 +1641,10 @@ const st = StyleSheet.create({
   dRound: { width: 52, height: 52, borderRadius: 26, backgroundColor: D.card, alignItems: 'center', justifyContent: 'center' },
   reactBadge: { position: 'absolute', top: 0, right: 0, fontSize: 12, fontWeight: '900', color: D.bg, backgroundColor: D.ink, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 3, overflow: 'hidden' },
   together: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 6, paddingTop: 2, paddingBottom: 10 },
-  focusOpt: { width: '47.5%', paddingVertical: 18, borderRadius: 18, backgroundColor: '#fff', alignItems: 'center' },
-  meRow: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 22, padding: 10, marginBottom: 8, backgroundColor: '#FFFFFF' },
+  focusOpt: { width: '47.5%', paddingVertical: 18, borderRadius: 18, backgroundColor: C.card, alignItems: 'center' },
+  meRow: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 22, padding: 10, marginBottom: 8, backgroundColor: C.card },
   meChip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, paddingVertical: 3, paddingLeft: 4, paddingRight: 12, maxWidth: '70%' },
-  comp: { backgroundColor: '#fff', borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 14, paddingTop: 12, gap: 9, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 14, shadowOffset: { width: 0, height: -4 } },
+  comp: { backgroundColor: C.card, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 14, paddingTop: 12, gap: 9, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 14, shadowOffset: { width: 0, height: -4 } },
   tab: { flex: 1, borderRadius: 14, paddingVertical: 9, alignItems: 'center', backgroundColor: C.soft },
   tabOn: { backgroundColor: C.ink },
   tabT: { fontWeight: '900', color: C.sub, fontSize: 14 },
@@ -1648,8 +1653,8 @@ const st = StyleSheet.create({
   segT: { fontWeight: '800', color: C.sub, fontSize: 13 },
   mood: { width: '25%', alignItems: 'center', borderRadius: 14, paddingVertical: 3 },
   send: { backgroundColor: C.ink, borderRadius: 16, paddingHorizontal: 20, height: 48, alignItems: 'center', justifyContent: 'center' },
-  toast: { position: 'absolute', alignSelf: 'center', backgroundColor: 'rgba(43,38,51,.92)', borderRadius: 999, paddingVertical: 10, paddingHorizontal: 18 },
+  toast: { position: 'absolute', alignSelf: 'center', backgroundColor: C.ink, borderRadius: 999, paddingVertical: 10, paddingHorizontal: 18 },
   dim: { flex: 1, backgroundColor: 'rgba(0,0,0,.3)' },
   sheet: { maxHeight: '88%', backgroundColor: C.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 20 },
-  plan: { flex: 1, borderWidth: 2, borderColor: C.line, borderRadius: 16, padding: 12, gap: 2, backgroundColor: '#fff' },
+  plan: { flex: 1, borderWidth: 2, borderColor: C.line, borderRadius: 16, padding: 12, gap: 2, backgroundColor: C.card },
 });
