@@ -4,6 +4,7 @@ import { projectNE, SMALL_CC, tripPlaces } from './src/visited';
 import { makeDemoTrips } from './src/demo';
 import { DnaView } from './src/DnaView';
 import { MemoryCard } from './src/MemoryCard';
+import { LIMIT, SgState, collectDays, firstOver, loadSg, nextRegain, saveSg, stayUntil, tripAllDays, tripSgDays, usedOn } from './src/schengen';
 import { StatusBar } from 'expo-status-bar';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Clipboard from 'expo-clipboard';
@@ -507,6 +508,7 @@ function Main() {
   const updateTrip = (id: string, fn: (t: Trip) => Trip) => updateTrips((all) => all.map((x) => (x.id === id ? fn(x) : x)));
   // 転送されたメール（<10文字>@tripfold.net）を取りに行き、日付の合う旅行の「読み取り待ち」に入れる
   const [mailOpen, setMailOpen] = useState(false);
+  const [sgOpen, setSgOpen] = useState(false);
   const pulling = useRef(false);
   const pullMail = async () => {
     if (pulling.current) return;
@@ -642,6 +644,7 @@ function Main() {
           onSettings={() => setShowSettings(true)}
           onOpenBooking={(tripId, id) => setDetail({ tripId, id })}
           onDna={() => setDnaIn('')}
+          onSchengen={() => setSgOpen(true)}
           onMail={() => setMailOpen(true)}
           onDemo={() =>
             updateTrips((all) => (all.some((tr) => tr.id.startsWith('tpl_')) ? all.filter((tr) => !tr.id.startsWith('tpl_')) : [...makeDemoTrips(todayStr()), ...all]))
@@ -708,6 +711,10 @@ function Main() {
 
       <Sheet visible={mailOpen} onClose={() => setMailOpen(false)}>
         {mailOpen && <MailSheet onCheck={pullMail} />}
+      </Sheet>
+
+      <Sheet visible={sgOpen} onClose={() => setSgOpen(false)}>
+        {sgOpen && <SchengenSheet trips={trips} />}
       </Sheet>
 
       <Sheet visible={dnaIn !== null} onClose={() => setDnaIn(null)}>
@@ -927,6 +934,7 @@ function Home({
   onOpenBooking,
   onDemo,
   onDna,
+  onSchengen,
   onMail,
 }: {
   trips: Trip[];
@@ -934,6 +942,7 @@ function Home({
   onOpen: (id: string) => void;
   onNew: () => void;
   onDna: () => void;
+  onSchengen: () => void;
   onMail: () => void;
   onSettings: () => void;
   onOpenBooking: (tripId: string, id: string) => void;
@@ -1008,6 +1017,15 @@ function Home({
         <View style={{ flex: 1 }}>
           <Text style={[s.hint, { color: C.ink, fontWeight: '800', fontSize: 15 }]}>{t('dnaTitle')}</Text>
           <Text style={s.hint}>{t('dnaHomeSub')}</Text>
+        </View>
+        <Icon name="chevron-forward" size={18} color={C.sub} />
+      </Pressable>
+      {/* シェンゲン圏にあと何日いられるか（90/180日ルール） */}
+      <Pressable style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14 }]} onPress={onSchengen}>
+        <Icon name="calendar-number-outline" size={22} color={C.pink} />
+        <View style={{ flex: 1 }}>
+          <Text style={[s.hint, { color: C.ink, fontWeight: '800', fontSize: 15 }]}>{t('sgTitle')}</Text>
+          <Text style={s.hint}>{t('sgHomeSub')}</Text>
         </View>
         <Icon name="chevron-forward" size={18} color={C.sub} />
       </Pressable>
@@ -2379,6 +2397,139 @@ function JournalBlock({ entry, onPress }: { entry?: { text?: string; photos?: st
 }
 
 /** メールの転送先（この端末専用の住所）と使い方 */
+/* ---------------- シェンゲン 90/180日 ---------------- */
+function SchengenSheet({ trips }: { trips: Trip[] }) {
+  const [st, setSt] = useState<SgState | null>(null);
+  const [entry, setEntry] = useState(todayStr());
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  useEffect(() => {
+    loadSg().then(setSt);
+  }, []);
+  const save = (next: SgState) => {
+    setSt(next);
+    saveSg(next);
+  };
+  const today = todayStr();
+  const days = useMemo(() => (st ? collectDays(trips, st) : new Set<string>()), [trips, st]);
+  const rows = useMemo(
+    () =>
+      trips
+        .map((tr) => ({ tr, auto: tripSgDays(tr), all: tripAllDays(tr) }))
+        .filter((x) => x.auto.days.length > 0 || (st?.mode[x.tr.id] ?? '') !== '' || (!x.auto.known && x.all.length > 0))
+        .sort((a, b) => (b.auto.range?.[0] ?? '').localeCompare(a.auto.range?.[0] ?? '')),
+    [trips, st],
+  );
+  if (!st) return <ActivityIndicator style={{ marginVertical: 30 }} />;
+  const used = usedOn(days, today);
+  const left = Math.max(0, LIMIT - used);
+  const e = normDate(entry);
+  const stay = e ? stayUntil(days, e) : null;
+  const over = firstOver(days);
+  const regain = nextRegain(days, today);
+  const fmt = (d: string) => prettyDate(d);
+  const cycle = (id: string) => {
+    const cur = st.mode[id];
+    const nextMode = cur === undefined ? 'all' : cur === 'all' ? 'none' : undefined;
+    const mode = { ...st.mode };
+    if (nextMode) mode[id] = nextMode;
+    else delete mode[id];
+    save({ ...st, mode });
+  };
+  const f = normDate(from);
+  const tt = normDate(to);
+  const canAdd = !!f && !!tt && f <= tt;
+  return (
+    <View style={{ paddingHorizontal: 4, paddingBottom: 12 }}>
+      <Text style={[s.sheetTitle, { marginBottom: 4 }]}>{t('sgTitle')}</Text>
+      <Text style={[s.hint, { marginBottom: 14 }]}>{t('sgLead')}</Text>
+      <View style={[s.card, { alignItems: 'center', paddingVertical: 20 }]}>
+        <Text style={s.kicker}>{t('sgLeft')}</Text>
+        <Text style={{ fontSize: 54, fontWeight: '900', color: left <= 10 ? C.pink : C.ink, fontVariant: ['tabular-nums'], letterSpacing: -1.5 }}>
+          {t('sgDays', { n: left })}
+        </Text>
+        <Text style={s.hint}>{t('sgUsed', { n: used })}</Text>
+        {!!regain && <Text style={[s.hint, { marginTop: 4 }]}>{t('sgRegain', { date: fmt(regain.date), n: regain.left })}</Text>}
+      </View>
+      {!!over && (
+        <View style={[s.card, { marginTop: 10, borderColor: C.pink, flexDirection: 'row', gap: 10, alignItems: 'center' }]}>
+          <Icon name="warning-outline" size={20} color={C.pink} />
+          <Text style={[s.hint, { flex: 1, color: C.pink, fontWeight: '800' }]}>{t('sgOver', { date: fmt(over) })}</Text>
+        </View>
+      )}
+
+      <View style={{ flexDirection: 'row', marginTop: 6 }}>
+        <DateField label={t('sgEntry')} value={entry} onChange={setEntry} />
+      </View>
+      <View style={[s.card, { marginTop: 8 }]}>
+        <Text style={[s.hint, { color: C.ink, fontWeight: '800', fontSize: 14 }]}>
+          {!e ? '—' : stay ? t('sgUntil', { date: fmt(stay.until), n: stay.n }) : t('sgNoEntry')}
+        </Text>
+      </View>
+
+      <Text style={s.sec}>{t('sgFromTrips')}</Text>
+      {rows.length === 0 ? (
+        <Text style={s.hint}>{t('sgNone')}</Text>
+      ) : (
+        rows.map(({ tr, auto, all }) => {
+          const mode = st.mode[tr.id];
+          const n = mode === 'none' ? 0 : mode === 'all' ? all.length : auto.days.length;
+          const r = auto.range;
+          return (
+            <View key={tr.id} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8, paddingVertical: 12 }]}>
+              <View style={{ flex: 1 }}>
+                <Text style={[s.hint, { color: C.ink, fontWeight: '800', fontSize: 14 }]} numberOfLines={1}>{tr.name}</Text>
+                <Text style={s.hint}>
+                  {r ? `${fmt(r[0])}${range()}${fmt(r[1])}` : '—'}
+                  {dot()}
+                  {t('sgDays', { n })}
+                </Text>
+                {!mode && !auto.known && <Text style={[s.hint, { fontSize: 11.5 }]}>{t('sgUnknown')}</Text>}
+              </View>
+              <Pressable onPress={() => cycle(tr.id)} style={s.ghostBtn} hitSlop={6}>
+                <Text style={s.ghostBtnText}>{t(mode === 'all' ? 'sgModeAll' : mode === 'none' ? 'sgModeNone' : 'sgModeAuto')}</Text>
+              </Pressable>
+            </View>
+          );
+        })
+      )}
+
+      <Text style={s.sec}>{t('sgManual')}</Text>
+      {st.manual
+        .slice()
+        .sort((a, b) => b.from.localeCompare(a.from))
+        .map((m) => (
+          <View key={m.id} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8, paddingVertical: 12 }]}>
+            <Text style={[s.hint, { flex: 1, color: C.ink, fontWeight: '800' }]}>
+              {fmt(m.from)}
+              {range()}
+              {fmt(m.to)}
+            </Text>
+            <Pressable onPress={() => save({ ...st, manual: st.manual.filter((x) => x.id !== m.id) })} hitSlop={10}>
+              <Icon name="trash-outline" size={18} color={C.sub} />
+            </Pressable>
+          </View>
+        ))}
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <DateField label={t('sgFrom')} value={from} onChange={setFrom} />
+        <DateField label={t('sgTo')} value={to} onChange={setTo} />
+      </View>
+      <Pressable
+        style={[s.primary, { marginTop: 12 }, !canAdd && { opacity: 0.4 }]}
+        disabled={!canAdd}
+        onPress={() => {
+          save({ ...st, manual: [...st.manual, { id: uid(), from: f!, to: tt! }] });
+          setFrom('');
+          setTo('');
+        }}
+      >
+        <Text style={s.primaryText}>{t('sgAdd')}</Text>
+      </Pressable>
+      <Text style={[s.hint, { marginTop: 14, fontSize: 11.5, lineHeight: 17 }]}>{t('sgNote')}</Text>
+    </View>
+  );
+}
+
 function MailSheet({ onCheck }: { onCheck: () => Promise<void> }) {
   const [addr, setAddr] = useState<string | null | undefined>(undefined);
   const [copied, setCopied] = useState(false);

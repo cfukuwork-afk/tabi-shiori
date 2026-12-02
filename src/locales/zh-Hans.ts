@@ -1,5 +1,6 @@
 // 简体中文
 export default {
+  sgTitle: "申根 90/180天", sgHomeSub: "还能在申根区停留几天", sgLead: "根据旅行行程自动计算在申根区的天数。任何一天，过去180天内最多只能停留90天。", sgLeft: "从今天起可用天数", sgDays: "{n}天", sgUsed: "过去180天内已停留 {n}天", sgRegain: "{date} 剩余天数恢复到 {n}天", sgOver: "按当前行程，将在 {date} 超过90天", sgEntry: "入境日", sgUntil: "可停留至 {date}（最多{n}天）", sgNoEntry: "当天已达上限，无法入境", sgFromTrips: "从旅行中计算的天数", sgNone: "还没有申根区停留记录", sgUnknown: "地点不明，未计入。选择“全部”可计入整个行程", sgModeAuto: "自动", sgModeAll: "全部", sgModeNone: "不计", sgManual: "手动添加的停留", sgFrom: "入境", sgTo: "出境", sgAdd: "添加停留", sgNote: "仅供参考。入境日和出境日各算一天。不适用于欧盟/申根国家公民，以及持长期签证或居留许可的停留。最终以各国边检判断为准。",
   date: '日期', nTomorrow: '明天的行程', share: '分享', shareHead: '旅行手册', openMap: '在地图中打开', budget: '预算', budgetSet: '设置预算', left: '剩余', over: '超支',
   nLeaveAirport: "该去机场了", nLeaveStation: "该去车站了", nLeaveBody: "到{place}约{min}分钟{guess}。现在出发，从容赶上{time}。", nGuess: "（估计）",
   spending: '旅途中的花费', addExpense: '添加花费', expTitle: '花在哪里？（例：午餐）', catMeal: '餐饮', catMove: '交通', catShop: '购物', catSight: '观光', catEtc: '其他',

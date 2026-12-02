@@ -1,5 +1,6 @@
 // 한국어
 export default {
+  sgTitle: "솅겐 90/180일", sgHomeSub: "솅겐 지역에 앞으로 며칠 더 머물 수 있는지", sgLead: "여행 일정에서 솅겐 지역에 있었던 날을 자동으로 셉니다. 어느 날이든 지난 180일 중 90일까지만 머물 수 있습니다.", sgLeft: "오늘부터 쓸 수 있는 날", sgDays: "{n}일", sgUsed: "지난 180일 중 {n}일 체류", sgRegain: "{date}에 남은 날이 {n}일로 돌아옵니다", sgOver: "지금 일정대로라면 {date}에 90일을 넘습니다", sgEntry: "입국일", sgUntil: "{date}까지 머물 수 있습니다 (최대 {n}일)", sgNoEntry: "이 날은 한도에 도달해 입국할 수 없습니다", sgFromTrips: "여행에서 센 날", sgNone: "아직 솅겐 지역 체류가 없습니다", sgUnknown: "장소를 알 수 없어 세지 않았습니다. '전체'를 고르면 전 기간을 셉니다", sgModeAuto: "자동", sgModeAll: "전체", sgModeNone: "제외", sgManual: "직접 추가한 체류", sgFrom: "입국", sgTo: "출국", sgAdd: "체류 추가", sgNote: "참고용 계산입니다. 입국일과 출국일도 각각 하루로 셉니다. EU·솅겐 국적자, 장기 비자·체류 허가로 머무는 경우는 해당되지 않습니다. 최종 판단은 각국 입국 심사에 따릅니다.",
   date: '날짜', nTomorrow: '내일 일정', share: '공유', shareHead: '여행 일정표', openMap: '지도에서 열기', budget: '예산', budgetSet: '예산 정하기', left: '남음', over: '초과',
   nLeaveAirport: "공항으로 출발할 시간", nLeaveStation: "역으로 출발할 시간", nLeaveBody: "{place}까지 약 {min}분{guess}. {time} 출발에 늦지 않게 지금 출발하세요.", nGuess: " (예상)",
   spending: '여행 중 지출', addExpense: '지출 추가', expTitle: '어디에 썼나요? (예: 점심)', catMeal: '식비', catMove: '교통', catShop: '쇼핑', catSight: '관광', catEtc: '기타',
