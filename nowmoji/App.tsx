@@ -421,7 +421,7 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
                 <Pressable onPress={() => setSheet({ k: 'focus' })} style={({ pressed }) => [st.together, pressed && { opacity: 0.6 }]} accessibilityRole="button">
                   <View style={{ flexDirection: 'row' }}>
                     {others.filter((m) => !blocked.has(m.id) && left(g.latest[m.id]) > 0).slice(0, 4).map((m, i) => (
-                      <View key={m.id} style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: m.color, marginLeft: i ? -4 : 0, borderWidth: 2, borderColor: D.bg }} />
+                      <View key={m.id} style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: VIVID[g.members.findIndex((x) => x.id === m.id) % VIVID.length], marginLeft: i ? -4 : 0, borderWidth: 2, borderColor: D.bg }} />
                     ))}
                   </View>
                   <Text style={{ flex: 1, fontSize: 13, color: D.sub, fontWeight: '700' }}>{t.focusTogether(focusing)}</Text>
@@ -435,22 +435,17 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
                 </Pressable>
               ) : null}
               {/* 友だち：大きな丸。最近送った順 */}
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 22 }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 26, paddingTop: 6 }}>
                 {ordered.map((m, i) => {
                   const p = blocked.has(m.id) ? undefined : g.latest[m.id];
                   const size = i < 4 ? bub : Math.floor((width - 32 - 36) / 3);
                   const fl = left(p);
                   const mine = p?.re?.find((x) => x.u === s.me.id);
                   return (
-                    <Pressable key={m.id} style={({ pressed }) => [{ width: size, alignItems: 'center' }, pressed && { transform: [{ scale: 0.97 }] }]} onPress={() => (p?.img ? setView({ p, who: m.name }) : p ? setSheet({ k: 'react', u: m, post: p }) : undefined)} onLongPress={() => setSheet({ k: 'person', u: m, post: p })} delayLongPress={350}>
-                      <FocusRing p={p} now={now} color={m.color} size={size} round>
-                        <Bubble p={p} color={m.color} size={size} />
-                      </FocusRing>
-                      {mine ? <Text style={st.reactBadge}>{api.REACTS[mine.r]}</Text> : null}
-                      <Text style={{ fontWeight: '900', fontSize: i < 4 ? 16 : 13, color: D.ink, marginTop: 10 }} numberOfLines={1}>{m.name}</Text>
-                      <Text style={{ fontSize: i < 4 ? 12.5 : 11, color: fl ? m.color : D.sub, fontWeight: '700', marginTop: 2, fontVariant: ['tabular-nums'] }} numberOfLines={1}>
-                        {p ? (fl ? `${t.focusNow} · ${t.focusRemain(fl)}` : `${label(p) || ''}${label(p) ? ' · ' : ''}${ago(p.at)}`) : t.nothingYet}
-                      </Text>
+                    <Pressable key={m.id} style={({ pressed }) => [{ width: size }, pressed && { transform: [{ scale: 0.96 }] }]} onPress={() => (p?.img ? setView({ p, who: m.name }) : p ? setSheet({ k: 'react', u: m, post: p }) : undefined)} onLongPress={() => setSheet({ k: 'person', u: m, post: p })} delayLongPress={350}>
+                      <Sticker p={p} color={g.members.findIndex((x) => x.id === m.id)} size={size} tilt={TILTS[i % TILTS.length]} name={m.name} small={i >= 4} top={p ? (fl ? null : ago(p.at)) : null} focus={fl ? t.focusRemain(fl) : null} react={mine ? api.REACTS[mine.r] : null} />
+                      {p && !fl && label(p) ? <Text style={{ fontSize: i < 4 ? 12.5 : 11, color: D.sub, fontWeight: '700', marginTop: 12, textAlign: 'center' }} numberOfLines={1}>{label(p)}</Text> : null}
+                      {!p ? <Text style={{ fontSize: 12, color: D.sub, fontWeight: '700', marginTop: 12, textAlign: 'center' }}>{t.nothingYet}</Text> : null}
                     </Pressable>
                   );
                 })}
@@ -460,14 +455,12 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
             {/* 下：自分の気分・送る・作業 */}
             <View style={[st.dock, { paddingBottom: insets.bottom + 10 }]}>
               <Pressable onPress={() => (me?.img ? setView({ p: me, who: t.you }) : setSheet({ k: 'compose' }))} style={{ alignItems: 'center', width: 64 }} accessibilityLabel={t.you}>
-                <FocusRing p={me} now={now} color={s.me.color} size={52} round>
-                  <Bubble p={me} color={s.me.color} size={52} />
-                </FocusRing>
+                <Sticker p={me} color={g.members.findIndex((x) => x.id === s.me.id)} size={52} tilt={-4} mini />
                 <Text style={{ fontSize: 10.5, color: D.sub, fontWeight: '800', marginTop: 6 }} numberOfLines={1}>{myLeft ? t.focusRemain(myLeft) : t.you}</Text>
               </Pressable>
               <Pressable onPress={() => setSheet({ k: 'compose' })} style={({ pressed }) => [st.shutter, pressed && { transform: [{ scale: 0.94 }] }]} accessibilityRole="button" accessibilityLabel={t.send}>
                 <View style={st.shutterIn}>
-                  <Text style={{ fontSize: 22, fontWeight: '900', color: D.bg }}>{ltr('ω')}</Text>
+                  <Text style={{ fontSize: 24, fontWeight: '900', color: '#111' }}>{ltr('ω')}</Text>
                 </View>
               </Pressable>
               <Pressable onPress={() => (myLeft ? endFocus() : setSheet({ k: 'focus' }))} style={{ alignItems: 'center', width: 64 }} accessibilityRole="button" accessibilityLabel={myLeft ? t.focusEnd : t.focusStart}>
@@ -568,6 +561,56 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
         {/* シートを開いている間の案内（シートの下に隠れて見えなかった） */}
         {toast ? <Toast m={toast} top={insets.top + 54} /> : null}
       </Modal>
+    </View>
+  );
+}
+
+/* ---------- ステッカー ---------- */
+// 友だちの気分は、平らな強い色の「切り抜きステッカー」。少し傾けて貼ったように並べる
+const VIVID = ['#FF6B4A', '#8B6CFF', '#2FD39A', '#FFC83D', '#4DA8FF', '#FF7AC8', '#FF9F2E', '#38D6E0'];
+const TILTS = [-3, 2.5, 2, -2.5, 3, -2];
+function vivid(color: string) {
+  let h = 0;
+  for (const ch of color) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return VIVID[h % VIVID.length];
+}
+function Sticker({ p, color, size, tilt, name, small, mini, top, focus, react }: { p?: Post | null; color: string | number; size: number; tilt: number; name?: string; small?: boolean; mini?: boolean; top?: string | null; focus?: string | null; react?: string | null }) {
+  const bg = typeof color === 'number' ? VIVID[color % VIVID.length] : vivid(color);
+  const edge = mini ? 3 : small ? 4 : 6;
+  const r = size * 0.3;
+  const k = p ? p.kao || (p.mood ? KAO[p.mood as MoodId] : '') : '';
+  return (
+    <View style={{ width: size, height: size, transform: [{ rotate: `${tilt}deg` }] }}>
+      <View style={{ width: size, height: size, borderRadius: r, backgroundColor: p ? '#fff' : 'transparent', padding: p ? edge : 0, shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 10, shadowOffset: { width: 0, height: 6 } }}>
+        {!p ? (
+          <View style={{ flex: 1, borderRadius: r, borderWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ fontSize: size * 0.16, color: 'rgba(255,255,255,0.3)', fontWeight: '900' }}>{ltr('( ˘ω˘ )')}</Text>
+          </View>
+        ) : (
+          <View style={{ flex: 1, borderRadius: r - edge, backgroundColor: bg, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+            {p.img ? (
+              <Image source={{ uri: api.imgUrl(p.img) }} resizeMode="cover" style={{ width: '100%', height: '100%', backgroundColor: '#fff' }} />
+            ) : p.kind === 'art' && p.mood && ART[p.mood as MoodId] ? (
+              <Image source={ART[p.mood as MoodId]} style={{ width: '82%', height: '82%' }} />
+            ) : (
+              <Text style={{ fontSize: fitFont(k, size * 0.8, size * (mini ? 0.17 : 0.19)), fontWeight: '900', color: '#141217' }} numberOfLines={1}>{ltr(k)}</Text>
+            )}
+          </View>
+        )}
+      </View>
+      {/* 作業中：黄色いラベル。いつもは右上に経過時間 */}
+      {focus ? (
+        <View style={[st.tag, { backgroundColor: '#FFE14D', left: -6, top: -8 }]}>
+          <Svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="#111" strokeWidth={3} strokeLinecap="round"><Circle cx={12} cy={13} r={8} /><Path d="M12 9v4l2.5 2M9.5 2.8h5" /></Svg>
+          <Text style={[st.tagT, { color: '#111' }]}>{focus}</Text>
+        </View>
+      ) : top && !mini ? (
+        <View style={[st.tag, { right: -4, top: -8 }]}><Text style={st.tagT}>{top}</Text></View>
+      ) : null}
+      {react ? <View style={[st.tag, { right: -6, bottom: small ? -6 : 22, backgroundColor: '#fff' }]}><Text style={[st.tagT, { color: '#111' }]}>{react}</Text></View> : null}
+      {name && !mini ? (
+        <View style={[st.nameTag, { bottom: -12 }]}><Text style={{ color: '#fff', fontWeight: '900', fontSize: small ? 11 : 14 }} numberOfLines={1}>{name}</Text></View>
+      ) : null}
     </View>
   );
 }
@@ -1581,12 +1624,15 @@ const st = StyleSheet.create({
   dTabT: { fontWeight: '900', color: D.sub, fontSize: 14 },
   dInput: { backgroundColor: 'rgba(255,255,255,0.07)', borderRadius: 999, paddingHorizontal: 18, paddingVertical: 12, fontSize: 16, color: D.ink },
   dSend: { backgroundColor: D.ink, borderRadius: 999, paddingHorizontal: 22, height: 48, alignItems: 'center', justifyContent: 'center' },
+  tag: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#141217', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 },
+  tagT: { color: '#fff', fontWeight: '900', fontSize: 11.5, fontVariant: ['tabular-nums'] },
+  nameTag: { position: 'absolute', alignSelf: 'center', backgroundColor: '#141217', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5, borderWidth: 2, borderColor: '#0B0A0F' },
   dIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   dNote: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 20, padding: 14, marginBottom: 12, backgroundColor: D.card },
   dNoteBtn: { fontSize: 13, fontWeight: '900', color: D.bg, backgroundColor: D.ink, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7, overflow: 'hidden' },
   dock: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 34, paddingTop: 14, backgroundColor: 'rgba(11,10,15,0.94)' },
-  shutter: { width: 80, height: 80, borderRadius: 40, borderWidth: 4, borderColor: D.ink, alignItems: 'center', justifyContent: 'center' },
-  shutterIn: { width: 64, height: 64, borderRadius: 32, backgroundColor: D.ink, alignItems: 'center', justifyContent: 'center' },
+  shutter: { width: 80, height: 80, borderRadius: 40, borderWidth: 4, borderColor: '#FFE14D', alignItems: 'center', justifyContent: 'center' },
+  shutterIn: { width: 64, height: 64, borderRadius: 32, backgroundColor: '#FFE14D', alignItems: 'center', justifyContent: 'center' },
   dRound: { width: 52, height: 52, borderRadius: 26, backgroundColor: D.card, alignItems: 'center', justifyContent: 'center' },
   reactBadge: { position: 'absolute', top: 0, right: 0, fontSize: 12, fontWeight: '900', color: D.bg, backgroundColor: D.ink, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 3, overflow: 'hidden' },
   together: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 6, paddingTop: 2, paddingBottom: 10 },
