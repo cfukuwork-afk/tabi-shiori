@@ -195,6 +195,18 @@ function Welcome({ onDone }: { onDone: (s: Sync) => void }) {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [xfer, setXfer] = useState<string | null>(null);
+  const claim = async () => {
+    if (busy || !xfer) return;
+    setBusy(true);
+    setErr('');
+    try {
+      onDone(await api.claimTransfer(xfer));
+    } catch (e: any) {
+      setErr(e?.status === 404 || e?.status === 400 ? t.xferBad : e?.status === 429 ? t.slowDown : t.network);
+    }
+    setBusy(false);
+  };
   const go = async () => {
     const n = name.trim();
     if (!n || busy) return;
@@ -223,7 +235,17 @@ function Welcome({ onDone }: { onDone: (s: Sync) => void }) {
           <Text style={st.label}>{t.yourName}</Text>
           <TextInput value={name} onChangeText={setName} placeholder={t.namePh} placeholderTextColor="#B5AEBB" maxLength={12} style={st.input} returnKeyType="done" onSubmitEditing={go} />
           {err ? <Text style={{ color: C.danger }}>{err}</Text> : null}
-          <Btn label={t.start} onPress={go} disabled={!name.trim() || busy} busy={busy} />
+          <Btn label={t.start} onPress={go} disabled={!name.trim() || busy} busy={busy && xfer === null} />
+          {/* 機種変更した人：引き継ぎコードで戻す */}
+          {xfer === null ? (
+            <Pressable onPress={() => setXfer('')} hitSlop={8}><Text style={[st.link, { textAlign: 'center' }]}>{t.xferHave}</Text></Pressable>
+          ) : (
+            <View style={{ gap: 10, padding: 14, borderRadius: 18, backgroundColor: C.card }}>
+              <Text style={{ color: C.ink, fontWeight: '900' }}>{t.xferHave}</Text>
+              <TextInput value={xfer} onChangeText={(v) => setXfer(v.toUpperCase())} placeholder="XXXXX-XXXXX" placeholderTextColor="#6E6878" autoCapitalize="characters" autoCorrect={false} maxLength={11} style={[st.input, { fontSize: 20, letterSpacing: 2, textAlign: 'center', fontWeight: '900' }]} onSubmitEditing={claim} />
+              <Btn label={t.xferGo} onPress={claim} disabled={xfer.replace(/[^A-Za-z0-9]/g, '').length !== 10 || busy} busy={busy} />
+            </View>
+          )}
           <Text style={{ fontSize: 12, color: C.sub, lineHeight: 18 }}>
             {t.agree}{' '}
             <Text style={st.link} onPress={() => Linking.openURL(`${api.SERVER}/terms?lang=${LANG}`)}>{t.terms}</Text>
@@ -526,6 +548,7 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
           {sheet?.k === 'compose' && g ? (
             <Composer
               g={g}
+              groups={s.groups}
               plus={plus}
               say={say}
               onSent={(n) => {
@@ -538,7 +561,7 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
               bottom={0}
             />
           ) : null}
-          {sheet?.k === 'focus' && g ? <FocusSheet g={g} apply={apply} close={() => setSheet(null)} say={say} /> : null}
+          {sheet?.k === 'focus' && g ? <FocusSheet g={g} groups={s.groups} apply={apply} close={() => setSheet(null)} say={say} /> : null}
           {sheet?.k === 'widget' ? <WidgetGuide close={() => setSheet(null)} done={() => (finishWidgetGuide(), setSheet(null))} /> : null}
           {sheet?.k === 'person' ? (
             <PersonSheet
@@ -654,6 +677,73 @@ function shade(hex: string, f: number) {
   return '#' + c(n >> 16) + c((n >> 8) & 255) + c(n & 255);
 }
 
+/* ---------- 機種変更の引き継ぎ ---------- */
+function XferBox({ say }: { say: (m: string) => void }) {
+  const [x, setX] = useState<{ code: string; exp: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const make = async () => {
+    setBusy(true);
+    try {
+      setX(await api.makeTransfer());
+    } catch {
+      say(t.network);
+    }
+    setBusy(false);
+  };
+  const shown = x ? `${x.code.slice(0, 5)}-${x.code.slice(5)}` : '';
+  const until = x ? new Date(x.exp) : null;
+  return (
+    <View style={{ gap: 10, padding: 14, borderRadius: 18, backgroundColor: C.card }}>
+      <Text style={{ color: C.ink, fontWeight: '900', fontSize: 15 }}>{t.xferTitle}</Text>
+      <Text style={{ color: C.sub, fontSize: 12.5, lineHeight: 18 }}>{t.xferBody}</Text>
+      {x ? (
+        <>
+          <Pressable onPress={() => { Clipboard.setStringAsync(shown).catch(() => {}); say(t.copied); }} style={{ alignItems: 'center', paddingVertical: 12, borderRadius: 14, backgroundColor: C.soft }}>
+            <Text style={{ color: C.ink, fontSize: 26, fontWeight: '900', letterSpacing: 3, fontVariant: ['tabular-nums'] }} selectable>{shown}</Text>
+            <Text style={{ color: C.sub, fontSize: 12, marginTop: 4 }}>{t.xferExp(`${until!.getMonth() + 1}/${until!.getDate()} ${until!.getHours()}:${String(until!.getMinutes()).padStart(2, '0')}`)}</Text>
+          </Pressable>
+        </>
+      ) : (
+        <Btn light label={t.xferMake} onPress={make} busy={busy} disabled={busy} />
+      )}
+    </View>
+  );
+}
+
+/* ---------- 送り先のグループ（複数選べる） ---------- */
+function Targets({ groups, to, setTo }: { groups: Group[]; to: string[]; setTo: (v: string[]) => void }) {
+  if (groups.length < 2) return null;
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 2, alignItems: 'center' }}>
+      <Text style={{ color: D.sub, fontSize: 12, fontWeight: '800' }}>{t.sendTo}</Text>
+      {groups.map((x) => {
+        const on = to.includes(x.id);
+        return (
+          <Pressable key={x.id} onPress={() => setTo(on ? (to.length > 1 ? to.filter((i) => i !== x.id) : to) : [...to, x.id])} style={{ borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7, backgroundColor: on ? D.ink : 'rgba(255,255,255,0.07)', flexShrink: 0 }} accessibilityRole="button" accessibilityState={{ selected: on }}>
+            <Text style={{ fontWeight: '900', fontSize: 13, color: on ? D.bg : D.sub }}>{on ? '✓ ' : ''}{x.name}</Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+// 選んだグループに順に送る。最後の結果を画面に反映し、届いた数を返す
+async function postMany(ids: string[], body: Parameters<typeof api.post>[1]) {
+  let last: Sync | null = null;
+  let ok = 0;
+  let err: any = null;
+  for (const id of ids) {
+    try {
+      last = await api.post(id, body);
+      ok++;
+    } catch (e) {
+      err = e;
+    }
+  }
+  if (!last) throw err;
+  return { last, ok };
+}
+
 /* ---------- 作業中の輪 ---------- */
 // 気分の四角のまわりに、残り時間ぶんの細い線を引く（時計回りに減っていく）
 function FocusRing({ p, now, color, size, children, round }: { p?: Post | null; now: number; color: string; size: number; children: React.ReactNode; round?: boolean }) {
@@ -680,9 +770,10 @@ function FocusRing({ p, now, color, size, children, round }: { p?: Post | null; 
 
 /* ---------- 作業する ---------- */
 // 何分作業するかを選ぶと「(ง`ω´)ง 作業中 〜15:30」を送る。友だちの画面とウィジェットに残り時間が出る
-function FocusSheet({ g, apply, close, say }: { g: Group; apply: (s: Sync) => void; close: () => void; say: (m: string) => void }) {
+function FocusSheet({ g, groups, apply, close, say }: { g: Group; groups: Group[]; apply: (s: Sync) => void; close: () => void; say: (m: string) => void }) {
   // 5〜240分。60分までは5分刻み、それより上は10分刻み。前回の長さを覚えておく
   const [min, setMin] = useState(50);
+  const [to, setTo] = useState<string[]>([g.id]);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     AsyncStorage.getItem(K_FOCUS).then((v) => { const n = Number(v); if (n >= 5 && n <= 240) setMin(n); }).catch(() => {});
@@ -700,7 +791,7 @@ function FocusSheet({ g, apply, close, say }: { g: Group; apply: (s: Sync) => vo
     setBusy(true);
     AsyncStorage.setItem(K_FOCUS, String(min)).catch(() => {});
     try {
-      const n = await api.post(g.id, { kind: 'kao', mood: 'work', kao: KAO.work, word: t.focusWord(hm), focus: min });
+      const { last: n } = await postMany(to, { kind: 'kao', mood: 'work', kao: KAO.work, word: t.focusWord(hm), focus: min });
       apply(n);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       close();
@@ -717,6 +808,7 @@ function FocusSheet({ g, apply, close, say }: { g: Group; apply: (s: Sync) => vo
   return (
     <View style={{ gap: 14 }}>
       <Text style={{ fontSize: 20, fontWeight: '900', color: C.ink, textAlign: 'center' }}>{t.focusTitle}</Text>
+      <Targets groups={groups} to={to} setTo={setTo} />
       {/* 大きな時間と、−／＋ */}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6 }}>
         <Round dir={-1} />
@@ -789,7 +881,8 @@ function NoGroup({ onNew }: { onNew: () => void }) {
 }
 
 /* ---------- 送る ---------- */
-function Composer({ g, plus, say, onSent, needPlus, bottom }: { g: Group; plus: boolean; say: (m: string) => void; onSent: (s: Sync) => void; needPlus: (why: string) => void; bottom: number }) {
+function Composer({ g, groups, plus, say, onSent, needPlus, bottom }: { g: Group; groups: Group[]; plus: boolean; say: (m: string) => void; onSent: (s: Sync) => void; needPlus: (why: string) => void; bottom: number }) {
+  const [to, setTo] = useState<string[]>([g.id]);
   const [tab, setTab] = useState<'mood' | 'doodle' | 'pic'>('mood');
   const sty = 'kao' as 'kao' | 'art';
   const [mood, setMood] = useState<MoodId>('happy');
@@ -867,14 +960,14 @@ function Composer({ g, plus, say, onSent, needPlus, bottom }: { g: Group; plus: 
     if (word.trim()) body.word = word.trim();
     setBusy(true);
     try {
-      const r = await api.post(g.id, body);
+      const { last: r, ok } = await postMany(to, body);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setWord('');
       setOwn('');
       if (tab === 'doodle') pad.current?.clear();
       if (tab === 'pic') setStamp(null);
       onSent(r);
-      say(t.sentTo(g.name));
+      say(ok > 1 ? t.sentToN(ok) : t.sentTo(groups.find((x) => x.id === to[0])?.name || g.name));
     } catch (e: any) {
       say(e?.status === 413 ? t.tooBig : e?.status === 429 ? t.slowDown : t.network);
     }
@@ -895,6 +988,7 @@ function Composer({ g, plus, say, onSent, needPlus, bottom }: { g: Group; plus: 
 
   return (
     <View style={[st.dComp, { paddingBottom: Math.max(bottom, 10) }]}>
+      <Targets groups={groups} to={to} setTo={setTo} />
       <View style={{ flexDirection: 'row', gap: 6 }}>
         {(['mood', 'doodle', 'pic'] as const).map((k) => (
           <Pressable key={k} onPress={() => setTab(k)} style={[st.dTab, tab === k && st.dTabOn]}>
@@ -1511,6 +1605,7 @@ function SettingsSheet({ s, apply, plusApi, theme, setTheme, close, say, needPlu
         </>
       ) : null}
       <Btn light label={t.wgHow} onPress={onWidgetGuide} />
+      <XferBox say={say} />
       <Text style={st.label}>{t.blockedList}</Text>
       {s.blocked.length === 0 ? <Text style={st.note}>{t.none}</Text> : s.blocked.map((b) => (
         <View key={b.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

@@ -91,6 +91,14 @@ export async function register(name: string) {
   await AsyncStorage.setItem(K_AUTH, auth);
   return keep(r);
 }
+// 機種変更の引き継ぎ：古い端末でコードを発行し、新しい端末で入力する（古い端末はログアウトになる）
+export const makeTransfer = () => call<{ code: string; exp: number }>('POST', '/v1/transfer');
+export async function claimTransfer(code: string) {
+  const r = await call<Sync & { uid: string; token: string }>('POST', '/v1/transfer/claim', { code });
+  auth = `${r.uid}.${r.token}`;
+  await AsyncStorage.setItem(K_AUTH, auth);
+  return keep(r);
+}
 // 変更を待つ（ロングポーリング）。サーバーは変更があればすぐ、なければ 25 秒で返す
 export async function waitChange(v: number): Promise<{ v: number; changed: boolean }> {
   const a = await loadAuth();
