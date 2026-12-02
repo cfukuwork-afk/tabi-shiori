@@ -418,14 +418,16 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
               ) : null}
               {/* 自分の今の気分（横長の帯で、友だちのカードの上に） */}
               <Pressable style={st.meRow} onPress={() => { const mp = g.latest[s.me.id]; if (mp?.img) setView({ p: mp, who: t.you }); }}>
-                <MoodTile p={g.latest[s.me.id]} color={s.me.color} size={76} />
+                <FocusRing p={g.latest[s.me.id]} now={now} color={s.me.color} size={76}>
+                  <MoodTile p={g.latest[s.me.id]} color={s.me.color} size={76} />
+                </FocusRing>
                 <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                     <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: s.me.color }} />
                     <Text style={{ fontSize: 15, fontWeight: '900', color: C.ink }}>{t.you}</Text>
                   </View>
-                  <Text style={{ fontSize: 14, color: C.ink }} numberOfLines={2}>{label(g.latest[s.me.id], true) || t.youNothing}</Text>
-                  {g.latest[s.me.id] ? <Text style={{ fontSize: 12, color: myLeft ? C.accent : C.sub, fontWeight: myLeft ? '800' : '400' }}>{myLeft ? t.focusLeft(myLeft) : ago(g.latest[s.me.id]!.at)}</Text> : null}
+                  <Text style={{ fontSize: 14, color: C.ink }} numberOfLines={2}>{myLeft ? t.focusNow : label(g.latest[s.me.id], true) || t.youNothing}</Text>
+                  {g.latest[s.me.id] ? <Text style={{ fontSize: 12, color: C.sub, fontVariant: ['tabular-nums'] }}>{myLeft ? t.focusRemain(myLeft) : ago(g.latest[s.me.id]!.at)}</Text> : null}
                   {/* 自分の気分に届いたリアクション */}
                   {g.latest[s.me.id]?.re?.length ? (
                     <Text style={{ fontSize: 12, color: C.ink, fontWeight: '700' }} numberOfLines={2}>
@@ -434,15 +436,23 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
                   ) : null}
                 </View>
                 {/* 作業する／終える */}
-                <Pressable onPress={() => (myLeft ? endFocus() : setSheet({ k: 'focus' }))} style={[st.focusBtn, myLeft ? { backgroundColor: C.soft } : null]} accessibilityRole="button" hitSlop={6}>
-                  <Text style={{ fontSize: 13, fontWeight: '900', color: myLeft ? C.ink : '#fff' }}>{myLeft ? t.focusEnd : t.focusStart}</Text>
+                <Pressable onPress={() => (myLeft ? endFocus() : setSheet({ k: 'focus' }))} style={({ pressed }) => [st.focusBtn, pressed && { opacity: 0.6 }]} accessibilityRole="button" hitSlop={6}>
+                  <Svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke={C.ink} strokeWidth={2.2} strokeLinecap="round">
+                    {myLeft ? <Rect x={6.5} y={6.5} width={11} height={11} rx={2} /> : <><Circle cx={12} cy={13} r={8} /><Path d="M12 9v4l2.5 2M9.5 2.8h5" /></>}
+                  </Svg>
+                  <Text style={{ fontSize: 13, fontWeight: '800', color: C.ink }}>{myLeft ? t.focusEnd : t.focusStart}</Text>
                 </Pressable>
               </Pressable>
               {/* 友だちが2人以上作業中なら、さそう */}
               {focusing >= 2 && !myLeft ? (
-                <Pressable onPress={() => setSheet({ k: 'focus' })} style={[st.pushBanner, { backgroundColor: '#FFF0C9' }]} accessibilityRole="button">
-                  <Text style={{ fontSize: 18 }}>{ltr('(ง`ω´)ง')}</Text>
-                  <Text style={{ flex: 1, fontSize: 14, fontWeight: '900', color: C.ink }}>{t.focusTogether(focusing)}</Text>
+                <Pressable onPress={() => setSheet({ k: 'focus' })} style={({ pressed }) => [st.together, pressed && { opacity: 0.6 }]} accessibilityRole="button">
+                  <View style={{ flexDirection: 'row' }}>
+                    {others.filter((m) => !blocked.has(m.id) && left(g.latest[m.id]) > 0).slice(0, 4).map((m, i) => (
+                      <View key={m.id} style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: m.color, marginLeft: i ? -3 : 0, borderWidth: 1.5, borderColor: C.bg }} />
+                    ))}
+                  </View>
+                  <Text style={{ flex: 1, fontSize: 13, color: C.sub }}>{t.focusTogether(focusing)}</Text>
+                  <Text style={{ fontSize: 13, fontWeight: '800', color: C.ink }}>{t.focusJoin} ›</Text>
                 </Pressable>
               ) : null}
               {others.length === 0 ? (
@@ -458,14 +468,16 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
                   const big = i < 4;
                   const fl = left(p);
                   return (
-                    <Pressable key={m.id} style={[st.mem, big ? { width: (width - 36) / 2, paddingVertical: 9 } : { width: (width - 48) / 3 }, fl ? st.memFocus : null]} onPress={() => (p?.img ? setView({ p, who: m.name }) : p ? setSheet({ k: 'react', u: m, post: p }) : undefined)} onLongPress={() => setSheet({ k: 'person', u: m, post: p })} delayLongPress={350}>
-                      <MoodTile p={p} color={m.color} size={big ? Math.min(104, (width - 38) / 2 - 30) : 52} />
+                    <Pressable key={m.id} style={[st.mem, big ? { width: (width - 36) / 2, paddingVertical: 9 } : { width: (width - 48) / 3 }]} onPress={() => (p?.img ? setView({ p, who: m.name }) : p ? setSheet({ k: 'react', u: m, post: p }) : undefined)} onLongPress={() => setSheet({ k: 'person', u: m, post: p })} delayLongPress={350}>
+                      <FocusRing p={p} now={now} color={m.color} size={big ? Math.min(104, (width - 38) / 2 - 30) : 52}>
+                        <MoodTile p={p} color={m.color} size={big ? Math.min(104, (width - 38) / 2 - 30) : 52} />
+                      </FocusRing>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 }}>
                         <View style={{ width: big ? 9 : 7, height: big ? 9 : 7, borderRadius: 5, backgroundColor: m.color }} />
                         <Text style={{ fontWeight: '900', fontSize: big ? 15 : 12, color: C.ink }} numberOfLines={1}>{m.name}</Text>
                       </View>
-                      <Text style={{ fontSize: big ? 14 : 12, color: C.ink, textAlign: 'center' }} numberOfLines={1}>{label(p) || t.nothingYet}</Text>
-                      {p ? <Text style={{ fontSize: big ? 12 : 11, color: fl ? C.accent : C.sub, fontWeight: fl ? '800' : '400' }} numberOfLines={1}>{fl ? t.focusLeft(fl) : ago(p.at)}</Text> : null}
+                      <Text style={{ fontSize: big ? 14 : 12, color: C.ink, textAlign: 'center' }} numberOfLines={1}>{fl ? t.focusNow : label(p) || t.nothingYet}</Text>
+                      {p ? <Text style={{ fontSize: big ? 12 : 11, color: C.sub, fontVariant: ['tabular-nums'] }} numberOfLines={1}>{fl ? t.focusRemain(fl) : ago(p.at)}</Text> : null}
                       {(() => {
                         const mine = p?.re?.find((x) => x.u === s.me.id);
                         return mine ? <Text style={{ fontSize: big ? 12 : 11, color: C.accent, fontWeight: '800' }} numberOfLines={1}>{t.reactMine(api.REACTS[mine.r] || '')}</Text> : null;
@@ -562,6 +574,30 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
         {/* シートを開いている間の案内（シートの下に隠れて見えなかった） */}
         {toast ? <Toast m={toast} top={insets.top + 54} /> : null}
       </Modal>
+    </View>
+  );
+}
+
+/* ---------- 作業中の輪 ---------- */
+// 気分の四角のまわりに、残り時間ぶんの細い線を引く（時計回りに減っていく）
+function FocusRing({ p, now, color, size, children }: { p?: Post | null; now: number; color: string; size: number; children: React.ReactNode }) {
+  const on = !!p?.fu && p.fu > now;
+  if (!on) return <>{children}</>;
+  const pad = 5;
+  const w = size + pad * 2;
+  const r = size * 0.24 + pad;
+  const sw = 2.5;
+  const total = Math.max(1, p!.fu! - p!.at);
+  const frac = Math.max(0, Math.min(1, (p!.fu! - now) / total));
+  const iw = w - sw;
+  const per = 2 * (iw - 2 * r) + 2 * (iw - 2 * r) + 2 * Math.PI * r;
+  return (
+    <View style={{ width: w, height: w, alignItems: 'center', justifyContent: 'center', margin: -pad }}>
+      <Svg width={w} height={w} style={{ position: 'absolute' }}>
+        <Rect x={sw / 2} y={sw / 2} width={iw} height={iw} rx={r} fill="none" stroke={tint(color, 0.28)} strokeWidth={sw} />
+        <Rect x={sw / 2} y={sw / 2} width={iw} height={iw} rx={r} fill="none" stroke={color} strokeWidth={sw} strokeLinecap="round" strokeDasharray={`${per * frac} ${per}`} />
+      </Svg>
+      {children}
     </View>
   );
 }
@@ -1511,9 +1547,9 @@ const st = StyleSheet.create({
   kaoChip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: C.soft },
   kaoBtn: { alignItems: 'center', justifyContent: 'center', paddingVertical: 10, borderRadius: 12, backgroundColor: C.soft },
   pushBanner: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 18, padding: 12, marginBottom: 8, backgroundColor: '#FFE3D3' },
-  focusBtn: { borderRadius: 999, paddingVertical: 9, paddingHorizontal: 14, backgroundColor: C.accent },
+  focusBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 12, backgroundColor: C.soft },
+  together: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 6, paddingTop: 2, paddingBottom: 10 },
   focusOpt: { width: '47.5%', paddingVertical: 18, borderRadius: 18, backgroundColor: '#fff', alignItems: 'center' },
-  memFocus: { borderWidth: 2.5, borderColor: C.accent },
   meRow: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 22, padding: 10, marginBottom: 8, backgroundColor: '#FFFFFF' },
   meChip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, paddingVertical: 3, paddingLeft: 4, paddingRight: 12, maxWidth: '70%' },
   comp: { backgroundColor: '#fff', borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 14, paddingTop: 12, gap: 9, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 14, shadowOffset: { width: 0, height: -4 } },
