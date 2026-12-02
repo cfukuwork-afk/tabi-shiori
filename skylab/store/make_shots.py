@@ -6,8 +6,8 @@ LANG = sys.argv[1]; JA = LANG == 'ja'
 MOCK = open('/tmp/skymock.json').read()
 ICON = base64.b64encode(open('/home/claude/tabi-shiori/skylab/assets/icon.png', 'rb').read()).decode()
 FONT = "Inter,'Noto Sans CJK JP',sans-serif"
-CAPS = {'ja': [('オーロラが見えるか', 'いま分かる'), ('見える確率と', 'その理由まで'), ('見えそうなときだけ', 'そっと通知'), ('星空・夕焼け・虹も', '毎日チェック'), ('流星群や満月も', 'カレンダーで先まで')],
-        'en': [('Know when the aurora', 'is out right now'), ('See the odds', 'and the reasons'), ('Alerts only when', 'it is worth looking'), ('Stars, sunsets, rainbows', 'checked every day'), ('Meteor showers and', 'full moons ahead')]}[LANG]
+CAPS = {'ja': [('流星が1時間に何個', 'あなたの空で見えるか'), ('見える確率と', 'その理由まで'), ('見えそうなときだけ', 'そっと通知'), ('星空・夕焼け・虹も', '毎日チェック'), ('流星群や満月も', 'カレンダーで先まで')],
+        'en': [('How many meteors', 'you will really see'), ('See the odds', 'and the reasons'), ('Alerts only when', 'it is worth looking'), ('Stars, sunsets, rainbows', 'checked every day'), ('Meteor showers and', 'full moons ahead')]}[LANG]
 COLS = [('#0E1B3A', '#1F6B5E'), ('#13183A', '#3E3A7A'), ('#1A1436', '#6A3E6E'), ('#2A1A3A', '#B0645A'), ('#0F1E3A', '#2F4F8A')]
 def status(dark, show_time=True):
     fg = '#fff' if dark else '#000'
