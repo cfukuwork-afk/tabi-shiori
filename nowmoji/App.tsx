@@ -32,6 +32,7 @@ const WIDTHS = [4, 8, 14];
 const K_WGUIDE = 'nm.wguide.v1';
 const K_FAV = 'nm.fav.v1';
 const K_STY = 'nm.sty.v1';
+const K_FOCUS = 'nm.focus.v1';
 const K_MYKAO = 'nm.mykao.v1'; // 登録した顔文字
 const MYKAO_FREE = 3;
 const MYKAO_PLUS = 20;
@@ -680,11 +681,24 @@ function FocusRing({ p, now, color, size, children, round }: { p?: Post | null; 
 /* ---------- 作業する ---------- */
 // 何分作業するかを選ぶと「(ง`ω´)ง 作業中 〜15:30」を送る。友だちの画面とウィジェットに残り時間が出る
 function FocusSheet({ g, apply, close, say }: { g: Group; apply: (s: Sync) => void; close: () => void; say: (m: string) => void }) {
-  const [busy, setBusy] = useState(0);
-  const go = async (min: number) => {
-    setBusy(min);
-    const end = new Date(Date.now() + min * 60e3);
-    const hm = `${end.getHours()}:${String(end.getMinutes()).padStart(2, '0')}`;
+  // 5〜240分。60分までは5分刻み、それより上は10分刻み。前回の長さを覚えておく
+  const [min, setMin] = useState(50);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    AsyncStorage.getItem(K_FOCUS).then((v) => { const n = Number(v); if (n >= 5 && n <= 240) setMin(n); }).catch(() => {});
+  }, []);
+  const step = (dir: 1 | -1) => {
+    Haptics.selectionAsync().catch(() => {});
+    setMin((m) => {
+      const d = dir > 0 ? (m >= 60 ? 10 : 5) : m > 60 ? 10 : 5;
+      return Math.max(5, Math.min(240, m + dir * d));
+    });
+  };
+  const end = new Date(Date.now() + min * 60e3);
+  const hm = `${end.getHours()}:${String(end.getMinutes()).padStart(2, '0')}`;
+  const go = async () => {
+    setBusy(true);
+    AsyncStorage.setItem(K_FOCUS, String(min)).catch(() => {});
     try {
       const n = await api.post(g.id, { kind: 'kao', mood: 'work', kao: KAO.work, word: t.focusWord(hm), focus: min });
       apply(n);
@@ -693,20 +707,37 @@ function FocusSheet({ g, apply, close, say }: { g: Group; apply: (s: Sync) => vo
     } catch {
       say(t.network);
     }
-    setBusy(0);
+    setBusy(false);
   };
+  const Round = ({ dir }: { dir: 1 | -1 }) => (
+    <Pressable onPress={() => step(dir)} onLongPress={() => { for (let i = 0; i < 3; i++) step(dir); }} disabled={dir < 0 ? min <= 5 : min >= 240} style={({ pressed }) => [st.focusRound, (pressed || (dir < 0 ? min <= 5 : min >= 240)) && { opacity: 0.4 }]} accessibilityRole="button" hitSlop={8}>
+      <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={C.ink} strokeWidth={2.6} strokeLinecap="round">{dir > 0 ? <Path d="M12 5v14M5 12h14" /> : <Path d="M5 12h14" />}</Svg>
+    </Pressable>
+  );
   return (
-    <View style={{ gap: 12 }}>
-      <Text style={{ fontSize: 30, fontWeight: '800', color: C.ink, textAlign: 'center' }}>{ltr(KAO.work)}</Text>
+    <View style={{ gap: 14 }}>
       <Text style={{ fontSize: 20, fontWeight: '900', color: C.ink, textAlign: 'center' }}>{t.focusTitle}</Text>
-      <Text style={{ fontSize: 13, color: C.sub, textAlign: 'center', lineHeight: 19 }}>{t.focusBody}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 4 }}>
-        {[25, 50, 90, 120].map((m) => (
-          <Pressable key={m} onPress={() => !busy && go(m)} style={({ pressed }) => [st.focusOpt, (pressed || busy === m) && { opacity: 0.6 }]} accessibilityRole="button">
-            {busy === m ? <ActivityIndicator color={C.ink} /> : <Text style={{ fontSize: 18, fontWeight: '900', color: C.ink }}>{t.focusMin(m)}</Text>}
+      {/* 大きな時間と、−／＋ */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6 }}>
+        <Round dir={-1} />
+        <View style={{ alignItems: 'center' }}>
+          <Text style={{ fontSize: 56, fontWeight: '900', color: C.ink, fontVariant: ['tabular-nums'], letterSpacing: -1.5 }}>{t.focusMin(min)}</Text>
+          <Text style={{ fontSize: 14, fontWeight: '800', color: C.sub, fontVariant: ['tabular-nums'] }}>{t.focusEndsAt(hm)}</Text>
+        </View>
+        <Round dir={1} />
+      </View>
+      {/* よく使う長さ */}
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {[15, 25, 50, 90, 120].map((m) => (
+          <Pressable key={m} onPress={() => { Haptics.selectionAsync().catch(() => {}); setMin(m); }} style={[st.focusChip, min === m && { backgroundColor: C.ink }]} accessibilityRole="button" accessibilityState={{ selected: min === m }}>
+            <Text style={{ fontSize: 14, fontWeight: '900', color: min === m ? C.onInk : C.ink }}>{m}</Text>
           </Pressable>
         ))}
       </View>
+      <Text style={{ fontSize: 12.5, color: C.sub, textAlign: 'center', lineHeight: 18 }}>{t.focusBody}</Text>
+      <Pressable onPress={() => !busy && go()} style={({ pressed }) => [st.focusGo, pressed && { opacity: 0.8 }]} accessibilityRole="button">
+        {busy ? <ActivityIndicator color="#111" /> : <Text style={{ fontSize: 17, fontWeight: '900', color: '#111' }}>{ltr(KAO.work)}  {t.focusGo}</Text>}
+      </Pressable>
     </View>
   );
 }
@@ -1641,6 +1672,9 @@ const st = StyleSheet.create({
   dRound: { width: 52, height: 52, borderRadius: 26, backgroundColor: D.card, alignItems: 'center', justifyContent: 'center' },
   reactBadge: { position: 'absolute', top: 0, right: 0, fontSize: 12, fontWeight: '900', color: D.bg, backgroundColor: D.ink, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 3, overflow: 'hidden' },
   together: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 6, paddingTop: 2, paddingBottom: 10 },
+  focusRound: { width: 54, height: 54, borderRadius: 27, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center' },
+  focusChip: { flex: 1, paddingVertical: 11, borderRadius: 999, backgroundColor: C.soft, alignItems: 'center' },
+  focusGo: { backgroundColor: '#FFE14D', borderRadius: 999, height: 56, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
   focusOpt: { width: '47.5%', paddingVertical: 18, borderRadius: 18, backgroundColor: C.card, alignItems: 'center' },
   meRow: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 22, padding: 10, marginBottom: 8, backgroundColor: C.card },
   meChip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, paddingVertical: 3, paddingLeft: 4, paddingRight: 12, maxWidth: '70%' },
