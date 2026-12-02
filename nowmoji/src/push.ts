@@ -76,7 +76,8 @@ export async function registerPush(ask: boolean) {
 // 1時間ごとのお知らせ（7時〜23時の毎正時。0時〜6時は送らない）
 const K_HOURLY = 'nm.hourly.v1';
 export const HOURS = Array.from({ length: 17 }, (_, i) => i + 7); // 7..23
-export const hourlyOn = async () => (await AsyncStorage.getItem(K_HOURLY).catch(() => null)) !== 'off';
+// 最初はオフ（レビューで「通知が多い」が一番多い不満だったため。設定でオンにした人だけ）
+export const hourlyOn = async () => (await AsyncStorage.getItem(K_HOURLY).catch(() => null)) === 'on';
 // 通知を一時オフ（1時間・3時間など）。期限はこの端末に保存し、サーバーにも伝えて友だちの通知を静かにしてもらう
 const K_QUIET = 'nm.quiet.v1';
 export const quietUntil = async () => {

@@ -1,6 +1,7 @@
 // Nowmoji：親しい人のロック画面に、いまの気分を顔文字で
 import './src/push';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import * as Notifications from 'expo-notifications';
 import { ActivityIndicator, Alert, AppState, Image, PixelRatio, useWindowDimensions, KeyboardAvoidingView, Linking, Modal, PanResponder, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -121,7 +122,17 @@ function Root() {
     };
     Linking.getInitialURL().then(handle);
     const sub = Linking.addEventListener('url', (e) => handle(e.url));
-    return () => sub.remove();
+    // 通知（気分・リアクション・ひとこと返信）をタップしたら、そのグループを開く
+    const open = (r: Notifications.NotificationResponse | null) => {
+      const gid = r?.notification.request.content.data?.g;
+      if (typeof gid === 'string') setFocusGroup(gid + '#' + Date.now());
+    };
+    Notifications.getLastNotificationResponseAsync().then(open).catch(() => {});
+    const nsub = Notifications.addNotificationResponseReceivedListener(open);
+    return () => {
+      sub.remove();
+      nsub.remove();
+    };
   }, []);
 
 
@@ -277,7 +288,8 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
     if (!g && s.groups[0]) setGid(s.groups[0].id);
   }, [s.groups.length]);
   useEffect(() => {
-    if (props.focusGroup && s.groups.some((x) => x.id === props.focusGroup)) setGid(props.focusGroup);
+    const fg = props.focusGroup?.split('#')[0];
+    if (fg && s.groups.some((x) => x.id === fg)) setGid(fg);
   }, [props.focusGroup]);
   useEffect(() => {
     if (props.joinCode) {
@@ -441,6 +453,24 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
                   </View>
                   <Text style={st.dNoteBtn}>{t.wgHow}</Text>
                 </Pressable>
+              ) : null}
+              {/* 自分の気分に届いた「ひとこと」：自分にだけ見える。長押しでブロック・報告 */}
+              {me?.rp?.length ? (
+                <View style={st.replies}>
+                  <Text style={{ fontSize: 11.5, color: D.sub, fontWeight: '800', marginBottom: 6 }}>{t.repliesTitle}</Text>
+                  {[...me.rp].sort((x, y) => y.at - x.at).slice(0, 3).map((r) => {
+                    const who = g?.members.find((m) => m.id === r.u);
+                    if (!who || blocked.has(r.u)) return null;
+                    return (
+                      <Pressable key={r.u} onLongPress={() => setSheet({ k: 'person', u: who })} delayLongPress={350} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 5 }}>
+                        <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: vivid(who.color) }} />
+                        <Text style={{ color: D.ink, fontWeight: '900', fontSize: 13.5 }}>{who.name}</Text>
+                        <Text style={{ flex: 1, color: D.ink, fontSize: 13.5 }} numberOfLines={1}>{r.t}</Text>
+                        <Text style={{ color: D.sub, fontSize: 11 }}>{ago(r.at)}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
               ) : null}
               {/* 友だちが2人以上作業中なら、さそう */}
               {focusing >= 2 && !myLeft ? (
@@ -1615,7 +1645,7 @@ function PlusSheet({ api: p, why, close, say }: { api: PlusApi; why?: string; cl
 /* ---------- 設定 ---------- */
 function SettingsSheet({ s, apply, plusApi, theme, setTheme, close, say, needPlus, onSignedOut, onWidgetGuide }: { s: Sync; apply: (s: Sync) => void; plusApi: PlusApi; theme: string; setTheme: (v: string) => void; close: () => void; say: (m: string) => void; needPlus: (why: string) => void; onSignedOut: () => void; onWidgetGuide: () => void }) {
   const [name, setName] = useState(s.me.name);
-  const [hourly, setHourly] = useState(true);
+  const [hourly, setHourly] = useState(false);
   const setLangNow = React.useContext(LangCtx);
   useEffect(() => {
     hourlyOn().then(setHourly);
@@ -1731,7 +1761,22 @@ function Btn({ label, onPress, disabled, busy, light, danger }: { label: string;
 // リアクション：顔文字8種類から1つ（もう一度押すと取り消し）。相手に通知が届く
 function ReactSheet({ g, u, post, me, apply, close, say }: { g: Group; u: User; post: Post; me: string; apply: (s: Sync) => void; close: () => void; say: (m: string) => void }) {
   const mine = post.re?.find((x) => x.u === me)?.r;
+  const myReply = post.rp?.find((x) => x.u === me)?.t || '';
   const [busy, setBusy] = useState(false);
+  const [text, setText] = useState('');
+  const sendReply = async (v: string) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      apply(await api.reply(g.id, post.id, v));
+      say(v ? t.replySent : t.reactRemove);
+      close();
+    } catch {
+      say(t.network);
+    } finally {
+      setBusy(false);
+    }
+  };
   const send = async (r: number) => {
     if (busy) return;
     setBusy(true);
@@ -1762,6 +1807,27 @@ function ReactSheet({ g, u, post, me, apply, close, say }: { g: Group; u: User; 
             <Text style={{ fontSize: 13, fontWeight: '800', color: mine === i ? C.onInk : C.ink }} numberOfLines={1} adjustsFontSizeToFit>{ltr(k)}</Text>
           </Pressable>
         ))}
+      </View>
+      {/* ひとことだけ返す：相手にだけ届く。チャットにはしない */}
+      {myReply ? (
+        <Pressable onPress={() => sendReply('')} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 14, backgroundColor: C.soft }} accessibilityRole="button">
+          <Text style={{ flex: 1, color: C.ink, fontWeight: '700' }} numberOfLines={1}>{t.replyMine}: {myReply}</Text>
+          <Text style={{ color: C.sub, fontSize: 12, fontWeight: '800' }}>{t.replyDel}</Text>
+        </Pressable>
+      ) : null}
+      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+        <TextInput
+          value={text}
+          onChangeText={(v) => setText(Array.from(v).slice(0, 20).join(''))}
+          placeholder={t.replyPh}
+          placeholderTextColor={C.sub}
+          returnKeyType="send"
+          onSubmitEditing={() => text.trim() && sendReply(text.trim())}
+          style={{ flex: 1, height: 46, borderRadius: 23, paddingHorizontal: 16, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, color: C.ink, fontSize: 15 }}
+        />
+        <Pressable onPress={() => text.trim() && sendReply(text.trim())} disabled={!text.trim() || busy} style={{ height: 46, paddingHorizontal: 18, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: text.trim() ? C.accent : C.soft }} accessibilityRole="button">
+          <Text style={{ fontWeight: '900', color: text.trim() ? C.onInk : C.sub }}>{t.replySend}</Text>
+        </Pressable>
       </View>
       {mine != null ? <Btn light label={t.reactRemove} onPress={() => send(-1)} /> : null}
       <Btn light label={t.close} onPress={close} />
@@ -1841,6 +1907,7 @@ const st = StyleSheet.create({
   shutterIn: { width: 64, height: 64, borderRadius: 32, backgroundColor: '#FFE14D', alignItems: 'center', justifyContent: 'center' },
   dRound: { width: 52, height: 52, borderRadius: 26, backgroundColor: D.card, alignItems: 'center', justifyContent: 'center' },
   reactBadge: { position: 'absolute', top: 0, right: 0, fontSize: 12, fontWeight: '900', color: D.bg, backgroundColor: D.ink, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 3, overflow: 'hidden' },
+  replies: { backgroundColor: D.card, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 14 },
   together: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 6, paddingTop: 2, paddingBottom: 10 },
   focusRound: { width: 54, height: 54, borderRadius: 27, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center' },
   focusChip: { flex: 1, paddingVertical: 11, borderRadius: 999, backgroundColor: C.soft, alignItems: 'center' },
