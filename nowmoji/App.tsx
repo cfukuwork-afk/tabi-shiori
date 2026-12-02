@@ -233,7 +233,7 @@ function Welcome({ onDone }: { onDone: (s: Sync) => void }) {
 }
 
 /* ---------- メイン ---------- */
-type Sheet = null | { k: 'widget' } | { k: 'react'; u: User; post: Post } | { k: 'group' } | { k: 'new' } | { k: 'cal' } | { k: 'plus'; why?: string } | { k: 'settings' } | { k: 'person'; u: User; post?: Post } | { k: 'join'; code: string };
+type Sheet = null | { k: 'widget' } | { k: 'react'; u: User; post: Post } | { k: 'group' } | { k: 'new' } | { k: 'cal' } | { k: 'plus'; why?: string } | { k: 'settings' } | { k: 'person'; u: User; post?: Post } | { k: 'join'; code: string } | { k: 'focus' };
 
 function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise<void>; plusApi: PlusApi; theme: string; setTheme: (v: string) => void; joinCode: string | null; clearJoin: () => void; focusGroup: string | null; onSignedOut: () => void }) {
   const { s, apply, plusApi } = props;
@@ -334,10 +334,28 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
     setToast(m);
     setTimeout(() => setToast((x) => (x === m ? '' : x)), 2200);
   };
+  // 作業中の残り時間を進めるため、30秒ごとに描き直す
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const iv = setInterval(() => setNow(Date.now()), 30e3);
+    return () => clearInterval(iv);
+  }, []);
+  const left = (p?: Post | null) => (p?.fu && p.fu > now ? Math.ceil((p.fu - now) / 60e3) : 0);
   const others = g ? g.members.filter((m) => m.id !== s.me.id) : [];
   const blocked = new Set(s.blocked.map((b) => b.id));
   const ordered = g ? [...others].sort((a, b) => (blocked.has(b.id) ? 0 : g.latest[b.id]?.at || 0) - (blocked.has(a.id) ? 0 : g.latest[a.id]?.at || 0)) : [];
   const { width } = useWindowDimensions();
+  const myLeft = g ? left(g.latest[s.me.id]) : 0;
+  const focusing = g ? others.filter((m) => !blocked.has(m.id) && left(g.latest[m.id]) > 0).length : 0;
+  const endFocus = async () => {
+    if (!g) return;
+    try {
+      const n = await api.post(g.id, { kind: 'kao', mood: 'free', kao: KAO.free, word: t.focusDoneWord });
+      apply(n);
+    } catch {
+      say(t.network);
+    }
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
@@ -407,7 +425,7 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
                     <Text style={{ fontSize: 15, fontWeight: '900', color: C.ink }}>{t.you}</Text>
                   </View>
                   <Text style={{ fontSize: 14, color: C.ink }} numberOfLines={2}>{label(g.latest[s.me.id], true) || t.youNothing}</Text>
-                  {g.latest[s.me.id] ? <Text style={{ fontSize: 12, color: C.sub }}>{ago(g.latest[s.me.id]!.at)}</Text> : null}
+                  {g.latest[s.me.id] ? <Text style={{ fontSize: 12, color: myLeft ? C.accent : C.sub, fontWeight: myLeft ? '800' : '400' }}>{myLeft ? t.focusLeft(myLeft) : ago(g.latest[s.me.id]!.at)}</Text> : null}
                   {/* 自分の気分に届いたリアクション */}
                   {g.latest[s.me.id]?.re?.length ? (
                     <Text style={{ fontSize: 12, color: C.ink, fontWeight: '700' }} numberOfLines={2}>
@@ -415,7 +433,18 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
                     </Text>
                   ) : null}
                 </View>
+                {/* 作業する／終える */}
+                <Pressable onPress={() => (myLeft ? endFocus() : setSheet({ k: 'focus' }))} style={[st.focusBtn, myLeft ? { backgroundColor: C.soft } : null]} accessibilityRole="button" hitSlop={6}>
+                  <Text style={{ fontSize: 13, fontWeight: '900', color: myLeft ? C.ink : '#fff' }}>{myLeft ? t.focusEnd : t.focusStart}</Text>
+                </Pressable>
               </Pressable>
+              {/* 友だちが2人以上作業中なら、さそう */}
+              {focusing >= 2 && !myLeft ? (
+                <Pressable onPress={() => setSheet({ k: 'focus' })} style={[st.pushBanner, { backgroundColor: '#FFF0C9' }]} accessibilityRole="button">
+                  <Text style={{ fontSize: 18 }}>{ltr('(ง`ω´)ง')}</Text>
+                  <Text style={{ flex: 1, fontSize: 14, fontWeight: '900', color: C.ink }}>{t.focusTogether(focusing)}</Text>
+                </Pressable>
+              ) : null}
               {others.length === 0 ? (
                 <Pressable onPress={() => setSheet({ k: 'group' })} style={[st.mem, { width: '100%', paddingVertical: 22 }]}>
                   <Text style={{ fontSize: 26, color: C.ink, fontWeight: '800' }}>{ltr('(´ω`)')}</Text>
@@ -427,15 +456,16 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
                 {ordered.map((m, i) => {
                   const p = blocked.has(m.id) ? undefined : g.latest[m.id];
                   const big = i < 4;
+                  const fl = left(p);
                   return (
-                    <Pressable key={m.id} style={[st.mem, big ? { width: (width - 36) / 2, paddingVertical: 9 } : { width: (width - 48) / 3 }]} onPress={() => (p?.img ? setView({ p, who: m.name }) : p ? setSheet({ k: 'react', u: m, post: p }) : undefined)} onLongPress={() => setSheet({ k: 'person', u: m, post: p })} delayLongPress={350}>
+                    <Pressable key={m.id} style={[st.mem, big ? { width: (width - 36) / 2, paddingVertical: 9 } : { width: (width - 48) / 3 }, fl ? st.memFocus : null]} onPress={() => (p?.img ? setView({ p, who: m.name }) : p ? setSheet({ k: 'react', u: m, post: p }) : undefined)} onLongPress={() => setSheet({ k: 'person', u: m, post: p })} delayLongPress={350}>
                       <MoodTile p={p} color={m.color} size={big ? Math.min(104, (width - 38) / 2 - 30) : 52} />
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 }}>
                         <View style={{ width: big ? 9 : 7, height: big ? 9 : 7, borderRadius: 5, backgroundColor: m.color }} />
                         <Text style={{ fontWeight: '900', fontSize: big ? 15 : 12, color: C.ink }} numberOfLines={1}>{m.name}</Text>
                       </View>
                       <Text style={{ fontSize: big ? 14 : 12, color: C.ink, textAlign: 'center' }} numberOfLines={1}>{label(p) || t.nothingYet}</Text>
-                      {p ? <Text style={{ fontSize: big ? 12 : 11, color: C.sub }}>{ago(p.at)}</Text> : null}
+                      {p ? <Text style={{ fontSize: big ? 12 : 11, color: fl ? C.accent : C.sub, fontWeight: fl ? '800' : '400' }} numberOfLines={1}>{fl ? t.focusLeft(fl) : ago(p.at)}</Text> : null}
                       {(() => {
                         const mine = p?.re?.find((x) => x.u === s.me.id);
                         return mine ? <Text style={{ fontSize: big ? 12 : 11, color: C.accent, fontWeight: '800' }} numberOfLines={1}>{t.reactMine(api.REACTS[mine.r] || '')}</Text> : null;
@@ -507,6 +537,7 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
           {sheet?.k === 'plus' ? <PlusSheet api={plusApi} why={sheet.why} close={() => setSheet(null)} say={say} /> : null}
           {sheet?.k === 'settings' ? <SettingsSheet s={s} apply={apply} plusApi={plusApi} theme={props.theme} setTheme={props.setTheme} close={() => setSheet(null)} say={say} needPlus={(why) => why && say(why)} onSignedOut={props.onSignedOut} onWidgetGuide={() => setSheet({ k: 'widget' })} /> : null}
           {sheet?.k === 'react' && g ? <ReactSheet g={g} u={sheet.u} post={g.latest[sheet.u.id]?.id === sheet.post.id ? g.latest[sheet.u.id] : sheet.post} me={s.me.id} apply={apply} close={() => setSheet(null)} say={say} /> : null}
+          {sheet?.k === 'focus' && g ? <FocusSheet g={g} apply={apply} close={() => setSheet(null)} say={say} /> : null}
           {sheet?.k === 'widget' ? <WidgetGuide close={() => setSheet(null)} done={() => (finishWidgetGuide(), setSheet(null))} /> : null}
           {sheet?.k === 'person' ? (
             <PersonSheet
@@ -531,6 +562,40 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
         {/* シートを開いている間の案内（シートの下に隠れて見えなかった） */}
         {toast ? <Toast m={toast} top={insets.top + 54} /> : null}
       </Modal>
+    </View>
+  );
+}
+
+/* ---------- 作業する ---------- */
+// 何分作業するかを選ぶと「(ง`ω´)ง 作業中 〜15:30」を送る。友だちの画面とウィジェットに残り時間が出る
+function FocusSheet({ g, apply, close, say }: { g: Group; apply: (s: Sync) => void; close: () => void; say: (m: string) => void }) {
+  const [busy, setBusy] = useState(0);
+  const go = async (min: number) => {
+    setBusy(min);
+    const end = new Date(Date.now() + min * 60e3);
+    const hm = `${end.getHours()}:${String(end.getMinutes()).padStart(2, '0')}`;
+    try {
+      const n = await api.post(g.id, { kind: 'kao', mood: 'work', kao: KAO.work, word: t.focusWord(hm), focus: min });
+      apply(n);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      close();
+    } catch {
+      say(t.network);
+    }
+    setBusy(0);
+  };
+  return (
+    <View style={{ gap: 12 }}>
+      <Text style={{ fontSize: 30, fontWeight: '800', color: C.ink, textAlign: 'center' }}>{ltr(KAO.work)}</Text>
+      <Text style={{ fontSize: 20, fontWeight: '900', color: C.ink, textAlign: 'center' }}>{t.focusTitle}</Text>
+      <Text style={{ fontSize: 13, color: C.sub, textAlign: 'center', lineHeight: 19 }}>{t.focusBody}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 4 }}>
+        {[25, 50, 90, 120].map((m) => (
+          <Pressable key={m} onPress={() => !busy && go(m)} style={({ pressed }) => [st.focusOpt, (pressed || busy === m) && { opacity: 0.6 }]} accessibilityRole="button">
+            {busy === m ? <ActivityIndicator color={C.ink} /> : <Text style={{ fontSize: 18, fontWeight: '900', color: C.ink }}>{t.focusMin(m)}</Text>}
+          </Pressable>
+        ))}
+      </View>
     </View>
   );
 }
@@ -572,7 +637,7 @@ function MoodTile({ p, color, size, bare }: { p?: Post | null; color: string; si
 function NoGroup({ onNew }: { onNew: () => void }) {
   return (
     <ScrollView contentContainerStyle={{ padding: 24, alignItems: 'center', gap: 14 }}>
-      <Image source={ART.happy} style={{ width: 140, height: 140 }} />
+      <Text style={{ fontSize: 44, fontWeight: '800', color: C.ink, marginVertical: 20 }}>{ltr('(*´▽`*)')}</Text>
       <Text style={{ fontSize: 20, fontWeight: '900', color: C.ink, textAlign: 'center' }}>{t.noGroupTitle}</Text>
       <Text style={{ fontSize: 14, color: C.sub, lineHeight: 21, textAlign: 'center' }}>{t.noGroupBody}</Text>
       <Btn label={t.makeGroup} onPress={onNew} />
@@ -584,7 +649,7 @@ function NoGroup({ onNew }: { onNew: () => void }) {
 /* ---------- 送る ---------- */
 function Composer({ g, plus, say, onSent, needPlus, bottom }: { g: Group; plus: boolean; say: (m: string) => void; onSent: (s: Sync) => void; needPlus: (why: string) => void; bottom: number }) {
   const [tab, setTab] = useState<'mood' | 'doodle' | 'pic'>('mood');
-  const [sty, setSty] = useState<'kao' | 'art'>('kao');
+  const sty = 'kao' as 'kao' | 'art';
   const [mood, setMood] = useState<MoodId>('happy');
   const [own, setOwn] = useState('');
   const [word, setWord] = useState('');
@@ -594,7 +659,6 @@ function Composer({ g, plus, say, onSent, needPlus, bottom }: { g: Group; plus: 
   const n = charCount(word);
   const cellW = (useWindowDimensions().width - 28) / 4;
   useEffect(() => {
-    AsyncStorage.getItem(K_STY).then((v) => (v === 'art' || v === 'kao') && setSty(v)).catch(() => {});
     AsyncStorage.getItem(K_MYKAO).then((v) => v && setMine(JSON.parse(v))).catch(() => {});
   }, []);
   // 自分の顔文字の登録（無料は3つ、Plusは20こ）
@@ -698,20 +762,7 @@ function Composer({ g, plus, say, onSent, needPlus, bottom }: { g: Group; plus: 
       </View>
       {tab === 'mood' ? (
         <>
-          <View style={{ flexDirection: 'row', gap: 6 }}>
-            {(['kao', 'art'] as const).map((k) => (
-              <Pressable
-                key={k}
-                onPress={() => {
-                  setSty(k);
-                  AsyncStorage.setItem(K_STY, k).catch(() => {});
-                }}
-                style={[st.seg, sty === k && st.segOn]}
-              >
-                <Text style={[st.segT, sty === k && { color: '#fff' }]}>{k === 'kao' ? t.kaomoji : t.chara}</Text>
-              </Pressable>
-            ))}
-          </View>
+          {/* キャラの絵はやめて顔文字だけに（前に届いたキャラの絵は、そのまま表示する） */}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
             {MOOD_IDS.map((m) => {
               const on = mood === m && !(sty === 'kao' && own.trim());
@@ -1460,6 +1511,9 @@ const st = StyleSheet.create({
   kaoChip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: C.soft },
   kaoBtn: { alignItems: 'center', justifyContent: 'center', paddingVertical: 10, borderRadius: 12, backgroundColor: C.soft },
   pushBanner: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 18, padding: 12, marginBottom: 8, backgroundColor: '#FFE3D3' },
+  focusBtn: { borderRadius: 999, paddingVertical: 9, paddingHorizontal: 14, backgroundColor: C.accent },
+  focusOpt: { width: '47.5%', paddingVertical: 18, borderRadius: 18, backgroundColor: '#fff', alignItems: 'center' },
+  memFocus: { borderWidth: 2.5, borderColor: C.accent },
   meRow: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 22, padding: 10, marginBottom: 8, backgroundColor: '#FFFFFF' },
   meChip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, paddingVertical: 3, paddingLeft: 4, paddingRight: 12, maxWidth: '70%' },
   comp: { backgroundColor: '#fff', borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 14, paddingTop: 12, gap: 9, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 14, shadowOffset: { width: 0, height: -4 } },
