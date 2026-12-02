@@ -8,6 +8,7 @@ import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
 import * as A from 'astronomy-engine';
 import * as S from './src/sky';
+import { usePlus, Paywall, LockedCard, firstTimeShown, pw } from './src/plus';
 import { t, fmtTime, fmtDay, fmtDayTime, compassL, showerName, apiLang, setLang, lang, LANGS, Lang, DOT, rng, par, setTZ, ymdIn } from './src/i18n';
 
 const DEFAULT_PREFS = { aurora: true, golden: true, stars: true, events: true, sunset: false, quiet: false, qFrom: 0, qTo: 6, digest: false };
@@ -111,6 +112,8 @@ function Main({ onLang }: { onLang: (l: Lang) => void }) {
   const [prefs, setPrefs] = useState(DEFAULT_PREFS);
   const [meta, setMeta] = useState<{ issued_at?: string }>({});
   const [picker, setPicker] = useState(false);
+  const prem = usePlus();
+  const [pay, setPay] = useState(false);
 
   useEffect(() => { AsyncStorage.getItem('prefs').then((s) => s && setPrefs({ ...DEFAULT_PREFS, ...JSON.parse(s) })); }, []);
 
@@ -178,13 +181,13 @@ function Main({ onLang }: { onLang: (l: Lang) => void }) {
       let token: string | null = null;
       if (Object.values(prefs).some(Boolean)) {
         const { status } = await Notifications.requestPermissionsAsync();
-        if (status === 'granted' && prefs.aurora) {
+        if (status === 'granted' && prefs.aurora && prem.plus) {
           try { token = (await Notifications.getExpoPushTokenAsync({ projectId: Constants.expoConfig?.extra?.eas?.projectId })).data; } catch {}
         }
       }
-      api('/api/register', { method: 'POST', body: JSON.stringify({ user: uid, token, lat: loc.lat, lon: loc.lon, lang: apiLang(), aurora: prefs.aurora, quiet: prefs.quiet ? [prefs.qFrom, prefs.qTo] : null, tz: deviceTz() }) }).catch(() => {});
+      api('/api/register', { method: 'POST', body: JSON.stringify({ user: uid, token, lat: loc.lat, lon: loc.lon, lang: apiLang(), aurora: prefs.aurora && prem.plus, quiet: prefs.quiet ? [prefs.qFrom, prefs.qTo] : null, tz: deviceTz() }) }).catch(() => {});
     })();
-  }, [loc, prefs.aurora, prefs.quiet, prefs.qFrom, prefs.qTo]);
+  }, [loc, prefs.aurora, prefs.quiet, prefs.qFrom, prefs.qTo, prem.plus]);
 
   // 通知の「見えた・見えなかった」ボタン：押すだけで観測の報告になる（予報の答え合わせに使う）
   useEffect(() => {
@@ -220,7 +223,15 @@ function Main({ onLang }: { onLang: (l: Lang) => void }) {
     const now = new Date();
     return S.withProb([...S.today(loc.lat, loc.lon, data, now), ...S.goldenBlue(loc.lat, loc.lon, data.weather, now).slice(0, 2)], loc.lat, loc.lon, data, now);
   }, [loc, data]);
-  useEffect(() => { if (loc && data) scheduleLocal(loc, items, prefs); }, [loc, items, prefs]);
+  useEffect(() => { if (loc && data) scheduleLocal(loc, items, prefs, prem.plus); }, [loc, items, prefs, prem.plus]);
+  // 初めて予報が出たときに一度だけ Plus（7日間無料）を案内する
+  const plusRef = useRef(prem.plus);
+  plusRef.current = prem.plus;
+  useEffect(() => {
+    if (!data) return;
+    const id = setTimeout(async () => { if (!plusRef.current && !(await firstTimeShown())) setPay(true); }, 2500);
+    return () => clearTimeout(id);
+  }, [!!data]);
 
   const savePrefs = (p: typeof prefs) => { setPrefs(p); AsyncStorage.setItem('prefs', JSON.stringify(p)); };
 
@@ -232,11 +243,12 @@ function Main({ onLang }: { onLang: (l: Lang) => void }) {
           {tab === 'home' && <Home loc={loc} locErr={locErr} locate={() => locate()} openPicker={() => setPicker(true)} data={data} err={err} busy={busy} at={at} items={items} reload={load} onOpen={setDetail} />}
           {tab === 'calendar' && (loc ? <Calendar loc={loc} onReport={(key) => setReport({ key })} /> : <Center><ActivityIndicator color={C.accent} /></Center>)}
           {tab === 'report' && <ReportTab items={items} onReport={(key, item) => setReport({ key, item })} />}
-          {tab === 'settings' && <Settings prefs={prefs} setPrefs={savePrefs} onLang={onLang} />}
+          {tab === 'settings' && <Settings prefs={prefs} setPrefs={savePrefs} onLang={onLang} plus={prem.plus} onPlus={() => setPay(true)} />}
         </View>
       </SafeAreaView>
       <TabBar tab={tab} setTab={setTab} />
-      <Detail it={detail} data={data} onClose={() => setDetail(null)} onReport={(it) => { setDetail(null); setReport({ key: it.key, item: it }); }} />
+      <Paywall visible={pay} onClose={() => setPay(false)} prem={prem} />
+      <Detail it={detail} data={data} plus={prem.plus} onPlus={() => { setDetail(null); setTimeout(() => setPay(true), 350); }} onClose={() => setDetail(null)} onReport={(it) => { setDetail(null); setReport({ key: it.key, item: it }); }} />
       <ReportSheet r={report} loc={loc} issuedAt={meta.issued_at} onClose={() => setReport(null)} />
       <PlacePicker open={picker} onClose={() => setPicker(false)} onPick={async (l) => { setPicker(false); if (l) { await AsyncStorage.setItem('place', JSON.stringify(l)); setLoc(l); } else locate(true); }} />
     </View>
@@ -382,7 +394,7 @@ function Bar({ v, color = C.bar }: { v: number; color?: string }) {
   return <View style={st.barBg}><View style={[st.barFg, { width: `${Math.round(Math.max(0, Math.min(1, v)) * 100)}%`, backgroundColor: color }]} /></View>;
 }
 
-function Detail({ it, data, onClose, onReport }: { it: S.Item | null; data: S.SkyData | null; onClose: () => void; onReport: (i: S.Item) => void }) {
+function Detail({ it, data, plus, onPlus, onClose, onReport }: { it: S.Item | null; data: S.SkyData | null; plus: boolean; onPlus: () => void; onClose: () => void; onReport: (i: S.Item) => void }) {
   if (!it) return null;
   const x = it.extra || {};
   const notes: string[] = [];
@@ -437,7 +449,8 @@ function Detail({ it, data, onClose, onReport }: { it: S.Item | null; data: S.Sk
                 ))}
               </View>
             )}
-            {it.key === 'meteor' && !!x.hours?.length && (
+            {!plus && (it.key === 'meteor' ? !!x.hours?.length : !!hours.length) && <LockedCard onOpen={onPlus} title={it.key === 'meteor' ? t.meteorHourly : t.hourly} />}
+            {plus && it.key === 'meteor' && !!x.hours?.length && (
               <View style={st.card}>
                 <Text style={[st.h2, { marginBottom: 10 }]}>{t.meteorHourly}</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -454,7 +467,7 @@ function Detail({ it, data, onClose, onReport }: { it: S.Item | null; data: S.Sk
                 </ScrollView>
               </View>
             )}
-            {!!hours.length && it.key !== 'meteor' && (
+            {plus && !!hours.length && it.key !== 'meteor' && (
               <View style={st.card}>
                 <Text style={[st.h2, { marginBottom: 10 }]}>{t.hourly}</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -577,16 +590,27 @@ function Calendar({ loc, onReport }: { loc: Loc; onReport: (k: string) => void }
   );
 }
 
-function Settings({ prefs, setPrefs, onLang }: { prefs: typeof DEFAULT_PREFS; setPrefs: (p: any) => void; onLang: (l: Lang) => void }) {
+function Settings({ prefs, setPrefs, onLang, plus, onPlus }: { prefs: typeof DEFAULT_PREFS; setPrefs: (p: any) => void; onLang: (l: Lang) => void; plus: boolean; onPlus: () => void }) {
   const [msg, setMsg] = useState('');
+  const PLUS_KEYS = ['aurora', 'events'];
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
       <Text style={st.h1}>{t.settings}</Text>
       <View style={st.h1Line} />
+      <Pressable onPress={onPlus} style={[st.card, st.row, { borderColor: C.fair, borderWidth: 1 }]}>
+        <View style={{ flex: 1 }}>
+          <Text style={[st.h2, { color: C.fair }]}>✦ {pw().title}</Text>
+          <Text style={[st.small, { marginTop: 2 }]}>{plus ? pw().active : pw().sub}</Text>
+        </View>
+        <Text style={st.chev}>›</Text>
+      </Pressable>
       <Text style={st.h3}>{t.notif}</Text>
       <View style={st.card}>
         {([['golden', t.goldenAlert], ['sunset', t.sunsetAlert], ['stars', t.starsAlert], ['aurora', t.auroraAlert], ['events', t.eventsAlert]] as const).map(([k, l], i) => (
-          <View key={k} style={[st.row, i > 0 && { marginTop: 10 }]}><Text style={[st.line, { flex: 1 }]}>{l}</Text><Switch value={(prefs as any)[k]} onValueChange={(v) => setPrefs({ ...prefs, [k]: v })} /></View>
+          <View key={k} style={[st.row, i > 0 && { marginTop: 10 }]}>
+            <Text style={[st.line, { flex: 1 }]}>{l}{!plus && PLUS_KEYS.includes(k) ? `  🔒 ${pw().badge}` : ''}</Text>
+            <Switch value={(prefs as any)[k] && (plus || !PLUS_KEYS.includes(k))} onValueChange={(v) => (!plus && PLUS_KEYS.includes(k) ? onPlus() : setPrefs({ ...prefs, [k]: v }))} />
+          </View>
         ))}
       </View>
       <View style={st.card}>
@@ -715,7 +739,7 @@ function PlacePicker({ open, onClose, onPick }: { open: boolean; onClose: () => 
 }
 
 // 端末で予約する通知（天文の出来事は確実に計算できる。気象に左右されるものは、開いた時点の予報で予約し直す）
-async function scheduleLocal(loc: Loc, items: S.Item[], prefs: typeof DEFAULT_PREFS) {
+async function scheduleLocal(loc: Loc, items: S.Item[], prefs: typeof DEFAULT_PREFS, plus: boolean) {
   try {
     await Notifications.cancelAllScheduledNotificationsAsync();
     const { status } = await Notifications.getPermissionsAsync();
@@ -728,7 +752,10 @@ async function scheduleLocal(loc: Loc, items: S.Item[], prefs: typeof DEFAULT_PR
     const ss = items.find((i) => i.key === 'sunset');
     if (prefs.sunset && (ss?.p ?? 0) >= 0.5 && ss?.peak) plan.push({ k: 'sunset', at: new Date(ss.peak.getTime() - 30 * 60e3), title: t.names.sunset, body: `${pctText(ss.p)}${par(t.exp)}${DOT()}${fmtTime(ss.peak)}${DOT()}${t.dirSky(compassL(ss.dir))}` });
     if (prefs.events) {
-      for (const m of S.meteorShowers(loc.lat, loc.lon, new Date())) if (m.best.getTime() - now < 30 * 86400e3 && m.rate >= 10) plan.push({ k: 'meteor', at: new Date(m.best.getTime() - 3 * 3600e3), title: showerName(m), body: `${fmtTime(m.best)}${DOT()}${t.perHour(m.rate)}` });
+      // 流星群の通知は Plus。極大の夜は雲と月を入れた「見える数」で知らせる（2日先まで）。それより先は日付だけ
+      const mt = items.find((i) => i.key === 'meteor');
+      if (plus && mt?.peak && mt.peak.getTime() > now && (mt.extra?.vis ?? 0) >= 10) plan.push({ k: 'meteor', at: new Date(mt.peak.getTime() - 3 * 3600e3), title: showerName(mt.extra.shower), body: `${fmtTime(mt.peak)}${DOT()}${t.meteorVis(mt.extra.vis)}${DOT()}${pctText(mt.p)}` });
+      if (plus) for (const m of S.meteorShowers(loc.lat, loc.lon, new Date())) if (!(mt && m.id === mt.extra?.shower?.id) && m.best.getTime() - now < 30 * 86400e3 && m.rate >= 10) plan.push({ k: 'meteor', at: new Date(m.best.getTime() - 3 * 3600e3), title: showerName(m), body: `${fmtTime(m.best)}${DOT()}${t.perHour(m.rate)}` });
       const mi = S.moonInfo(loc.lat, loc.lon, new Date());
       plan.push({ at: new Date(mi.full.getTime() - 6 * 3600e3), title: t.fullMoon, body: fmtDayTime(mi.full) });
       for (const e of S.eclipses(loc.lat, loc.lon, new Date())) if (e.visible && e.peak.getTime() - now < 60 * 86400e3) plan.push({ at: new Date(e.peak.getTime() - 24 * 3600e3), title: e.kind === 'lunar' ? t.lunar[e.type] : t.solar[e.type], body: fmtDayTime(e.peak) + (e.kind === 'solar' ? DOT() + t.eclipseSafety : '') });
