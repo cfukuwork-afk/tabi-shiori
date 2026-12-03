@@ -7,6 +7,7 @@ import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
 import * as A from 'astronomy-engine';
+import Svg, { Circle, Defs, LinearGradient as SvgLG, Path, Rect, Stop } from 'react-native-svg';
 import * as S from './src/sky';
 import { usePlus, Paywall, LockedCard, firstTimeShown, pw } from './src/plus';
 import { t, fmtTime, fmtDay, fmtDayTime, compassL, showerName, apiLang, setLang, lang, LANGS, Lang, DOT, rng, par, setTZ, ymdIn } from './src/i18n';
@@ -19,7 +20,36 @@ const deviceTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().ti
 const ACT_KEYS = ['aurora', 'goldenhour', 'stars', 'sunset', 'meteor'];
 const SERVERS = ['https://tripfold.net/skylab', 'https://skylab.160-251-171-249.sslip.io'];
 const WEB = 'https://tripfold.net/skylab';
-const C = { bg: '#0C1230', card: 'rgba(255,255,255,0.06)', cardSolid: '#18204A', line: 'rgba(255,255,255,0.12)', text: '#F2F3FF', sub: '#A9B0D6', accent: '#8FB7FF', good: '#6EE7B0', fair: '#F6C76B', poor: '#9A9FC4', exp: '#C9A5FF', bar: '#6FA8FF' };
+const C = { bg: '#07080D', card: 'rgba(255,255,255,0.06)', cardSolid: '#14161F', line: 'rgba(255,255,255,0.09)', text: '#F4F5FA', sub: '#8E93A8', accent: '#A9C1FF', good: '#5CF2A6', fair: '#FFD36B', poor: '#7D8196', exp: '#C9A5FF', bar: '#A9C1FF' };
+// 現象ごとの色（大きな数字・タグ・光の色に使う）
+const TINT: Record<string, string> = { aurora: '#5CF2A6', meteor: '#A9C1FF', sunset: '#FF8A5B', sunrise: '#FFB36B', rainbow: '#FFD36B', stars: '#C3B5FF', milkyway: '#D7C9FF', goldenhour: '#FFC56B', bluehour: '#6FA8FF', moon: '#E8E4D8' };
+const tint = (k: string) => TINT[k] || C.accent;
+let fadeId = 0;
+// 写真の下側を背景色に溶かす（文字を読みやすくする）
+function Fade({ color = C.bg, from = 0.3, to = 0.97 }: { color?: string; from?: number; to?: number }) {
+  const id = useMemo(() => 'fade' + ++fadeId, []);
+  return (
+    <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" pointerEvents="none" preserveAspectRatio="none" viewBox="0 0 1 1">
+      <Defs><SvgLG id={id} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={color} stopOpacity={0} /><Stop offset={String(from)} stopColor={color} stopOpacity={0} /><Stop offset="1" stopColor={color} stopOpacity={to} /></SvgLG></Defs>
+      <Rect x="0" y="0" width="1" height="1" fill={`url(#${id})`} />
+    </Svg>
+  );
+}
+// 線のアイコン（絵文字をやめて、どの端末でも同じ見た目に）
+function Ic({ name, size = 22, color = C.text }: { name: 'home' | 'cal' | 'eye' | 'set' | 'bell' | 'pin' | 'close'; size?: number; color?: string }) {
+  const p = { stroke: color, strokeWidth: 1.9, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      {name === 'home' && <><Path d="M3 18h18M6.5 18a5.5 5.5 0 0 1 11 0M12 5.5V7.5M5.3 9.3l1.4 1.4M18.7 9.3l-1.4 1.4" {...p} /></>}
+      {name === 'cal' && <><Rect x="3.5" y="5" width="17" height="15.5" rx="3.5" {...p} /><Path d="M3.5 10h17M8 3.5v3M16 3.5v3" {...p} /></>}
+      {name === 'eye' && <><Path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z" {...p} /><Circle cx="12" cy="12" r="2.8" {...p} /></>}
+      {name === 'set' && <><Path d="M4 7h9M18 7h2M4 17h3M12 17h8" {...p} /><Circle cx="15.5" cy="7" r="2.3" {...p} /><Circle cx="9.5" cy="17" r="2.3" {...p} /></>}
+      {name === 'bell' && <><Path d="M6.5 16v-5a5.5 5.5 0 0 1 11 0v5l1.5 2h-14z" {...p} /><Path d="M10 20.5a2 2 0 0 0 4 0" {...p} /></>}
+      {name === 'pin' && <><Path d="M12 21s-6.5-5.8-6.5-11A6.5 6.5 0 0 1 18.5 10c0 5.2-6.5 11-6.5 11z" {...p} /><Circle cx="12" cy="10" r="2.3" {...p} /></>}
+      {name === 'close' && <Path d="M6 6l12 12M18 6L6 18" {...p} />}
+    </Svg>
+  );
+}
 const LV_COLOR: Record<string, string> = { '3': C.good, '2': C.fair, '1': C.poor, '0': '#6B7099', '-1': '#6B7099' };
 const SCENE: Record<string, any> = {
   sunset: require('./assets/scenes/sunset.jpg'), sunrise: require('./assets/scenes/sunrise.jpg'), rainbow: require('./assets/scenes/rainbow.jpg'),
@@ -250,7 +280,7 @@ function Main({ onLang }: { onLang: (l: Lang) => void }) {
       </SafeAreaView>
       <TabBar tab={tab} setTab={setTab} />
       <Paywall visible={pay} onClose={() => setPay(false)} prem={prem} />
-      <Detail it={detail} data={data} plus={prem.plus} onPlus={() => { setDetail(null); setTimeout(() => setPay(true), 350); }} onClose={() => setDetail(null)} onReport={(it) => { setDetail(null); setReport({ key: it.key, item: it }); }} />
+      <Detail it={detail} data={data} loc={loc} plus={prem.plus} onPlus={() => { setDetail(null); setTimeout(() => setPay(true), 350); }} onClose={() => setDetail(null)} onReport={(it) => { setDetail(null); setReport({ key: it.key, item: it }); }} />
       <ReportSheet r={report} loc={loc} issuedAt={meta.issued_at} onClose={() => setReport(null)} />
       <PlacePicker open={picker} onClose={() => setPicker(false)} onPick={async (l) => { setPicker(false); if (l) { await AsyncStorage.setItem('place', JSON.stringify(l)); setLoc(l); } else locate(true); }} />
     </View>
@@ -263,27 +293,34 @@ function Header({ loc, onPlace, onBell }: { loc: Loc | null; onPlace: () => void
   return (
     <View style={st.header}>
       <View style={st.row}>
-        <Text style={st.logo}>SkyLab</Text>
+        <Text style={st.logo}>SkyLabo</Text>
         <View style={{ flex: 1 }} />
-        <Pressable onPress={onBell} style={st.iconBtn} hitSlop={8}><Text style={{ color: C.text, fontSize: 17 }}>🔔</Text></Pressable>
+        <Pressable onPress={onPlace} style={st.placeChip} accessibilityRole="button">
+          <Ic name="pin" size={15} color={C.text} />
+          <Text style={st.placeText} numberOfLines={1}>{loc ? loc.name || `${loc.lat.toFixed(2)}, ${loc.lon.toFixed(2)}` : '…'}</Text>
+        </Pressable>
+        <Pressable onPress={onBell} style={st.iconBtn} hitSlop={8} accessibilityRole="button"><Ic name="bell" size={19} /></Pressable>
       </View>
-      <Pressable onPress={onPlace} style={st.placeChip}>
-        <Text style={st.placeText}>📍 {loc ? loc.name || `${loc.lat.toFixed(2)}, ${loc.lon.toFixed(2)}` : '…'}  ▾</Text>
-      </Pressable>
     </View>
   );
 }
 
 function TabBar({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
-  const tabs: [Tab, string, string][] = [['home', '⌂', t.home], ['calendar', '▦', t.calendar], ['report', '✎', t.reportTab], ['settings', '⚙', t.settings]];
+  const tabs: [Tab, 'home' | 'cal' | 'eye' | 'set', string][] = [['home', 'home', t.home], ['calendar', 'cal', t.calendar], ['report', 'eye', t.reportTab], ['settings', 'set', t.settings]];
+  // 浮いたカプセルのタブ。選んでいるものだけ白く、名前を出す
   return (
-    <SafeAreaView edges={['bottom']} style={st.tabbar}>
-      {tabs.map(([k, icon, label]) => (
-        <Pressable key={k} onPress={() => setTab(k)} style={st.tab}>
-          <Text style={[st.tabIcon, tab === k && { color: C.accent }]}>{icon}</Text>
-          <Text style={[st.tabText, tab === k && { color: C.accent }]}>{label}</Text>
-        </Pressable>
-      ))}
+    <SafeAreaView edges={['bottom']} style={st.tabWrap}>
+      <View style={st.tabbar}>
+        {tabs.map(([k, icon, label]) => {
+          const on = tab === k;
+          return (
+            <Pressable key={k} onPress={() => setTab(k)} style={[st.tab, on && st.tabOn]} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }}>
+              <Ic name={icon} size={20} color={on ? '#0B0D14' : C.sub} />
+              {on && <Text style={st.tabTextOn} numberOfLines={1}>{label}</Text>}
+            </Pressable>
+          );
+        })}
+      </View>
     </SafeAreaView>
   );
 }
@@ -308,24 +345,25 @@ function Home(p: { loc: Loc | null; locErr: boolean; locate: () => void; openPic
   const met = cands.find((i) => i.key === 'meteor' && i.level >= 2);
   const pick = aur || met || cands.find((i) => i.conf !== 'low') || cands[0];
   return (
-    <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 28 }} refreshControl={<RefreshControl refreshing={p.busy} onRefresh={p.reload} tintColor={C.accent} />}>
+    <ScrollView contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 28 }} refreshControl={<RefreshControl refreshing={p.busy} onRefresh={p.reload} tintColor={C.accent} />}>
       <Text style={st.h1}>{t.today}</Text>
-      <View style={st.h1Line} />
       {/* いまの空：近くの空港の実際の観測。今〜3時間先の％はこれを優先して出している */}
       {p.data.obs ? (() => {
         const o = p.data.obs!;
         const k = S.obsKind(o);
         const words = [k.wx && t.obsWx[k.wx], k.sky && t.obsSky[k.sky]].filter(Boolean).join(' · ');
         return words ? (
-          <View style={[st.card, { paddingVertical: 10, marginBottom: 10 }]}>
-            <Text style={st.small}>{t.obsNow}</Text>
-            <Text style={[st.h2, { marginTop: 2 }]}>{words}</Text>
-            <Text style={[st.small, { marginTop: 2 }]}>{t.obsAt(o.id, fmtTime(new Date(o.at)), o.km)}</Text>
+          <View style={st.obs}>
+            <View style={st.obsDot} />
+            <Text style={st.obsText} numberOfLines={1}><Text style={{ color: C.sub }}>{t.obsNow}  </Text>{words}</Text>
+            <Text style={st.obsAt} numberOfLines={1}>{t.obsAt(o.id, fmtTime(new Date(o.at)), o.km)}</Text>
           </View>
         ) : null;
       })() : null}
       {pick && <Hero it={pick} onPress={() => p.onOpen(pick)} />}
-      {sorted.filter((i) => i !== pick).map((it, i) => <Row key={it.key + i} it={it} onPress={() => p.onOpen(it)} />)}
+      <View style={st.grid}>
+        {sorted.filter((i) => i !== pick).map((it, i) => <Tile key={it.key + i} it={it} onPress={() => p.onOpen(it)} />)}
+      </View>
       {p.at && <Text style={[st.small, { textAlign: 'center', marginTop: 14 }]}>{t.updated(fmtTime(p.at))}</Text>}
     </ScrollView>
   );
@@ -350,26 +388,26 @@ function ConfTag({ it }: { it: S.Item }) {
 }
 
 function Hero({ it, onPress }: { it: S.Item; onPress: () => void }) {
+  const c = tint(it.key);
   return (
-    <Pressable onPress={onPress} style={st.hero}>
-      <ImageBackground source={SCENE[it.key] || SCENE.stars} style={{ flex: 1 }} imageStyle={{ borderRadius: 22 }}>
-        <View style={st.heroShade}>
+    <Pressable onPress={onPress} style={st.hero} accessibilityRole="button">
+      <ImageBackground source={SCENE[it.key] || SCENE.stars} style={{ flex: 1 }} imageStyle={{ borderRadius: 30 }}>
+        <Fade from={0.25} to={0.98} />
+        <View style={st.heroIn}>
           <View style={st.row}>
-            <Text style={st.small2}>{t.pick}</Text>
+            <View style={[st.pickPill, { backgroundColor: c }]}><Text style={st.pickText}>{t.pick}</Text></View>
             <View style={{ flex: 1 }} />
             <ConfTag it={it} />
           </View>
-          <Text style={st.heroTitle}>{title(it)}</Text>
-          {it.key === 'meteor' && it.extra?.vis != null && <Text style={[st.small2, { marginTop: 4 }]}>{t.meteorVis(it.extra.vis)}</Text>}
-          <View style={st.heroPanel}>
-            <View style={{ flex: 1 }}>
-              <Text style={st.heroLabel}>{t.recTime}</Text>
-              <Text style={st.heroValue}>{when(it)}</Text>
-              {it.dir != null && <><Text style={[st.heroLabel, { marginTop: 8 }]}>{t.direction}</Text><Text style={st.heroValue}>{t.dirSky(compassL(it.dir))}</Text></>}
-            </View>
-            <View style={{ alignItems: 'flex-end', justifyContent: 'center' }}>
-              <Text style={st.heroPct}>{pctText(it.p)}</Text>
-              <Text style={st.small}>{t.conf[it.conf || 'low']}</Text>
+          <View style={{ flex: 1 }} />
+          <Text style={st.heroTitle} numberOfLines={2}>{title(it)}</Text>
+          {it.key === 'meteor' && it.extra?.vis != null && <Text style={[st.heroSub, { color: c }]}>{t.meteorVis(it.extra.vis)}</Text>}
+          <View style={[st.row, { alignItems: 'flex-end', marginTop: 6 }]}>
+            <Text style={[st.heroPct, { color: c }]}>{pctText(it.p)}</Text>
+            <View style={{ flex: 1 }} />
+            <View style={{ alignItems: 'flex-end', paddingBottom: 12 }}>
+              {!!when(it) && <Text style={st.heroMeta}>{when(it)}</Text>}
+              {it.dir != null && <Text style={[st.heroMeta, { color: C.sub, marginTop: 3 }]}>{t.dirSky(compassL(it.dir))}</Text>}
             </View>
           </View>
         </View>
@@ -378,16 +416,25 @@ function Hero({ it, onPress }: { it: S.Item; onPress: () => void }) {
   );
 }
 
-function Row({ it, onPress }: { it: S.Item; onPress: () => void }) {
+// ほかの現象：写真のタイルを2列に並べる
+function Tile({ it, onPress }: { it: S.Item; onPress: () => void }) {
+  const c = LV_COLOR[String(it.level)];
   return (
-    <Pressable onPress={onPress} style={st.rowCard}>
-      <Image source={SCENE[it.key] || SCENE.stars} style={st.thumb} />
-      <View style={{ flex: 1, marginLeft: 12 }}>
-        <View style={st.row}><Text style={st.h2} numberOfLines={1}>{title(it)}</Text>{it.exp && <Text style={[st.expText, { marginLeft: 6 }]}>⚗</Text>}</View>
-        <Text style={st.rowSub} numberOfLines={1}>{when(it) || t.lv[String(it.level)]}{it.dir != null ? `${DOT()}${t.dirSky(compassL(it.dir))}` : ''}</Text>
-      </View>
-      <View style={[st.pctPill, { borderColor: LV_COLOR[String(it.level)] }]}><Text style={[st.pctPillText, { color: LV_COLOR[String(it.level)] }]}>{pctText(it.p)}</Text></View>
-      <Text style={st.chev}>›</Text>
+    <Pressable onPress={onPress} style={st.tileWrap} accessibilityRole="button">
+      <ImageBackground source={SCENE[it.key] || SCENE.stars} style={st.tile} imageStyle={{ borderRadius: 22 }}>
+        <Fade from={0.15} to={0.95} />
+        <View style={{ flex: 1, padding: 12 }}>
+          <View style={st.row}>
+            <View style={[st.lvDot, { backgroundColor: c }]} />
+            <View style={{ flex: 1 }} />
+            {it.exp && <Text style={[st.expText, { fontSize: 11 }]}>⚗</Text>}
+          </View>
+          <View style={{ flex: 1 }} />
+          <Text style={[st.tilePct, { color: it.level >= 2 ? tint(it.key) : C.text }]}>{pctText(it.p)}</Text>
+          <Text style={st.tileName} numberOfLines={1}>{title(it)}</Text>
+          <Text style={st.tileSub} numberOfLines={1}>{when(it) || t.lv[String(it.level)]}{it.dir != null ? `${DOT()}${t.dirSky(compassL(it.dir))}` : ''}</Text>
+        </View>
+      </ImageBackground>
     </Pressable>
   );
 }
@@ -396,7 +443,7 @@ function Bar({ v, color = C.bar }: { v: number; color?: string }) {
   return <View style={st.barBg}><View style={[st.barFg, { width: `${Math.round(Math.max(0, Math.min(1, v)) * 100)}%`, backgroundColor: color }]} /></View>;
 }
 
-function Detail({ it, data, plus, onPlus, onClose, onReport }: { it: S.Item | null; data: S.SkyData | null; plus: boolean; onPlus: () => void; onClose: () => void; onReport: (i: S.Item) => void }) {
+function Detail({ it, data, loc, plus, onPlus, onClose, onReport }: { it: S.Item | null; data: S.SkyData | null; loc: Loc | null; plus: boolean; onPlus: () => void; onClose: () => void; onReport: (i: S.Item) => void }) {
   if (!it) return null;
   const x = it.extra || {};
   const notes: string[] = [];
@@ -415,9 +462,10 @@ function Detail({ it, data, plus, onPlus, onClose, onReport }: { it: S.Item | nu
     <Modal animationType="slide" visible onRequestClose={onClose} presentationStyle="pageSheet">
       <View style={{ flex: 1, backgroundColor: C.bg }}>
         <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
-          <ImageBackground source={SCENE[it.key] || SCENE.stars} style={{ height: 220 }}>
+          <ImageBackground source={SCENE[it.key] || SCENE.stars} style={{ height: 300 }}>
+            <Fade from={0.35} to={1} />
             <View style={st.detailTop}>
-              <Pressable onPress={onClose} style={st.iconBtn}><Text style={{ color: C.text, fontSize: 18 }}>✕</Text></Pressable>
+              <Pressable onPress={onClose} style={st.iconBtn} accessibilityRole="button"><Ic name="close" size={18} /></Pressable>
               <View style={{ flex: 1 }} />
               <ConfTag it={it} />
             </View>
@@ -427,10 +475,10 @@ function Detail({ it, data, plus, onPlus, onClose, onReport }: { it: S.Item | nu
             {it.key === 'meteor' && x.vis != null && <Text style={[st.h2, { marginTop: 8, color: C.fair }]}>{t.meteorVis(x.vis)}</Text>}
             <Text style={[st.sub, { marginTop: 10 }]}>{t.prob(t.names[it.key])}</Text>
             <View style={[st.row, { alignItems: 'flex-end' }]}>
-              <Text style={st.bigPct}>{pctText(it.p)}</Text>
+              <Text style={[st.bigPct, { color: tint(it.key) }]}>{pctText(it.p)}</Text>
               <Text style={[st.small, { marginLeft: 10, marginBottom: 12 }]}>{t.conf[it.conf || 'low']}</Text>
             </View>
-            <Bar v={it.p ?? 0} color={LV_COLOR[String(it.level)]} />
+            <Bar v={it.p ?? 0} color={tint(it.key)} />
             <View style={[st.card, st.row, { justifyContent: 'space-between' }]}>
               {([[t.startT, it.start], [t.peakT, it.peak], [t.endT, it.end]] as [string, Date | undefined][]).map(([l, d], i) => (
                 <View key={i} style={{ alignItems: 'center', flex: 1 }}>
@@ -798,43 +846,62 @@ function Btn({ label, onPress, ghost, disabled }: { label: string; onPress: () =
 }
 
 const st = StyleSheet.create({
+  tabWrap: { backgroundColor: C.bg, alignItems: 'center', paddingTop: 6, paddingBottom: 2 },
+  tabOn: { backgroundColor: C.text },
+  tabTextOn: { color: '#0B0D14', fontSize: 13.5, fontWeight: '800' },
+  heroIn: { flex: 1, padding: 18 },
+  heroSub: { fontSize: 15, fontWeight: '800', marginTop: 6 },
+  heroMeta: { color: '#fff', fontSize: 15, fontWeight: '800' },
+  pickPill: { paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999 },
+  pickText: { color: '#0B0D14', fontSize: 12.5, fontWeight: '900' },
+  obs: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: C.card, marginBottom: 10 },
+  obsDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: C.good },
+  obsText: { color: C.text, fontSize: 14, fontWeight: '700', flexShrink: 1 },
+  obsAt: { color: C.sub, fontSize: 11.5, marginLeft: 'auto', flexShrink: 1 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -5, marginTop: 5 },
+  tileWrap: { width: '50%', padding: 5 },
+  tile: { height: 184, borderRadius: 22, overflow: 'hidden', backgroundColor: C.cardSolid },
+  lvDot: { width: 9, height: 9, borderRadius: 5 },
+  tilePct: { fontSize: 34, fontWeight: '900', letterSpacing: -1.5, fontVariant: ['tabular-nums'] },
+  tileName: { color: '#fff', fontSize: 16, fontWeight: '800', marginTop: 1 },
+  tileSub: { color: 'rgba(255,255,255,0.72)', fontSize: 12, marginTop: 2 },
   stepBtn: { width: 40, height: 34, borderRadius: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
   root: { flex: 1, backgroundColor: C.bg },
-  header: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 6 },
-  logo: { color: C.text, fontSize: 28, fontStyle: 'italic', fontFamily: SERIF, fontWeight: '600' },
-  iconBtn: { width: 38, height: 38, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: C.line },
-  placeChip: { alignSelf: 'flex-start', marginTop: 8, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.08)' },
-  placeText: { color: C.text, fontSize: 14 },
-  h1: { color: C.text, fontSize: 30, fontWeight: '700', marginTop: 8 },
-  h1Line: { width: 36, height: 2, backgroundColor: C.accent, marginTop: 6, marginBottom: 6, borderRadius: 1 },
-  h2: { color: C.text, fontSize: 17, fontWeight: '600' },
+  header: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 8 },
+  logo: { color: C.text, fontSize: 25, fontWeight: '900', letterSpacing: -0.8 },
+  iconBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.09)', alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
+  placeChip: { flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: 190, height: 40, paddingHorizontal: 13, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.09)' },
+  placeText: { color: C.text, fontSize: 14, fontWeight: '700', flexShrink: 1 },
+  h1: { color: C.text, fontSize: 34, fontWeight: '900', letterSpacing: -1, marginTop: 6, marginBottom: 10 },
+  h1Line: { display: 'none' },
+  h2: { color: C.text, fontSize: 17, fontWeight: '800' },
   h3: { color: C.sub, fontSize: 14, fontWeight: '600', marginTop: 22, marginBottom: 4 },
   sub: { color: C.sub, fontSize: 14 },
   small: { color: C.sub, fontSize: 12, lineHeight: 17 },
   small2: { color: '#fff', fontSize: 12, fontWeight: '600', opacity: 0.9 },
   line: { color: C.text, fontSize: 14, lineHeight: 21, marginTop: 2 },
   row: { flexDirection: 'row', alignItems: 'center' },
-  card: { backgroundColor: C.card, borderRadius: 18, padding: 16, marginTop: 12, borderWidth: StyleSheet.hairlineWidth, borderColor: C.line },
-  hero: { height: 300, marginTop: 12, borderRadius: 22, borderWidth: 1, borderColor: 'rgba(200,180,255,0.35)', overflow: 'hidden' },
+  card: { backgroundColor: C.card, borderRadius: 22, padding: 16, marginTop: 12 },
+  hero: { height: 460, borderRadius: 30, overflow: 'hidden', backgroundColor: C.cardSolid },
   heroShade: { flex: 1, padding: 16, backgroundColor: 'rgba(8,10,30,0.25)', justifyContent: 'space-between' },
-  heroTitle: { color: '#fff', fontSize: 30, fontWeight: '700', textShadowColor: '#0008', textShadowRadius: 8 },
+  heroTitle: { color: '#fff', fontSize: 42, fontWeight: '900', letterSpacing: -1.5, lineHeight: 46 },
   heroPanel: { flexDirection: 'row', backgroundColor: 'rgba(12,16,44,0.72)', borderRadius: 16, padding: 14, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.2)' },
   heroLabel: { color: C.sub, fontSize: 11 },
   heroValue: { color: '#fff', fontSize: 18, fontWeight: '700', marginTop: 1 },
-  heroPct: { color: C.good, fontSize: 40, fontWeight: '800' },
-  rowCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.card, borderRadius: 18, padding: 10, marginTop: 10, borderWidth: StyleSheet.hairlineWidth, borderColor: C.line },
+  heroPct: { fontSize: 88, fontWeight: '900', letterSpacing: -4, lineHeight: 92, fontVariant: ['tabular-nums'] },
+  rowCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.card, borderRadius: 22, padding: 10, marginTop: 10 },
   thumb: { width: 96, height: 64, borderRadius: 12 },
   rowSub: { color: C.sub, fontSize: 13, marginTop: 3 },
   pctPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, borderWidth: 1, marginLeft: 6 },
   pctPillText: { fontSize: 14, fontWeight: '700' },
   chev: { color: C.sub, fontSize: 22, marginLeft: 6, marginRight: 2 },
-  expBadge: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(160,120,255,0.28)', borderWidth: StyleSheet.hairlineWidth, borderColor: C.exp },
+  expBadge: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: 'rgba(10,10,20,0.55)' },
   expText: { color: C.exp, fontSize: 12, fontWeight: '700' },
-  tabbar: { flexDirection: 'row', backgroundColor: 'rgba(16,22,56,0.96)', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line },
-  tab: { flex: 1, alignItems: 'center', paddingTop: 8, paddingBottom: 6 },
+  tabbar: { flexDirection: 'row', gap: 4, padding: 6, borderRadius: 999, backgroundColor: '#171922', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.12)' },
+  tab: { height: 48, minWidth: 52, paddingHorizontal: 15, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   tabIcon: { color: C.sub, fontSize: 20 },
   tabText: { color: C.sub, fontSize: 11, marginTop: 2, fontWeight: '600' },
-  bigPct: { color: C.text, fontSize: 56, fontWeight: '800' },
+  bigPct: { color: C.text, fontSize: 72, fontWeight: '900', letterSpacing: -3 },
   timeBig: { color: C.text, fontSize: 22, fontWeight: '700', marginTop: 2 },
   barBg: { height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.1)', overflow: 'hidden', marginTop: 6 },
   barFg: { height: 8, borderRadius: 4 },
@@ -845,11 +912,11 @@ const st = StyleSheet.create({
   calCell: { width: '14.28%', alignItems: 'center', paddingVertical: 3 },
   calDay: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   calDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: C.fair, marginTop: 1 },
-  btn: { backgroundColor: '#7C6CFF', borderRadius: 14, paddingVertical: 14, paddingHorizontal: 20, alignItems: 'center', marginTop: 16 },
-  btnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  btn: { backgroundColor: C.text, borderRadius: 999, paddingVertical: 16, paddingHorizontal: 20, alignItems: 'center', marginTop: 16 },
+  btnText: { color: '#0B0D14', fontSize: 16, fontWeight: '800' },
   smallBtn: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: C.line },
   backdrop: { flex: 1, backgroundColor: '#0009' },
-  sheet: { backgroundColor: C.cardSolid, padding: 20, paddingBottom: Platform.OS === 'ios' ? 40 : 20, borderTopLeftRadius: 22, borderTopRightRadius: 22 },
+  sheet: { backgroundColor: C.cardSolid, padding: 20, paddingBottom: Platform.OS === 'ios' ? 40 : 20, borderTopLeftRadius: 28, borderTopRightRadius: 28 },
   radio: { flexDirection: 'row', alignItems: 'center', padding: 12, borderRadius: 12, borderWidth: 1, borderColor: C.line, marginTop: 8 },
   radioOn: { borderColor: C.accent, backgroundColor: 'rgba(143,183,255,0.12)' },
   radioDot: { width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: C.sub, marginRight: 10 },
