@@ -1,4 +1,4 @@
-// Nowmoji Plus（月額・年額の自動更新サブスク）
+// Moodpeek Plus（月額・年額の自動更新サブスク）
 // ストアの部品（expo-iap）がない環境（Web・古いアプリ）では、購入画面は出ない
 import { useEffect, useState } from 'react';
 import { AppState, Linking, Platform } from 'react-native';

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Nowmoji",
+    "name": "Moodpeek",
     "slug": "nowmoji",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -20,7 +20,7 @@
         "CFBundleDevelopmentRegion": "en",
         "CFBundleAllowMixedLocalizations": true,
         "ITSAppUsesNonExemptEncryption": false,
-        "NSPhotoLibraryUsageDescription": "Nowmoji uses your photo library so you can send a picture to your group as a square sticker."
+        "NSPhotoLibraryUsageDescription": "Moodpeek uses your photo library so you can send a picture to your group as a square sticker."
       },
       "entitlements": {
         "com.apple.security.application-groups": [
@@ -44,7 +44,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Nowmoji uses your photo library so you can send a picture to your group as a square sticker.",
+          "photosPermission": "Moodpeek uses your photo library so you can send a picture to your group as a square sticker.",
           "cameraPermission": false,
           "microphonePermission": false
         }
@@ -61,7 +61,7 @@
           "widgets": [
             {
               "name": "GroupMoods",
-              "displayName": "Nowmoji",
+              "displayName": "Moodpeek",
               "description": "Your group's latest moods",
               "ios": {
                 "supportedFamilies": [
@@ -92,7 +92,7 @@
             },
             {
               "name": "FriendMood",
-              "displayName": "Nowmoji",
+              "displayName": "Moodpeek",
               "description": "One friend's latest mood",
               "ios": {
                 "supportedFamilies": [
@@ -139,7 +139,7 @@
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "Nowmoji uses Face ID to unlock the app when you turn on the app lock."
+          "faceIDPermission": "Moodpeek uses Face ID to unlock the app when you turn on the app lock."
         }
       ]
     ],

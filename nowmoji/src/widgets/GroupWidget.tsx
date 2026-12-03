@@ -130,6 +130,6 @@ const GroupWidget = (p: GroupWidgetProps, env: WidgetEnvironment<{ group: string
 export default createWidget<GroupWidgetProps, { group: string }>('GroupMoods', GroupWidget, {
   groups: {},
   order: [],
-  empty: 'Nowmoji',
+  empty: 'Moodpeek',
   hint: '',
 });

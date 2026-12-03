@@ -57,8 +57,8 @@ def lockscreen():
 {circ(you,KAO['miss'])}{circ(NAMES[1],KAO['work'])}</div>
 <div style="position:absolute;left:46px;right:46px;bottom:46px;display:flex;justify-content:space-between">{btn(torch)}{btn(cam)}</div>{indicator(True)}"""
 
-APPS_JA=['カメラ','写真','マップ','天気','時計','メモ','Nowmoji','設定']
-APPS_EN=['Camera','Photos','Maps','Weather','Clock','Notes','Nowmoji','Settings']
+APPS_JA=['カメラ','写真','マップ','天気','時計','メモ','Moodpeek','設定']
+APPS_EN=['Camera','Photos','Maps','Weather','Clock','Notes','Moodpeek','Settings']
 GLYPH=['<circle cx="12" cy="13" r="5" fill="none" stroke="#fff" stroke-width="2"/><rect x="4" y="7" width="16" height="12" rx="3" fill="none" stroke="#fff" stroke-width="2"/>',
  '<circle cx="12" cy="12" r="6" fill="#fff" opacity=".9"/>','<path d="M5 18l4-12 6 8 4-6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
  '<circle cx="10" cy="10" r="4" fill="#FFD45C"/><path d="M8 17h9a3 3 0 0 0 0-6 4 4 0 0 0-7.6 1A2.5 2.5 0 0 0 8 17z" fill="#fff"/>','<circle cx="12" cy="12" r="7" fill="none" stroke="#fff" stroke-width="2"/><path d="M12 8v4l3 2" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/>',

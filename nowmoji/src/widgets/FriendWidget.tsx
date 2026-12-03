@@ -67,4 +67,4 @@ const FriendWidget = (p: FriendWidgetProps, env: WidgetEnvironment<{ person: str
   );
 };
 
-export default createWidget<FriendWidgetProps, { person: string }>('FriendMood', FriendWidget, { people: {}, order: [], empty: 'Nowmoji' });
+export default createWidget<FriendWidgetProps, { person: string }>('FriendMood', FriendWidget, { people: {}, order: [], empty: 'Moodpeek' });

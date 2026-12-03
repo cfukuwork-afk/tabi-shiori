@@ -1,24 +1,24 @@
-# Nowmoji App Store 掲載情報
+# Moodpeek App Store 掲載情報
 
 - カテゴリ：ソーシャルネットワーキング（サブ：ライフスタイル）
 - サポートURL：https://nowmoji.160-251-171-249.sslip.io/support
 - プライバシーポリシー：https://nowmoji.160-251-171-249.sslip.io/privacy
 - 利用規約（EULA）：https://nowmoji.160-251-171-249.sslip.io/terms
 - 価格：無料（アプリ内課金あり）
-- サブスク（グループ「Nowmoji Plus」）
+- サブスク（グループ「Moodpeek Plus」）
   - com.fukuda.nowmoji.plus.monthly … 月額 300円 / $1.99
   - com.fukuda.nowmoji.plus.yearly … 年額 2,500円 / $14.99（1週間の無料体験）
 
 ## 日本語
 
-**名前**：Nowmoji - 顔文字で気分をロック画面に
+**名前**：Moodpeek - 顔文字で気分をロック画面に
 **サブタイトル**：親しい人だけに、いまの気分を
 
 **プロモーションテキスト**
 顔文字やかわいいキャラで、いまの気分を親しい人だけに。届いた気分は、相手のロック画面とホーム画面のウィジェットにそっと表示されます。
 
 **説明文**
-Nowmoji は、親しい人だけで「いまの気分」を置いておくアプリです。
+Moodpeek は、親しい人だけで「いまの気分」を置いておくアプリです。
 
 「ねむい」「会いたい」「がんばり中」──
 顔文字やかわいいキャラで気分を送ると、相手のロック画面やホーム画面のウィジェットにそっと表示されます。メッセージを開かなくても、ロック画面を見るだけで「いまどうしてるか」が伝わります。
@@ -41,7 +41,7 @@ Nowmoji は、親しい人だけで「いまの気分」を置いておくアプ
 ・アカウントは匿名で、電話番号やメールアドレスは不要です
 ・設定からいつでもデータを全部削除できます
 
-■ Nowmoji Plus（任意）
+■ Moodpeek Plus（任意）
 ・グループを好きなだけ作れる（無料は2つまで）
 ・8日以上前の流れも見られる（無料は7日分）
 ・ペンの色と太さが増える
@@ -57,14 +57,14 @@ Nowmoji は、親しい人だけで「いまの気分」を置いておくアプ
 
 ## English
 
-**Name**: Nowmoji: Kaomoji Mood Widget
+**Name**: Moodpeek: Kaomoji Mood Widget
 **Subtitle**: Share your vibe with besties
 
 **Promotional text**
 Share how you feel right now with kaomoji and cute characters — only with close friends. It shows up quietly on their lock screen and home screen widgets.
 
 **Description**
-Nowmoji is a tiny, quiet place to leave your current mood for the people closest to you.
+Moodpeek is a tiny, quiet place to leave your current mood for the people closest to you.
 
 Sleepy. Miss you. Busy. Happy.
 Send your mood as a kaomoji (Japanese text face) or a cute character, and it appears on your friends’ lock screen and home screen widgets. No need to open a chat — one glance at the lock screen tells them how you’re doing.
@@ -103,9 +103,9 @@ kaomoji,widget,lock screen,mood,status,friends,bff,couple,besties,emoticon,doodl
 
 ## 審査メモ（App Review Information → Notes）
 
-Nowmoji is invite-only. To test with someone already in a group:
+Moodpeek is invite-only. To test with someone already in a group:
 1. Open the app, enter any name and tap "Get started".
 2. Tap "+ Group" → "Join with a code" and enter the invite code: znct4gqv
-3. You will join the "Review" group, where a demo member has already posted. Send a mood and it appears in the group and on widgets (add the Nowmoji widget from the lock screen / home screen).
+3. You will join the "Review" group, where a demo member has already posted. Send a mood and it appears in the group and on widgets (add the Moodpeek widget from the lock screen / home screen).
 Reporting and blocking: touch and hold a member's card. Deleting data: Settings → Delete my data.
 Subscriptions are available from the "Plus" button (sandbox).

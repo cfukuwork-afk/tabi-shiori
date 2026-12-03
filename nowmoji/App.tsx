@@ -1,4 +1,4 @@
-// Nowmoji：親しい人のロック画面に、いまの気分を顔文字で
+// Moodpeek：親しい人のロック画面に、いまの気分を顔文字で
 import './src/push';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Notifications from 'expo-notifications';
@@ -237,7 +237,7 @@ function Welcome({ onDone }: { onDone: (s: Sync) => void }) {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ padding: 28, paddingTop: 50, gap: 18 }} keyboardShouldPersistTaps="handled">
           <Image source={require('./assets/icon.png')} style={{ width: 92, height: 92, borderRadius: 22 }} />
-          <Text style={{ fontSize: 34, fontWeight: '900', color: C.ink }}>Nowmoji</Text>
+          <Text style={{ fontSize: 34, fontWeight: '900', color: C.ink }}>Moodpeek</Text>
           <Text style={{ fontSize: 22, fontWeight: '800', color: C.ink, lineHeight: 30 }}>{t.tagline}</Text>
           <Text style={{ fontSize: 15, color: C.sub, lineHeight: 23 }}>{t.welcomeBody}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginVertical: 6 }}>
@@ -1625,7 +1625,7 @@ function PlusSheet({ api: p, why, close, say }: { api: PlusApi; why?: string; cl
               </Pressable>
             ))}
           </View>
-          <Btn label={sel === 'year' && p.prices.trial ? t.trial : 'Nowmoji Plus'} busy={p.busy} disabled={p.busy || !p.storeAvailable} onPress={() => p.buy(sel === 'year' ? SKU_YEAR : SKU_MONTH)} />
+          <Btn label={sel === 'year' && p.prices.trial ? t.trial : 'Moodpeek Plus'} busy={p.busy} disabled={p.busy || !p.storeAvailable} onPress={() => p.buy(sel === 'year' ? SKU_YEAR : SKU_MONTH)} />
           <Btn label={t.restore} onPress={p.restore} light disabled={p.busy} />
         </>
       )}
