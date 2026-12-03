@@ -575,7 +575,7 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
           {sheet?.k === 'join' ? <JoinSheet code={sheet.code} plus={plus} s={s} apply={apply} close={() => setSheet(null)} say={say} onJoined={(id) => setGid(id)} needPlus={() => say(t.groupsPlus)} /> : null}
           {sheet?.k === 'cal' && g ? <CalendarSheet g={g} me={s.me} plus={plus} fav={fav} needPlus={() => say(t.olderPlus)} close={() => setSheet(null)} /> : null}
           {sheet?.k === 'plus' ? <PlusSheet api={plusApi} why={sheet.why} close={() => setSheet(null)} say={say} /> : null}
-          {sheet?.k === 'settings' ? <SettingsSheet s={s} apply={apply} plusApi={plusApi} theme={props.theme} setTheme={props.setTheme} close={() => setSheet(null)} say={say} needPlus={(why) => why && say(why)} onSignedOut={props.onSignedOut} onWidgetGuide={() => setSheet({ k: 'widget' })} /> : null}
+          {sheet?.k === 'settings' ? <SettingsSheet s={s} apply={apply} plusApi={plusApi} theme={props.theme} setTheme={props.setTheme} close={() => setSheet(null)} say={say} needPlus={(why) => why && say(why)} openPlus={() => setSheet({ k: 'plus' })} onSignedOut={props.onSignedOut} onWidgetGuide={() => setSheet({ k: 'widget' })} /> : null}
           {sheet?.k === 'react' && g ? <ReactSheet g={g} u={sheet.u} post={g.latest[sheet.u.id]?.id === sheet.post.id ? g.latest[sheet.u.id] : sheet.post} me={s.me.id} apply={apply} close={() => setSheet(null)} say={say} /> : null}
           {sheet?.k === 'compose' && g ? (
             <Composer
@@ -1643,7 +1643,7 @@ function PlusSheet({ api: p, why, close, say }: { api: PlusApi; why?: string; cl
 }
 
 /* ---------- 設定 ---------- */
-function SettingsSheet({ s, apply, plusApi, theme, setTheme, close, say, needPlus, onSignedOut, onWidgetGuide }: { s: Sync; apply: (s: Sync) => void; plusApi: PlusApi; theme: string; setTheme: (v: string) => void; close: () => void; say: (m: string) => void; needPlus: (why: string) => void; onSignedOut: () => void; onWidgetGuide: () => void }) {
+function SettingsSheet({ s, apply, plusApi, theme, setTheme, close, say, needPlus, openPlus, onSignedOut, onWidgetGuide }: { s: Sync; apply: (s: Sync) => void; plusApi: PlusApi; theme: string; setTheme: (v: string) => void; close: () => void; say: (m: string) => void; needPlus: (why: string) => void; openPlus: () => void; onSignedOut: () => void; onWidgetGuide: () => void }) {
   const [name, setName] = useState(s.me.name);
   const [hourly, setHourly] = useState(false);
   const setLangNow = React.useContext(LangCtx);
@@ -1653,6 +1653,14 @@ function SettingsSheet({ s, apply, plusApi, theme, setTheme, close, say, needPlu
   return (
     <ScrollView contentContainerStyle={{ gap: 10 }} keyboardShouldPersistTaps="handled">
       <Text style={st.h3}>{t.settings}</Text>
+      {/* Plus（買う・中身を見る・購入の復元はここから） */}
+      <Pressable onPress={openPlus} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.accent, borderRadius: 16, padding: 14 }} accessibilityRole="button">
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontSize: 16, fontWeight: '900', color: C.onInk }}>{t.plusTitle}</Text>
+          <Text style={{ fontSize: 12, color: C.onInk, opacity: 0.75, marginTop: 2 }} numberOfLines={2}>{plusApi.plus ? '✓' : t.plusLead}</Text>
+        </View>
+        <Text style={{ fontSize: 22, fontWeight: '900', color: C.onInk }}>›</Text>
+      </Pressable>
       <Pressable
         onPress={async () => {
           const v = !hourly;
