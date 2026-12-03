@@ -389,10 +389,14 @@ export function meteorNight(lat: number, lon: number, w: SkyData['weather'], now
   const best = [...hours].sort((a, b) => (b.vis ?? b.rate * 0.5) - (a.vis ?? a.rate * 0.5))[0];
   const v = best.vis ?? 0;
   const mp = moonPos(lat, lon, best.t);
+  // 開始・終了は「いちばん見える夜」だけにする（2晩ぶんをまとめると 22:00〜22:00 のようになる）
+  let i0 = hours.indexOf(best), i1 = i0;
+  while (i0 > 0 && hours[i0].t.getTime() - hours[i0 - 1].t.getTime() <= 3600e3) i0--;
+  while (i1 < hours.length - 1 && hours[i1 + 1].t.getTime() - hours[i1].t.getTime() <= 3600e3) i1++;
   return {
     key: 'meteor', exp: false, facts: [],
     level: best.vis == null ? -1 : v >= 30 ? 3 : v >= 10 ? 2 : v > 0 ? 1 : 0,
-    start: hours[0].t, peak: best.t, end: new Date(hours[hours.length - 1].t.getTime() + 3600e3),
+    start: hours[i0].t, peak: best.t, end: new Date(hours[i1].t.getTime() + 3600e3),
     dir: A.Horizon(best.t, o, s.ra / 15, s.dec, 'normal').azimuth,
     extra: { shower: s, rate: best.rate, vis: best.vis, moonDark: mp.alt > 0 ? 1 - mp.frac : 1, hours },
   };

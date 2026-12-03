@@ -22,11 +22,11 @@ def frame(inner, bg='#F6F0E6'):
     return f"""<div style="position:absolute;left:50%;top:198px;transform:translateX(-50%) scale(.8667);transform-origin:top center;width:390px;height:844px;border-radius:58px;padding:11px;background:#1C1A20;box-shadow:0 24px 60px rgba(0,0,0,.4),inset 0 0 0 2px #3a3640">
 <div style="position:relative;width:390px;height:844px;border-radius:48px;overflow:hidden;background:{bg}">{inner}</div></div>"""
 
-WALL = """<div style="position:absolute;inset:0;background:linear-gradient(175deg,#06122B 0%,#0E3B46 40%,#1E7A5E 62%,#0C1E33 100%)"></div>
-<div style="position:absolute;width:520px;height:220px;left:-60px;top:250px;border-radius:50%;background:radial-gradient(ellipse,#5CF2A6 0,transparent 65%);opacity:.45;filter:blur(18px);transform:rotate(-14deg)"></div>"""
+WALL = """<div style="position:absolute;inset:0;background:linear-gradient(175deg,#04060F 0%,#0B1434 45%,#1B2350 70%,#090B18 100%)"></div>
+<div style="position:absolute;width:520px;height:220px;left:-60px;top:250px;border-radius:50%;background:radial-gradient(ellipse,#A9C1FF 0,transparent 65%);opacity:.18;filter:blur(18px);transform:rotate(-14deg)"></div>"""
 def lockscreen():
-    date = '12月15日 火曜日' if JA else 'Tuesday, December 15'
-    t1, b1 = ('オーロラが見えそうです', '北の空・雲は8% いまが見ごろかもしれません') if JA else ('The aurora may be visible', 'Look north · 8% cloud · now could be the moment')
+    date = '12月13日 日曜日' if JA else 'Sunday, December 13'
+    t1, b1 = ('今夜はふたご座流星群', '雲は8%・22時ごろから。空全体を見渡してください') if JA else ('Geminids tonight', '8% cloud · from 10 pm. Look across the whole sky')
     seen, missed = ('見えた', '見えなかった') if JA else ('Saw it', "Didn't see it")
     return f"""{WALL}{status(True, False)}
 <div style="position:absolute;left:0;right:0;top:72px;text-align:center;color:#fff;font:600 21px {FONT}">{date}</div>
@@ -49,7 +49,7 @@ async def run():
             else: await r.continue_()
         await ctx.route('**/*', route)
         pg = await ctx.new_page()
-        await pg.clock.install(time='2026-12-15T19:30:00Z')
+        await pg.clock.install(time='2026-12-13T19:30:00Z')
         await pg.goto('http://127.0.0.1:8090/'); await pg.wait_for_timeout(600)
         await pg.evaluate("localStorage.setItem('place', JSON.stringify({lat:66.5039, lon:25.7294, name:'%s', tz:'Europe/Helsinki'})); localStorage.setItem('lang','%s')" % ('ロヴァニエミ' if JA else 'Rovaniemi', LANG))
         await pg.reload(); await pg.wait_for_timeout(4000)
@@ -60,7 +60,7 @@ async def run():
         await pg.get_by_text('今日のおすすめ' if JA else "Today's pick", exact=True).click(); await pg.wait_for_timeout(1500)
         await pg.screenshot(path='/tmp/sk2.png')
         await pg.goto('http://127.0.0.1:8090/'); await pg.wait_for_timeout(3500)
-        await pg.get_by_text('カレンダー' if JA else 'Calendar', exact=True).click(); await pg.wait_for_timeout(2000)
+        await pg.get_by_label('カレンダー' if JA else 'Calendar', exact=True).first.click(); await pg.wait_for_timeout(2000)
         await pg.screenshot(path='/tmp/sk5.png')
         pg2 = await b.new_page(viewport={'width': 440, 'height': 956}, device_scale_factor=3)
         for i, (t1, t2) in enumerate(CAPS):

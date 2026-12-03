@@ -1,6 +1,6 @@
 # ストア用スクリーンショットの予報データ（見本）：冬のロヴァニエミ、晴れた夜にオーロラ
 import json, datetime as dt
-NOW = dt.datetime(2026, 12, 15, 19, 30, tzinfo=dt.timezone.utc)  # 現地 21:30
+NOW = dt.datetime(2026, 12, 13, 19, 30, tzinfo=dt.timezone.utc)  # 現地 21:30
 def v(x, spread=6): return {'mean': x, 'min': max(0, x - spread), 'max': min(100, x + spread), 'n': 3}
 hours = []
 start = NOW.replace(minute=0) - dt.timedelta(hours=3)
@@ -14,8 +14,8 @@ for k in range(76):
                   'precipitation': v(0, 0), 'showers': v(0, 0), 'visibility': v(30000, 1000), 'temperature_2m': v(-14, 1)})
 data = {'lat': 66.5, 'lon': 25.73, 'issued_at': NOW.isoformat(), 'engine': 'sky-1.3.0',
         'weather': {'models': ['ecmwf_ifs025', 'icon_seamless', 'gfs_seamless'], 'hours': hours},
-        'aurora': {'overhead': 38, 'visible_max': 56, 'visible_km': 0, 'visible_dir': 5, 'reach_km': 950, 'observed': (NOW - dt.timedelta(minutes=8)).isoformat(), 'valid': (NOW + dt.timedelta(minutes=40)).isoformat()},
-        'kp_forecast': [{'t': (NOW + dt.timedelta(hours=3 * i)).strftime('%Y-%m-%dT%H:00:00Z'), 'kp': [5.33, 5.67, 4.67, 4.0, 3.33, 3.0, 2.67, 3.0][i], 'kind': 'predicted', 'scale': 'G1' if i < 2 else None} for i in range(8)],
+        'aurora': {'overhead': 6, 'visible_max': 24, 'visible_km': 0, 'visible_dir': 5, 'reach_km': 950, 'observed': (NOW - dt.timedelta(minutes=8)).isoformat(), 'valid': (NOW + dt.timedelta(minutes=40)).isoformat()},
+        'kp_forecast': [{'t': (NOW + dt.timedelta(hours=3 * i)).strftime('%Y-%m-%dT%H:00:00Z'), 'kp': [3.0, 3.33, 2.67, 2.33, 2.0, 2.0, 2.33, 2.0][i], 'kind': 'predicted', 'scale': None} for i in range(8)],
         'calibration': None,
         'obs': {'id': 'EFRO', 'km': 8, 'at': (NOW - dt.timedelta(minutes=20)).isoformat(), 'wx': '', 'cloud': 0, 'clearLow': False, 'precip': False, 'fog': False, 'vis_m': 10000}}
 json.dump(data, open('/tmp/skymock.json', 'w'))
