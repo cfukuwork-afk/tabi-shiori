@@ -1,17 +1,37 @@
-import asyncio, json, urllib.request, base64, sys, math
+# Moodpeek の App Store 用スクリーンショット（1320×2868）。Web版の実際の画面＋見本データ（サーバーは使わず、ルートで差し替え）
+# 使い方：npx expo export --platform web --output-dir /tmp/nmweb → /tmp/nmweb を 8766 で配信 → python3 make_shots.py ja|en
+import asyncio, json, base64, sys, time, datetime
 from playwright.async_api import async_playwright
 LANG=sys.argv[1]; JA=LANG=='ja'
 ICON=base64.b64encode(open('/home/claude/tabi-shiori/nowmoji/assets/icon.png','rb').read()).decode()
-ART={m:base64.b64encode(open(f'/home/claude/tabi-shiori/nowmoji/assets/m/{m}.png','rb').read()).decode() for m in ['happy','miss','sleepy','work']}
-def call(t,m,p,b=None):
-    r=urllib.request.Request('http://127.0.0.1:3999'+p,method=m,data=json.dumps(b).encode() if b is not None else None,headers={'Content-Type':'application/json',**({'Authorization':'Bearer '+t} if t else {})})
-    return json.loads(urllib.request.urlopen(r).read())
-NAMES=['ゆき','れん','みお','そら','はる'] if JA else ['Yuki','Ren','Mio','Sora','Haru']
-G=('いつもの5人' if JA else 'Besties')
-POSTS=[('kao','sleepy','ねむい〜' if JA else 'so sleepy~'),('art','happy','テスト終わった！' if JA else 'exam done!'),('kao','eat','駅前のパン屋さん' if JA else 'found a cute bakery'),('art','miss',''),('kao','work','あと少し' if JA else 'almost there')]
-CAPS={'ja':[('いまの気分を','親しい人だけに'),('顔文字でも、','かわいいキャラでも'),('相手のロック画面に','そっと届く'),('落書きや写真も','四角いスタンプで'),('その日の流れは','カレンダーで'),('ホーム画面には','4人の気分を大きく')],
-      'en':[('Your mood right now,','only for close friends'),('Kaomoji or','cute characters'),('Lands quietly on','their lock screen'),('Doodles and photos','as square stickers'),('Look back on the day','in the calendar'),('Your home screen shows','4 friends up close')]}[LANG]
-COLS=[('#FF9A7A','#FFC2A8'),('#F7A8C4','#FFD3E2'),('#8FB8F0','#C9DDF7'),('#9AD6B8','#CDEBDC'),('#F5C26B','#FBE0AE'),('#B7A4F2','#DCD2FA')]
+now=int(time.time()*1000)
+N=(['ともや','さき','けん','みお','りく','ゆい','そら','はな','れん','あお'] if JA else ['You','Saki','Ken','Mio','Riku','Yui','Sora','Hana','Ren','Ao'])
+NAMES=N[1:]
+G='2年B組なかよし' if JA else 'Class B crew'
+me={"id":"me","name":N[0],"color":"#F27A5E"}
+COLS=["#6C9BD2","#5AA39B","#C98BB5","#D9A441","#8C9A5B","#7C6BC4","#D9727F","#4FA0B8","#B08455"]
+fr=[{"id":k,"name":n,"color":c} for k,n,c in zip("abcdefhij",NAMES,COLS)]
+def P(id,f,mood,kao,word,ago,fu=None):
+    d={"id":id,"g":"g1","from":f,"kind":"kao","mood":mood,"kao":kao,"word":word,"img":None,"at":now-ago*60000}
+    if fu: d["fu"]=now+fu*60000
+    return d
+W=(lambda j,e: j if JA else e)
+latest={"a":P("p1","a","work","(ง`ω´)ง",W("作業中 〜16:10","Focusing till 4:10"),20,38),"b":P("p2","b","work","(ง`ω´)ง",W("作業中 〜15:55","Focusing till 3:55"),5,23),
+ "c":P("p3","c","eat","(*´ч`*)",W("駅前のパン屋さん","cute bakery!"),50),"d":P("p6","d","happy","(*´▽`*)",W("テスト終わった！","exam done!"),3),
+ "me":P("p4","me","tired","(´-ω-`)",W("テスト前で死んでる","exam tomorrow…"),40),"e":P("p7","e","happy","(๑˃ᴗ˂)","",8),"f":P("p8","f","sleepy","(-_-)zzz","",60),
+ "h":P("p9","h","eat","(*´ч`*)","",70),"i":P("p10","i","free","(´ー`)","",120),"j":P("p11","j","sad","(´；ω；`)","",200)}
+latest["d"]["re"]=[{"u":"me","r":0}]
+latest["me"]["rp"]=[{"u":"a","t":W("一緒にがんばろ！","let's do this!"),"at":now-30*60000},{"u":"c","t":W("ノート貸すよ〜","you can borrow my notes"),"at":now-12*60000},{"u":"e","t":W("終わったらカラオケね","karaoke after?"),"at":now-3*60000}]
+SY={"me":{**me,"lang":LANG,"plus":False},"groups":[{"id":"g1","name":G,"code":"ABCD1234","owner":"me","members":[me]+fr,"latest":latest,"createdAt":now},{"id":"g2","name":W("家族","Family"),"code":"EFGH","owner":"me","members":[me],"latest":{},"createdAt":now}],"blocked":[],"serverTime":now}
+hist=[]
+for dd in range(0,12):
+    for k,(u,kao,mood) in enumerate([("a","(´-ω-`)zz","sleepy"),("b","(*´▽`*)","happy"),("c","(*´ч`*)","eat"),("me","(ง`ω´)ง","work"),("d","(๑˃ᴗ˂)","happy")]):
+        hist.append({"id":f"h{dd}{k}","g":"g1","from":u,"kind":"kao","mood":mood,"kao":kao,"word":"","img":None,"at":now-dd*86400000-k*3600000})
+days=sorted({datetime.datetime.fromtimestamp(h["at"]/1000).strftime("%Y-%m-%d") for h in hist})
+H={"posts":hist,"days":days,"users":{u["id"]:u for u in [me]+fr}}
+CAPS={'ja':[('友だちのいまの気分を','ロック画面でのぞける'),('親しい人だけの','気分シールの部屋'),('作業中も見せ合える','一緒ならがんばれる'),('ひとことだけ返せる','チャットより気楽'),('顔文字や落書きで','いまの気分を送る'),('その日の流れは','カレンダーで見返せる')],
+      'en':[("Peek at your friends' moods",'right on your lock screen'),('A tiny room of mood stickers','just for close friends'),('Show when you are focusing','and get it done together'),('Reply in a few words','no chat pressure'),('Kaomoji or doodles,','send how you feel'),("Look back on the day's flow",'in the calendar')]}[LANG]
+BG=[('#FFE14D','#FFB23D'),('#FF7AC8','#FF4F7B'),('#2FD39A','#1FA58A'),('#4DA8FF','#6C6BFF'),('#FF9F2E','#FF6B4A'),('#8B6CFF','#5A4BD6')]
 FONT="Inter,'Noto Sans CJK JP',sans-serif"
 KF="'Noto Sans CJK JP',sans-serif"
 
@@ -41,7 +61,7 @@ def kaobox(k,size):
 
 def lockscreen():
     you='あなた' if JA else 'You'
-    date='11月25日 水曜日' if JA else 'Wednesday, November 25'
+    date='12月10日 木曜日' if JA else 'Thursday, December 10'
     fit=lambda k,w,mx:min(mx,w*.94/sum(1 if ord(ch)>0x2000 else .62 for ch in k))
     cells=[(you,KAO['miss']),(NAMES[2],KAO['eat']),(NAMES[1],KAO['work'])]
     rect=''.join(f'<div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px"><div style="height:20px;display:flex;align-items:center;font:800 {fit(k,44,14):.1f}px {KF};white-space:nowrap">{k}</div><div style="font:600 10px {FONT}">{n}</div></div>' for n,k in cells)
@@ -57,97 +77,42 @@ def lockscreen():
 {circ(you,KAO['miss'])}{circ(NAMES[1],KAO['work'])}</div>
 <div style="position:absolute;left:46px;right:46px;bottom:46px;display:flex;justify-content:space-between">{btn(torch)}{btn(cam)}</div>{indicator(True)}"""
 
-APPS_JA=['カメラ','写真','マップ','天気','時計','メモ','Moodpeek','設定']
-APPS_EN=['Camera','Photos','Maps','Weather','Clock','Notes','Moodpeek','Settings']
-GLYPH=['<circle cx="12" cy="13" r="5" fill="none" stroke="#fff" stroke-width="2"/><rect x="4" y="7" width="16" height="12" rx="3" fill="none" stroke="#fff" stroke-width="2"/>',
- '<circle cx="12" cy="12" r="6" fill="#fff" opacity=".9"/>','<path d="M5 18l4-12 6 8 4-6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
- '<circle cx="10" cy="10" r="4" fill="#FFD45C"/><path d="M8 17h9a3 3 0 0 0 0-6 4 4 0 0 0-7.6 1A2.5 2.5 0 0 0 8 17z" fill="#fff"/>','<circle cx="12" cy="12" r="7" fill="none" stroke="#fff" stroke-width="2"/><path d="M12 8v4l3 2" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/>',
- '<rect x="6" y="5" width="12" height="14" rx="2" fill="#fff"/><path d="M8.5 9h7M8.5 12h7M8.5 15h4" stroke="#C9A95B" stroke-width="1.5"/>','', '<circle cx="12" cy="12" r="3" fill="none" stroke="#fff" stroke-width="2"/><path d="M12 4v2.5M12 17.5V20M4 12h2.5M17.5 12H20M6.3 6.3l1.8 1.8M15.9 15.9l1.8 1.8M6.3 17.7l1.8-1.8M15.9 8.1l1.8-1.8" stroke="#fff" stroke-width="2" stroke-linecap="round"/>']
-BGS=['linear-gradient(#5d5d66,#3a3a42)','linear-gradient(#ffb36b,#f06d8c)','linear-gradient(#6fd1a0,#3c9bd6)','linear-gradient(#5aa7f0,#2f6fd6)','linear-gradient(#3a3a42,#1c1c22)','linear-gradient(#ffe48a,#f7c948)','','linear-gradient(#9aa0a8,#6a7079)']
-def icon(i,label):
-    if i==6: inner=f'<img src="data:image/png;base64,{ICON}" style="width:62px;height:62px;border-radius:14px;display:block">'
-    else: inner=f'<div style="width:62px;height:62px;border-radius:14px;background:{BGS[i]};display:flex;align-items:center;justify-content:center"><svg width="34" height="34" viewBox="0 0 24 24">{GLYPH[i]}</svg></div>'
-    lab=f'<div style="font:500 11.5px {FONT};color:#fff;margin-top:5px;text-shadow:0 1px 2px rgba(0,0,0,.25)">{label}</div>' if label else ''
-    return f'<div style="display:flex;flex-direction:column;align-items:center;width:72px">{inner}{lab}</div>'
 
-def homescreen():
-    you='あなた' if JA else 'You'
-    fr=[(NAMES[0],PEOPLE[0][1],KAO['sleepy'],'たった今' if JA else 'just now'),(NAMES[2],PEOPLE[2][1],KAO['eat'],'12分前' if JA else '12m ago'),(NAMES[1],PEOPLE[1][1],'ART','1時間前' if JA else '1h ago'),(NAMES[3],PEOPLE[3][1],KAO['work'],'3時間前' if JA else '3h ago')]
-    def cell(n,c,k,t):
-        box=f'<img src="data:image/png;base64,{ART["happy"]}" style="width:54px;height:54px">' if k=='ART' else kaobox(k,72)
-        return f'<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><div style="width:100%;height:66px;border-radius:15px;background:{tint(c)};display:flex;align-items:center;justify-content:center;overflow:hidden">{box}</div><div style="font:800 12px {FONT};color:{c}">{n}</div><div style="font:500 9.5px {FONT};color:#8A8396">{t}</div></div>'
-    med=f"""<div style="position:absolute;left:20px;right:20px;top:68px;height:170px;border-radius:24px;background:#FFFDF8;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:13px 14px;box-sizing:border-box">
-<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><div style="font:800 13px {FONT};color:#8A8396">{G}</div><div style="display:flex;align-items:center;gap:4px;border-radius:99px;background:{tint('#7C6BC4')};padding:2px 8px"><span style="font:800 10px {KF};color:#2B2633">{KAO['miss']}</span><span style="font:700 9.5px {FONT};color:#2B2633">{you}</span></div></div>
-<div style="display:flex;gap:8px">{''.join(cell(*x) for x in fr)}</div></div>"""
-    small=f"""<div style="position:absolute;left:20px;top:258px;width:170px;height:170px;border-radius:24px;background:{tint(PEOPLE[3][1],.22)};box-shadow:0 8px 24px rgba(0,0,0,.18);padding:13px;box-sizing:border-box;display:flex;flex-direction:column">
-<div style="font:800 14px {FONT};color:{PEOPLE[3][1]}">{NAMES[3]}</div><div style="flex:1;display:flex;align-items:center;justify-content:center"><img src="data:image/png;base64,{ART['miss']}" style="width:86px;height:86px"></div><div style="font:500 12px {KF};color:#2B2633">{'早く会いたいな' if JA else 'see you soon!'}</div><div style="font:500 10px {FONT};color:#8A8396">21:05</div></div>"""
-    labels=APPS_JA if JA else APPS_EN
-    grid=''.join(icon(i,labels[i]) for i in [0,1,2,3])
-    grid2=''.join(icon(i,labels[i]) for i in [4,5])
-    dock=''.join(icon(i,'') for i in [7,6,1,0])
-    return f"""{WALL}{status(True)}{med}{small}
-<div style="position:absolute;left:206px;top:262px;display:grid;grid-template-columns:repeat(2,72px);gap:18px 10px">{grid2}{icon(6,labels[6])}{icon(7,labels[7])}</div>
-<div style="position:absolute;left:23px;right:23px;top:456px;display:flex;justify-content:space-between">{grid}</div>
-<div style="position:absolute;left:50%;transform:translateX(-50%);bottom:128px;padding:7px 14px;border-radius:99px;background:rgba(255,255,255,.22);backdrop-filter:blur(20px);color:#fff;font:600 13px {FONT};display:flex;gap:5px;align-items:center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l5 5" stroke-linecap="round"/></svg>{'検索' if JA else 'Search'}</div>
-<div style="position:absolute;left:12px;right:12px;bottom:12px;height:96px;border-radius:34px;background:rgba(255,255,255,.22);backdrop-filter:blur(24px);display:flex;align-items:center;justify-content:space-around">{dock}</div>{indicator(True)}"""
-
-def frame(inner, bg='#FFF6EE'):
-    return f"""<div style="position:absolute;left:50%;top:198px;transform:translateX(-50%) scale(.8667);transform-origin:top center;width:390px;height:844px;border-radius:58px;padding:11px;background:#1C1A20;box-shadow:0 24px 60px rgba(60,30,30,.35),inset 0 0 0 2px #3a3640">
+def frame(inner, bg='#0B0A0F'):
+    return f"""<div style="position:absolute;left:50%;top:198px;transform:translateX(-50%) scale(.8667);transform-origin:top center;width:390px;height:844px;border-radius:58px;padding:11px;background:#1C1A20;box-shadow:0 24px 60px rgba(0,0,0,.35),inset 0 0 0 2px #3a3640">
 <div style="position:relative;width:390px;height:844px;border-radius:48px;overflow:hidden;background:{bg}">{inner}</div></div>"""
-
 async def run():
     async with async_playwright() as p:
         b=await p.chromium.launch()
         ctx=await b.new_context(viewport={'width':390,'height':797},device_scale_factor=3,locale='ja-JP' if JA else 'en-US')
+        async def route(r):
+            u=r.request.url
+            if '/v1/wait' in u: await r.fulfill(status=200, body=json.dumps({"v":1,"changed":False}), content_type='application/json')
+            elif '/history' in u: await r.fulfill(status=200, body=json.dumps(H), content_type='application/json')
+            elif '/v1/' in u: await r.fulfill(status=200, body=json.dumps(SY), content_type='application/json')
+            else: await r.continue_()
+        await ctx.route('**/*', route)
         pg=await ctx.new_page()
-        await pg.goto('http://127.0.0.1:8088/'); await pg.wait_for_timeout(2000)
-        await pg.fill('input','あなた' if JA else 'Me'); await pg.get_by_role('button',name='はじめる' if JA else 'Get started').click(); await pg.wait_for_timeout(1200)
-        auth=await pg.evaluate("localStorage.getItem('nm.auth.v1')")
-        r=call(auth,'POST','/v1/groups',{'name':G}); code=r['group']['code']; gid=r['group']['id']
-        mine=call(auth,'POST',f'/v1/groups/{gid}/posts',{'kind':'kao','mood':'happy','word':'おはよ' if JA else 'morning'})['post']['id']
-        friend_posts=[]
-        for i,(n,(k,m,w)) in enumerate(zip(NAMES[:4],POSTS[:4])):
-            u=call(None,'POST','/v1/register',{'name':n,'lang':LANG}); tk=u['uid']+'.'+u['token']
-            call(tk,'POST','/v1/join',{'code':code}); friend_posts.append(call(tk,'POST',f'/v1/groups/{gid}/posts',{'kind':k,'mood':m,'word':w})['post']['id'])
-            # 友だちから自分の気分にリアクション（新機能）
-            if i in (1,2): call(tk,'POST',f'/v1/groups/{gid}/react',{'post':mine,'r':[0,5][i-1]})
-        # 自分からも友だちの気分にリアクション
-        call(auth,'POST',f'/v1/groups/{gid}/react',{'post':friend_posts[0],'r':2})
-        await pg.evaluate("localStorage.setItem('nm.wguide.v1','done')")  # ウィジェットの案内は消して撮る
-        await pg.reload(); await pg.wait_for_timeout(2500)
-        await pg.screenshot(path='/tmp/s1.png')
-        await pg.get_by_text('キャラ' if JA else 'Character',exact=True).click(); await pg.wait_for_timeout(300)
-        await pg.get_by_label('会いたい' if JA else 'Miss you').click(); await pg.wait_for_timeout(500)
-        await pg.screenshot(path='/tmp/s2.png')
-        await pg.get_by_text('落書き' if JA else 'Doodle',exact=True).click(); await pg.wait_for_timeout(500)
-        box=await pg.locator('svg').last.bounding_box()
-        cx,cy=box['x']+box['width']*0.32,box['y']+box['height']*0.5
-        pts=[(cx+16*math.sin(t)**3*3.2, cy-(13*math.cos(t)-5*math.cos(2*t)-2*math.cos(3*t)-math.cos(4*t))*3.2) for t in [i/40*2*math.pi for i in range(41)]]
-        await pg.mouse.move(*pts[0]); await pg.mouse.down()
-        for q in pts[1:]: await pg.mouse.move(*q)
-        await pg.mouse.up()
-        await pg.locator('[aria-label="'+('ペン' if JA else 'Pen')+'"]').nth(1).click()
-        cx2=box['x']+box['width']*0.68
-        for (x0,y0,x1,y1) in [(-30,-14,-30,-6),(20,-14,20,-6)]:
-            await pg.mouse.move(cx2+x0,cy+y0); await pg.mouse.down(); await pg.mouse.move(cx2+x1,cy+y1,steps=4); await pg.mouse.up()
-        await pg.mouse.move(cx2-38,cy+14); await pg.mouse.down()
-        for i in range(21):
-            t=i/20; await pg.mouse.move(cx2-38+76*t, cy+14+28*math.sin(math.pi*t))
-        await pg.mouse.up(); await pg.wait_for_timeout(400)
-        await pg.screenshot(path='/tmp/s4.png')
-        await pg.get_by_label('その日の流れ' if JA else 'The day’s flow').click(); await pg.wait_for_timeout(1500)
-        await pg.screenshot(path='/tmp/s5.png')
+        await pg.goto('http://localhost:8766/')
+        await pg.evaluate("([s,l])=>{localStorage.setItem('nm.auth.v1','u.t');localStorage.setItem('nm.sync.v1',JSON.stringify(s));localStorage.setItem('nm.wguide.v1','done');localStorage.setItem('nm_lang',l)}",[SY,LANG])
+        async def fresh():
+            await pg.reload(); await pg.wait_for_timeout(2500)
+        await fresh(); await pg.screenshot(path='/tmp/m2.png')
+        await pg.get_by_label(W('作業する','Focus'),exact=True).first.click(); await pg.wait_for_timeout(1200); await pg.screenshot(path='/tmp/m3.png')
+        await fresh(); await pg.mouse.click(288,320); await pg.wait_for_timeout(1000)
+        await pg.get_by_placeholder(W('ひとこと返す（相手にだけ届く）','Reply in a few words (only they see it)')).fill(W('無理しないでね','take it easy!')); await pg.wait_for_timeout(500); await pg.screenshot(path='/tmp/m4.png')
+        await fresh(); await pg.get_by_label(W('送る','Send'),exact=True).first.click(); await pg.wait_for_timeout(1200); await pg.screenshot(path='/tmp/m5.png')
+        await fresh(); await pg.get_by_label(W('その日の流れ',"The day’s flow"),exact=True).first.click(); await pg.wait_for_timeout(1500); await pg.screenshot(path='/tmp/m6.png')
         pg2=await b.new_page(viewport={'width':440,'height':956},device_scale_factor=3)
         for i,(t1,t2) in enumerate(CAPS):
-            c1,c2=COLS[i]
-            if i in (0,1,3,4):
-                img=base64.b64encode(open(f'/tmp/s{i+1}.png','rb').read()).decode()
-                inner=f'{status(False)}<img src="data:image/png;base64,{img}" style="position:absolute;left:0;top:47px;width:390px;height:797px">{indicator(False)}'
-                screen=frame(inner)
-            elif i==2: screen=frame(lockscreen(),'#000')
-            else: screen=frame(homescreen(),'#000')
-            html=f"""<html><body style="margin:0;width:440px;height:956px;overflow:hidden;position:relative;background:linear-gradient(180deg,{c1},{c2});font-family:'Noto Sans CJK JP',sans-serif;">
-<div style="text-align:center;padding-top:48px;color:#fff;font-weight:900;text-shadow:0 2px 10px rgba(80,40,30,.18)"><div style="font-size:27px;line-height:1.35">{t1}</div><div style="font-size:{'31' if len(t2)>16 else '35'}px;line-height:1.3;padding:0 14px">{t2}</div></div>{screen}</body></html>"""
+            c1,c2=BG[i]
+            if i==0: screen=frame(lockscreen(),'#000')
+            else:
+                img=base64.b64encode(open(f'/tmp/m{i+1}.png','rb').read()).decode()
+                screen=frame(f'{status(True)}<img src="data:image/png;base64,{img}" style="position:absolute;left:0;top:47px;width:390px;height:797px">{indicator(True)}')
+            ink='#141217' if i in (0,4) else '#fff'
+            html=f"""<html><body style="margin:0;width:440px;height:956px;overflow:hidden;position:relative;background:linear-gradient(170deg,{c1},{c2});font-family:'Noto Sans CJK JP',sans-serif;">
+<div style="text-align:center;padding-top:46px;color:{ink};font-weight:900;letter-spacing:-.5px"><div style="font-size:26px;line-height:1.35">{t1}</div><div style="font-size:{'30' if len(t2)>18 else '35'}px;line-height:1.3;padding:0 14px">{t2}</div></div>{screen}</body></html>"""
             await pg2.set_content(html); await pg2.wait_for_timeout(400)
             await pg2.screenshot(path=f'/home/claude/tabi-shiori/nowmoji/store/{LANG}_{i+1}.png')
         await b.close()
