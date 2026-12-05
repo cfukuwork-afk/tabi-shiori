@@ -68,7 +68,7 @@ export const EXP_CATS: { id: ExpenseCat; icon: string }[] = [
 /** 旅行中の出費 */
 export type Expense = { id: string; title: string; cat: ExpenseCat; amount: number; currency: string; date: string; paidBy?: string; splitWith?: string[]; rate?: number; photo?: string; u?: number; addBy?: string; by?: string }; // addBy・by：共有した旅で、追加した人・最後に変えた人（メンバーのid）
 /** あとで確認する読み取り（読めなかったメール・画像） */
-export type InboxItem = { id: string; text?: string; image?: string; at: number; u?: number };
+export type InboxItem = { id: string; text?: string; image?: string; file?: { name: string; uri: string; mime?: string }; at: number; u?: number };
 /** 持ち物・お土産 */
 export type CheckItem = { id: string; text: string; done: boolean; kind?: 'gift'; who?: string; photo?: string; u?: number };
 

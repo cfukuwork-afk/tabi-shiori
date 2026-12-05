@@ -43,7 +43,7 @@ export default {
   edit: '편집', detail: '예약', addTitle: '예약 추가', nights: '{n}박', rateNote: '최신 환율로 자동 환산', defaultPack: '여권,항공권·예약 사본,신용카드,현지 통화,휴대폰 충전기,변환 플러그,보조 배터리,eSIM·SIM 카드,상비약,갈아입을 옷',
   emptyPlan: '아직 일정이 없어요', settled: '정산할 필요가 없어요', whoPays: '누가 누구에게 줄까', paidCol: '낸 돈', shareCol: '부담', details: '내역', cancelled: '취소됨', undoCancel: '되돌리기',
   readCancel: '같은 예약 번호의 예약을 취소됨으로 바꿔요. 저장하면 반영돼요', readUpdate: '같은 예약 번호의 예약이 있어 새 내용으로 덮어써요. 확인하고 저장하세요', readCancelNew: '취소 안내 같아요. 취소됨으로 저장할 수 있어요',
-  later: '나중에 확인 (확인 대기로)', keepInInbox: '확인 대기로 두기', inbox: '확인 대기', inboxHint: '읽지 못한 메일과 스크린샷이에요. 눌러서 고치면 예약이 돼요', multiFound: '이 메일에는 항공편이 {{n}}개 있어요', multiAdd: '{{n}}개 항공편 모두 추가', multiOne: '아래 양식은 첫 번째 항공편이에요. 하나만 추가하려면 그대로 저장하세요', screenshot: '스크린샷',
+  later: '나중에 확인 (확인 대기로)', keepInInbox: '확인 대기로 두기', inbox: '확인 대기', inboxHint: '읽지 못한 메일과 스크린샷이에요. 눌러서 고치면 예약이 돼요', multiFound: '이 메일에는 예약이 {{n}}개 있어요', multiAdd: '{{n}}개 모두 추가', multiOne: '아래 양식은 첫 번째 예약이에요. 하나만 추가하려면 그대로 저장하세요', screenshot: '스크린샷',
   sendPdf: '일정표를 PDF로 보내기·인쇄', settleWebHint: '여행을 공유하면 앱이 없는 사람도 웹에서 정산을 볼 수 있어요', backup: '백업', backupHint: '여행과 사진을 파일 하나로 저장해요. 기기를 바꾸거나 앱을 지웠을 때 불러오면 복원돼요',
   backupSave: '내보내기', backupLoad: '불러오기', restored: '여행 {n}개를 불러왔어요', backupErr: '파일을 읽을 수 없었어요', receipt: '영수증 찍기', receiptHint: '오른쪽 버튼으로 영수증을 찍으면 금액을 읽어요 (길게 눌러 사진에서 선택)',
   receiptOk: '영수증을 읽었어요. 다르면 고치고 +를 누르세요', rateManual: '(직접 입력한 환율)', rateAuto: '(비우면 자동 환율)', rate: '환율', affNote: '예약 사이트가 열려요 (제휴 링크 포함)',

@@ -1,7 +1,8 @@
+const loadTs = (p, ts, fs) => { const cache = {}; const go = (file) => { if (cache[file]) return cache[file].exports; const m = { exports: {} }; cache[file] = m; const js = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: 1, target: 7 } }).outputText; new Function('require', 'module', 'exports', js)((x) => (x.startsWith('.') ? go(require('path').resolve(require('path').dirname(file), x) + '.ts') : {}), m, m.exports); return m.exports; }; return go(p); };
 const ts = require('../../node_modules/typescript');
 const fs = require('fs');
 const js = ts.transpileModule(fs.readFileSync(__dirname + '/../../src/parse.ts','utf8'), { compilerOptions: { module: 1, target: 7 } }).outputText;
-const m = { exports: {} }; new Function('require','module','exports', js)(() => ({}), m, m.exports);
+const m = { exports: {} }; m.exports = loadTs(SRC, ts, fs);
 const today = new Date('2026-12-05T12:00:00'); let ok=0,n=0;
 for (const c of require('./flights.js')) {
   const r = m.exports.parseBookings(c.text, today); const bad=[];

@@ -1,5 +1,6 @@
 // 予約メールやスクショの文字から、予約の中身を読み取る（ネットに送らず端末の中だけで）
 import { Booking, BookingType } from './data';
+import { airportCode, isAirportCode } from './airportNames';
 
 const MONTHS: Record<string, number> = {
   jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12,
@@ -39,7 +40,7 @@ export function findDates(text: string, today = new Date()): Found[] {
   let m: RegExpExecArray | null;
   const r1 = /(20\d{2})\s?[\/\-.年년]\s?(\d{1,2})\s?[\/\-.月월]\s?(\d{1,2})\s?[日일]?/g; // 2026-02-14 / 2026年2月14日
   while ((m = r1.exec(text))) add(+m[1], +m[2], +m[3], m.index);
-  const r2 = new RegExp(`(?<![\\d:])(\\d{1,2})(?:st|nd|rd|th|er|º)?\\.?(?:[\\s\\-]|de\\s)*${mon}\\.?,?(?:[\\s\\-]|de\\s)*(20\\d{2}|\\d{2}(?!\\d|:))?`, 'gi'); // 14 Feb 2026 / 24JUN26 / 15 de diciembre de 2026
+  const r2 = new RegExp(`(?<![\\d:])(\\d{1,2})(?:st|nd|rd|th|er|º)?\\.?(?:[\\s\\-]|de\\s)*${mon}\\.?,?(?:[\\s\\-]|de\\s)*(20\\d{2}|\\d{2}(?!\\d|:|[\\-/.]?\\s*[a-zà-ÿ]))?`, 'gi'); // 14 Feb 2026 / 24JUN26 / 15 de diciembre de 2026
   while ((m = r2.exec(text))) if (m[3] || !AMBIG_MON.has(m[2].toLowerCase())) add(m[3] ? +m[3] : null, MONTHS[m[2].toLowerCase()], +m[1], m.index);
   const r3 = new RegExp(`(?<![a-zà-ÿ])${mon}\\.?\\s+(\\d{1,2})(?!\\d|:)(?:st|nd|rd|th)?,?\\s*(20\\d{2})?`, 'gi'); // Feb 14, 2026
   while ((m = r3.exec(text))) if (m[3] || !AMBIG_MON.has(m[1].toLowerCase())) add(m[3] ? +m[3] : null, MONTHS[m[1].toLowerCase()], +m[2], m.index);
@@ -156,8 +157,8 @@ function findPriceRaw(text: string): { price?: number; currency?: string } {
 
 const KEYS: Record<BookingType, RegExp> = {
   flight: /(flight|boarding|airline|airways|搭乗|航空|便名|フライト|항공|탑승|航班|登机|出発空港|e-?ticket|terminal|gate|ryanair|easyjet|\bana\b|\bjal\b|lufthansa|emirates|peach|ピーチ|jetstar|ジェットスター|skymark|スカイマーク|zipair|airasia|vueling|wizz|klm|air france|united|delta|cathay|singapore airlines)/gi,
-  train: /(eurostar|train|rail|新幹線|기차|열차|ktx|高铁|火车|列車|特急|号車|coach \d|platform|trenitalia|sncf|renfe|deutsche bahn|\bdb\b|japan rail|jr|trainline|national rail|advance single|off-peak|anytime return|\bsingle\b|standard class|first class|railcard|乗車|のぞみ|ひかり|はやぶさ|えきねっと|ex予約)/gi,
-  bus: /(\bbus\b|coach|flixbus|national express|megabus|高速バス|夜行バス)/gi,
+  train: /(eurostar|train|rail|fahrkarte|hinfahrt|rückfahrt|rueckfahrt|\bzug\b|\bice\s?\d|\bic\s?\d|\bec\s?\d|\bhbf\b|hauptbahnhof|\bgleis\b|\bwagen\b|bahncard|jízdenk|\bvlak|nádraží|\bhl\.\s?n\.?|\beticket\b|\btgv\b|\bouigo|\bsncf|\birctc|\bpnr no|train no|高鐵|高铁|台灣高鐵|新幹線|기차|열차|ktx|高铁|火车|列車|特急|号車|coach \d|platform|trenitalia|sncf|renfe|deutsche bahn|\bdb\b|japan rail|jr|trainline|national rail|advance single|off-peak|anytime return|\bsingle\b|standard class|first class|railcard|乗車|のぞみ|ひかり|はやぶさ|えきねっと|ex予約)/gi,
+  bus: /(\bbus\b|coach|flixbus|national express|megabus|高速バス|夜行バス|autobus|\bbusem\b|regiojet bus|\bAN\b|zastávk|bus stop|busbahnhof|ZOB\b)/gi,
   hotel: /(hotel|ホテル|check-?in|チェックイン|check-?out|チェックアウト|booking\.com|airbnb|宿泊|泊|room|客室|hostel|ゲストハウス|旅館|expedia|agoda|hilton|marriott|hyatt|ihg|accor|for stay|宿泊施設|一休|ryokan|inn\b|nights?\b|호텔|체크인|체크아웃|숙소|숙박|酒店|飯店|入住|退房|民宿|hôtel|unterkunft|alojamiento|albergo|arriv[ée]e|nuits?\b|ibis|novotel|mercure|premier inn|travelodge)/gi,
   car: /(rental car|car hire|レンタカー|pick-?up|drop-?off|hertz|avis|europcar|sixt|enterprise|返却|受取|貸渡|貸出|車両クラス|car class|vehicle)/gi,
   ticket: /(ticket|チケット|入場|admission|museum|美術館|tour|ツアー|event|コンサート|concert|show|公演|klook|kkday|getyourguide|viator|tiqets|ユニバーサル|usj|ディズニー|disney|パス|利用日|入園|入館|テーマパーク|アクティビティ|activity|experience|skip-the-line)/gi,
@@ -185,8 +186,8 @@ const firstMatch = (text: string, re: RegExp) => {
 /** 予約番号（「予約番号」「Confirmation」「Booking reference」「PNR」の後ろ） */
 function findCode(text: string) {
   const label =
-    '(?:予約番号|予約コード|確認番号|予約確認番号|確認コード|予約ID|예약번호|예약 번호|訂位代號|訂位代号|预订编号|預訂編號|订单号|buchungscode|buchungsnummer|auftragsnummer|référence(?: de (?:réservation|dossier))?|code de réservation|num[ée]ro de r[ée]servation|n° de r[ée]servation|reservierungsnummer|número de reserva|localizador|código de reserva|clave de reservación|codice di prenotazione|booking id|order (?:reference|number|no\\.?)|itinerary(?: number| no\\.?| #)?|confirmation(?: number| code| no\\.?)?|booking (?:reference|ref\\.?|number|no\\.?|code)|reservation (?:number|code|no\\.?)|pnr|record locator)';
-  const re = new RegExp(label + '\\s*(?:\\([^)\\n]{1,12}\\))?\\s*[:：#]*\\s*([A-Za-z0-9][A-Za-z0-9\\-.]{3,18}[A-Za-z0-9])', 'gi');
+    '(?:予約番号|予約コード|確認番号|予約確認番号|確認コード|予約ID|예약번호|예약 번호|訂位代號|訂位代号|预订编号|預訂編號|订单号|buchungscode|buchungsnummer|auftragsnummer|référence(?: de (?:réservation|dossier))?|code de réservation|num[ée]ro de r[ée]servation|n° de r[ée]servation|reservierungsnummer|número de reserva|localizador|código de reserva|clave de reservación|codice di prenotazione|booking id|order (?:reference|number|no\\.?)|(?:individual |flight )?(?:reservation|booking) (?:code|ref(?:erence)?\\b\\.?)|buchungsreferenz|buchungscode|filekey|pnr no\\.?|bokningsreferens|bestillingsreferanse|bestillingsnummer|reservationsnummer|varausnumero|rezervační kód|kod rezerwacji|número de localizador|itinerary(?: number| no\\.?| #)?|confirmation(?: number| code| no\\.?)?|booking (?:reference|ref\\.?|number|no\\.?|code)|reservation (?:number|code|no\\.?)|pnr|record locator)';
+  const re = new RegExp(label + '\\s*(?:\\([^)\\n]{1,12}\\))?\\s*[:：#*\\s]*\\s*([A-Za-z0-9][A-Za-z0-9\\-.]{3,18}[A-Za-z0-9])', 'gi');
   let m: RegExpExecArray | null;
   while ((m = re.exec(text))) {
     const c = m[1];
@@ -198,6 +199,9 @@ function findCode(text: string) {
 
 /** テキスト → 予約の下書き（読み取れたところだけ） */
 export function parseBooking(text: string, today = new Date()): Partial<Booking> {
+  const sc = schemaBookings(text);
+  if (sc.length) return sc[0];
+  text = text.replace(/<<<SCHEMA[\s\S]*?SCHEMA>>>/g, '');
   // 全角の数字・英字・記号（ＯＣＲや日本のメールに多い）を半角に。かっこ等はそのまま
   const t = text
     .replace(/\r/g, '')
@@ -237,7 +241,7 @@ function stripForward(t: string) {
 }
 
 // 日付のそばにあると「予約の日」ではないことば（予約した日・キャンセル期限・支払い期限・転送日など）
-const NOISE = /(booked on|booking date|date booked|order date|issued|予約(?:受付)?日|申込日|受付日時|予約日時|発行日|購入日|cancel|キャンセル|取消|期限|deadline|until \d|by \d|payment|支払|お支払|due|réservé le|annul|storn|gebucht am)/i;
+const NOISE = /(booked on|booking date|date booked|date of (?:booking|change|issue|purchase)|issue date|order date|buchungsdatum|datum der buchung|ausstellungsdatum|fecha de (?:emisión|reserva)|date d'émission|発券日|issued|予約(?:受付)?日|申込日|受付日時|予約日時|発行日|購入日|cancel|キャンセル|取消|期限|deadline|until \d|by \d|payment|支払|お支払|due|réservé le|annul|storn|gebucht am)/i;
 // チェーンの名前（行にこれがあれば施設名の候補。所在地だけの名前の前に付ける）
 const BRANDS = ['premier inn', 'travelodge', 'holiday inn express', 'holiday inn', 'hilton garden inn', 'hampton by hilton', 'doubletree', 'hilton', 'marriott', 'courtyard', 'sheraton', 'westin', 'hyatt', 'ibis', 'novotel', 'mercure', 'pullman', 'sofitel', 'radisson', 'best western', 'crowne plaza', 'intercontinental', 'citizenm', 'motel one', 'moxy', 'hoxton', 'apa', 'アパホテル', '東横inn', '東横イン', 'ドーミーイン', 'ルートイン', 'スーパーホテル', 'リッチモンドホテル', '相鉄フレッサイン', 'ダイワロイネット', 'ヴィアイン', 'コンフォートホテル', 'カンデオ', 'ホテルグレイスリー', 'ハイアット', 'ヒルトン', 'マリオット'];
 const LOC_ONLY_BRANDS = ['premier inn', 'travelodge'];
@@ -335,16 +339,35 @@ function parseClean(t: string, subjects: string[], today: Date, force?: BookingT
     const air = [...t.matchAll(/\(([A-Z]{3})\)|\b([A-Z]{3})\s?(?:→|->|–|-|to|⇒|>)\s?([A-Z]{3})\b/g)];
     const codes: string[] = [];
     air.forEach((a) => [a[1], a[2], a[3]].forEach((c) => c && !codes.includes(c) && codes.push(c)));
+    // 表の PDF では「東京(羽田) HND 11:25」のようにコードだけ並ぶ
+    if (codes.length < 2) for (const m of t.matchAll(/(?<![A-Za-z])([A-Z]{3})(?![A-Za-z])/g)) if (isAirportCode(m[1]) && !/^(GBP|USD|EUR|JPY|PIN|THE|AND|FOR|VIA|NON|TAX|FEE|PNR|REF|SEAT)$/.test(m[1]) && !codes.includes(m[1])) codes.push(m[1]);
     if (codes[0]) out.from = codes[0];
     if (codes[1]) out.to = codes[1];
+    // コードがなければ「Departure: 12:55 Berlin-Tegel」「出発 羽田」「BERLIN TO AMSTERDAM」の空港名から
+    if (!out.to) {
+      const pl = flightPlaces(t);
+      if (!out.from && pl.from) out.from = pl.from;
+      if (pl.to && pl.to !== out.from) out.to = pl.to;
+    }
     out.title = fn ? `${fn[1]} ${fn[2]}` : undefined;
     const seat = firstMatch(t, /(?:seat|座席)\s*[:：]?\s*(\d{1,2}[A-K])/i);
     if (seat) out.seat = seat;
   } else if (type === 'train' || type === 'bus') {
     const route = t.match(/([A-Za-z぀-ヿ一-鿿 .'-]{2,30}?)\s*(?:→|->|⇒|–|to|発.*?)\s*([A-Za-z぀-ヿ一-鿿 .'-]{2,30})/);
-    if (route) ((out.from = cleanLine(route[1])), (out.to = cleanLine(route[2])));
+    const tidyStop = (x: string) => cleanLine(x).replace(/\s+(dep|arr|departs?|arrives?|ab|an|発|着)\.?$/i, '');
+    if (route) ((out.from = tidyStop(route[1])), (out.to = tidyStop(route[2])));
     const seat = firstMatch(t, /(?:seat|座席|coach|号車)\s*[:：]?\s*([0-9A-Z\- ]{1,10})/i);
     if (seat) out.seat = seat;
+    if (!out.from || !out.to) {
+      let f2: string | undefined, t2: string | undefined;
+      for (const l of t.split('\n')) {
+        const a = !f2 && l.match(/^\s*(?:from|boarding station|von|départ|origen|da|z|出発駅?|乗車駅)\s*[:：]\s*([^,\n]{2,50})/i);
+        if (a) f2 = cleanLine(a[1]);
+        const b = !t2 && l.match(/^\s*(?:to|nach|arrivée|destino|a|do|到着駅?|降車駅)\s*[:：]\s*([^,\n]{2,50})/i);
+        if (b) t2 = cleanLine(b[1]);
+      }
+      if (f2 && t2) ((out.from = f2), (out.to = t2));
+    }
     const brand = t.match(/\b(eurostar|tgv|ice|avanti|lner|gwr|trenitalia|frecciarossa|renfe|ave|flixbus|national express|megabus)\b/i);
     out.title = brand ? brand[1].replace(/\b\w/g, (c) => c.toUpperCase()) : firstMatch(t, /((?:のぞみ|ひかり|こだま|はやぶさ|さくら|みずほ)\s?\d+号)/);
   } else if (type === 'hotel') {
@@ -399,6 +422,7 @@ function hotelName(t: string, lines: string[], subjects: string[]): string | und
   const PHR = [
     /(?:confirmed|booking|reservation|stay)\s+(?:is confirmed\s+)?(?:at|for)\s+(.+?)(?:\s*(?:is confirmed|has been confirmed|[-–—|(]|$))/i,
     /(?:thank you for choosing|welcome to|your stay at|votre séjour (?:à|au)|ihr aufenthalt im)\s+(.+?)(?:[.!,]|$)/i,
+    /(?:your booked (?:house|hotel|property)|ihr gebuchtes (?:haus|hotel))\s+(.+)$/i,
     /[（(【]([^（）()【】]{2,40}(?:ホテル|旅館|イン|INN|荘|館|亭|リゾート|hotel|inn)[^（）()【】]{0,20})[）)】]/i,
     /(?:予約確認|ご予約確認|予約完了|予約確定)[\s:：]*([^\s【】].{1,40})$/,
     /(?:booking confirmation|reservation confirmation)\s*[-–—:]\s*(.+)$/i,
@@ -428,23 +452,40 @@ const LEG = /^\s*[【\[(（■●]?\s*(outbound|inbound|return(?:ing)?(?: flight
 
 /** 1通のメールに便がいくつもあるとき（往復・乗り継ぎ）、便ごとに分けて読む。1つなら parseBooking と同じ */
 export function parseBookings(text: string, today = new Date()): Partial<Booking>[] {
+  const sc = schemaBookings(text);
+  if (sc.length) return sc;
+  text = text.replace(/<<<SCHEMA[\s\S]*?SCHEMA>>>/g, '');
   const one = parseBooking(text, today);
+  if (one.type === 'train' || one.type === 'bus') {
+    const legs = timetableLegs(text, today);
+    if (legs.length) return legs.map((l, i) => ({ ...one, ...l, ...(i > 0 ? { price: undefined, currency: undefined } : {}) })).map((x) => (Object.keys(x).forEach((k) => (x as any)[k] === undefined && delete (x as any)[k]), x));
+    return [one];
+  }
   if (one.type !== 'flight') return [one];
   const t0 = text.replace(/\r/g, '').replace(/[０-９Ａ-Ｚａ-ｚ：／－．，＃＄]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/　/g, ' ');
   const { body, subjects } = stripForward(t0);
   const lines = body.split('\n');
   const near = (i: number) => lines.slice(Math.max(0, i - 2), i + 3).join('\n');
   // 便名らしいもの（近くに空港コードか時刻か「便名・Flight」がある）
-  const hits: { line: number; no: string }[] = [];
+  const hits: { line: number; no: string; air: string }[] = [];
+  const later: { line: number; no: string; air: string }[] = [];
   lines.forEach((l, i) => {
     for (const m of l.matchAll(FLT_ALL)) {
       const no = `${m[1]}${+m[2]}`;
-      const ctx = near(i);
-      if (!(/\([A-Z]{3}\)|\b[A-Z]{3}\b\s*(?:→|->|to|-)\s*|[01]?\d[:：][0-5]\d/.test(ctx) || /(便名|flight|vuelo|vol\b|flug)/i.test(ctx))) continue;
+      // 「T3 11:15」（ターミナルと時刻）は便名ではない
+      if (/^[:：]/.test(l.slice((m.index ?? 0) + m[0].length))) continue;
       if (/(terminal|ターミナル|gate|ゲート|seat|座席)\s*$/i.test(l.slice(0, m.index))) continue;
-      if (!hits.some((h) => h.no === no)) hits.push({ line: i, no });
+      const ctx = near(i);
+      const c = { line: i, no, air: m[1] };
+      if (!(/\([A-Z]{3}\)|\b[A-Z]{3}\b\s*(?:→|->|to|-)\s*|[01]?\d[:：][0-5]\d/.test(ctx) || /(便名|flight|vuelo|vol\b|flug)/i.test(ctx))) {
+        later.push(c);
+        continue;
+      }
+      if (!hits.some((h) => h.no === no)) hits.push(c);
     }
   });
+  // 近くに空港・時刻がなくても、同じ航空会社の便名がほかにあれば便名（表の PDF で列が分かれたとき）
+  for (const c of later) if (hits.some((h) => h.air === c.air && h.air.length === 2 && /[A-Z]{2}/.test(h.air)) && !hits.some((h) => h.no === c.no)) hits.push(c);
   if (hits.length < 2) return [one];
   hits.sort((a, b) => a.line - b.line);
   const hasDate = (i: number) => findDates(lines[i] ?? '', today).length > 0;
@@ -465,11 +506,165 @@ export function parseBookings(text: string, today = new Date()): Partial<Booking
   const out = starts.map((st, k) => {
     const seg = lines.slice(st, k + 1 < starts.length ? starts[k + 1] : undefined).join('\n');
     const p = parseClean(seg, [], today, 'flight');
+    // 便ごとの日付・時刻：便名の行 → その下 → その上 の順で（予約日や見出しの日付を拾わないように）
+    const segEnd = k + 1 < starts.length ? starts[k + 1] : lines.length;
+    const hl = hits[k].line;
+    const order = [hl, ...Array.from({ length: segEnd - hl - 1 }, (_, i) => hl + 1 + i), ...Array.from({ length: hl - st }, (_, i) => hl - 1 - i)];
+    for (const j of order) {
+      const ds = findDates(lines[j] ?? '', today).filter((d) => !NOISE.test(lines[j].slice(0, d.index)));
+      if (ds.length) { p.start = ds[0].date; break; }
+    }
+    const dep = order.find((j) => j >= hl && /(depart|dep\.|abflug|départ|salida|partenza|出発|ab\s)/i.test(lines[j] ?? '') && findTimes(lines[j]).length);
+    const anyT = order.find((j) => j >= hl && findTimes(lines[j] ?? '').length);
+    const tj = dep ?? anyT;
+    if (tj != null) p.startTime = findTimes(lines[tj])[0];
     if (!p.code && shared.code) p.code = shared.code;
     if (k > 0) (delete p.price, delete p.currency);
     else if (one.price != null) ((p.price = one.price), (p.currency = one.currency));
     return p;
   });
-  // 便名か日付が読めなかったら、分けずに1つで返す
-  return out.every((p) => p.title && p.start) ? out : [one];
+  // 表が列ごとに分かれた PDF：空港コード2つと時刻のある行が便の数だけあれば、順に当てる
+  const routeRows = lines
+    .map((l) => ({ l, cs: [...l.matchAll(/\(([A-Z]{3})\)|(?<![A-Za-z])([A-Z]{3})(?![A-Za-z])/g)].map((m) => m[1] ?? m[2]).filter((c) => isAirportCode(c)), tm: findTimes(l) }))
+    .filter((r) => r.cs.length >= 2 && r.tm.length && !hits.some((h) => r.l.replace(/\s/g, '').includes(h.no)));
+  if (routeRows.length === out.length)
+    out.forEach((p, i) => {
+      p.from = routeRows[i].cs[0];
+      p.to = routeRows[i].cs[1];
+      p.startTime = routeRows[i].tm[0];
+    });
+  // 便名と日付が読めた便だけ。2便に満たなければ分けずに1つで返す
+  const good = out.filter((p) => p.title && p.start);
+  return good.length >= 2 ? good : [one];
+}
+
+// 出発・到着の空港（名前 → 3文字コード。コードにできなければ名前のまま）
+const DEP_L = /(?:^|\s|\|)(?:departure|departing|departs?|dep\.?|from|abflug|von|départ|salida|partenza|vertrek|odlet|出発地?|搭乗地|出発空港)\s*[:：]\s*(.+)$|^\s*(?:departure|departs?|abflug|départ|salida|出発)\s+(.+)$/i;
+const ARR_L = /(?:^|\s|\|)(?:arrival|arriving|arrives?|arr\.?|to|ankunft|nach|arrivée|llegada|arrivo|aankomst|přílet|到着地?|到着空港)\s*[:：]\s*(.+)$|^\s*(?:arrival|arrives?|ankunft|arrivée|llegada|到着)\s+(.+)$/i;
+const placeOf = (raw?: string) => {
+  if (!raw) return undefined;
+  const x = raw
+    .replace(/\b\d{1,2}[:：h]\d{2}\s*(?:am|pm|uhr)?\b/gi, ' ')
+    .replace(/\(\s*\+\s*\d\s*(?:day)?\s*\)/gi, ' ')
+    .replace(/\b\d{1,2}[./]\d{1,2}[./]\d{2,4}\b|\b\d{1,2}\s*[A-Za-z]{3,9}\.?\s*(?:\d{2,4})?\b|20\d{2}年\d{1,2}月\d{1,2}日(?:\([^)]*\))?/g, ' ')
+    .replace(/,?\s*terminal.*$|ターミナル.*$/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (x.length < 3) return undefined;
+  return airportCode(x) ?? (x.length <= 40 ? x : undefined);
+};
+function flightPlaces(t: string): { from?: string; to?: string } {
+  const lines = t.split('\n');
+  let from: string | undefined, to: string | undefined;
+  for (const l of lines) {
+    if (!from) { const m = l.match(DEP_L); if (m) from = placeOf(m[1] ?? m[2]); continue; }
+    if (!to) { const m = l.match(ARR_L); if (m) to = placeOf(m[1] ?? m[2]); }
+  }
+  if (!from || !to) {
+    for (const l of lines) {
+      const m = l.match(/^\s*(?:non stop\s+)?([A-Za-zÀ-ÿ'., \-]{3,40}?)\s+(?:to|→|->|nach|à)\s+([A-Za-zÀ-ÿ'., \-]{3,40}?)\s*$/i);
+      if (m) {
+        const a = placeOf(m[1]), b = placeOf(m[2]);
+        if (a && b) return { from: a, to: b };
+      }
+    }
+  }
+  return { from, to };
+}
+
+// ドイツ・オーストリア・スイスの鉄道の時刻表（「駅名  28.12.  ab 15:52  19  ICE 943」「駅名  28.12.  an 20:09」）を区間ごとに
+const ROW = /^\s*(\S.*?\S)\s{2,}(\d{1,2})\.(\d{1,2})\.(\d{2,4})?\s+(ab|an|dep|arr)\.?\s+(\d{1,2}:\d{2})(.*)$/i;
+const PRODUCT = /\b((?:ICE|IC|EC|ECE|EN|NJ|RJX?|RE|RB|IRE|S|U|TGV|THA|ES|FR|Os|R|Ex|Sp|D|EST|WB|FLX)\s?\d{1,5})\b/;
+function timetableLegs(text: string, today: Date): Partial<Booking>[] {
+  const lines = text.replace(/\r/g, '').split('\n');
+  const full = findDates(text, today)[0];
+  const baseY = full ? +full.date.slice(0, 4) : today.getFullYear();
+  const baseM = full ? +full.date.slice(5, 7) : today.getMonth() + 1;
+  const rows = lines.map((l) => l.match(ROW)).filter(Boolean) as RegExpMatchArray[];
+  const out: Partial<Booking>[] = [];
+  for (let i = 0; i + 1 < rows.length; i++) {
+    const a = rows[i], b = rows[i + 1];
+    if (!/^(ab|dep)/i.test(a[5]) || !/^(an|arr)/i.test(b[5])) continue;
+    const m = +a[3], d = +a[2];
+    let y = a[4] ? (+a[4] < 100 ? 2000 + +a[4] : +a[4]) : baseY;
+    if (!a[4] && m < baseM - 6) y += 1;
+    const pad2 = (n: number) => String(n).padStart(2, '0');
+    const prod = a[7].match(PRODUCT)?.[1];
+    out.push({ type: 'train', from: a[1].trim(), to: b[1].trim(), start: `${y}-${pad2(m)}-${pad2(d)}`, startTime: a[6].padStart(5, '0'), endTime: b[6].padStart(5, '0'), ...(prod ? { title: prod.replace(/\s+/, ' ') } : {}) });
+  }
+  // 同じ区間の重複（乗客ごとに同じ表）を消す
+  return out.filter((x, i) => out.findIndex((y) => y.start === x.start && y.startTime === x.startTime && y.from === x.from) === i);
+}
+
+// メールに埋め込まれた予約データ（schema.org。航空会社・ホテル・予約サイトの多くが入れている）→ そのまま正確に
+const SC_TYPE: Record<string, BookingType> = { FlightReservation: 'flight', LodgingReservation: 'hotel', TrainReservation: 'train', BusReservation: 'bus', RentalCarReservation: 'car', FoodEstablishmentReservation: 'food', EventReservation: 'ticket', TaxiReservation: 'other', BoatReservation: 'other' };
+export function schemaBookings(text: string): Partial<Booking>[] {
+  const m = text.match(/<<<SCHEMA\n([\s\S]*?)\nSCHEMA>>>/);
+  if (!m) return [];
+  let list: any[] = [];
+  try {
+    list = JSON.parse(m[1]);
+  } catch {
+    return [];
+  }
+  const v = (x: any): string => (typeof x === 'string' ? x : x?.['@value'] ?? x?.name ?? '') || '';
+  // 「2027-03-04T20:15:00-08:00」のほか「02-02-2018 18:35」（日-月-年）のように書く会社もある
+  const iso = (x: any) => v(x).replace(/^(\d{2})[-.\/](\d{2})[-.\/](\d{4})/, '$3-$2-$1');
+  const day = (x: any) => (/^\d{4}-\d{2}-\d{2}/.test(iso(x)) ? iso(x).slice(0, 10) : undefined);
+  const hm = (x: any) => (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(iso(x)) ? iso(x).slice(11, 16) : undefined);
+  const place = (p: any) => p?.iataCode || p?.name || (typeof p?.address === 'string' ? p.address : p?.address?.addressLocality) || undefined;
+  const out: Partial<Booking>[] = [];
+  for (const r of list) {
+    const type = SC_TYPE[String(r?.['@type'])];
+    if (!type) continue;
+    const f = r.reservationFor || {};
+    const b: Partial<Booking> = { type };
+    const code = r.reservationNumber || r.reservationId;
+    if (code) b.code = String(code);
+    const price = r.totalPrice ?? r.price;
+    if (price != null && !isNaN(parseFloat(String(price)))) ((b.price = parseFloat(String(price).replace(/,/g, ''))), (b.currency = r.priceCurrency || undefined));
+    if (/cancel/i.test(String(r.reservationStatus || ''))) b.cancelled = true;
+    if (type === 'flight') {
+      const no = `${f.airline?.iataCode ?? ''} ${f.flightNumber ?? ''}`.trim();
+      if (no) b.title = no;
+      b.from = place(f.departureAirport);
+      b.to = place(f.arrivalAirport);
+      b.start = day(f.departureTime);
+      b.startTime = hm(f.departureTime);
+      b.endTime = hm(f.arrivalTime);
+      if (r.airplaneSeat) b.seat = String(r.airplaneSeat);
+    } else if (type === 'hotel') {
+      b.title = f.name;
+      b.from = typeof f.address === 'string' ? f.address : [f.address?.streetAddress, f.address?.addressLocality, f.address?.addressCountry?.name ?? f.address?.addressCountry].filter(Boolean).join(', ') || undefined;
+      b.start = day(r.checkinTime ?? r.checkinDate);
+      b.startTime = hm(r.checkinTime);
+      b.end = day(r.checkoutTime ?? r.checkoutDate);
+    } else if (type === 'train' || type === 'bus') {
+      b.title = [f.trainCompany?.name ?? f.busCompany?.name ?? f.provider?.name, f.trainNumber ?? f.busNumber].filter(Boolean).join(' ') || undefined;
+      b.from = place(f.departureStation ?? f.departureBusStop);
+      b.to = place(f.arrivalStation ?? f.arrivalBusStop);
+      b.start = day(f.departureTime);
+      b.startTime = hm(f.departureTime);
+      b.endTime = hm(f.arrivalTime);
+      const seat = r.reservedTicket?.ticketedSeat;
+      if (seat) b.seat = [seat.seatSection, seat.seatNumber].filter(Boolean).join(' ');
+    } else if (type === 'car') {
+      b.title = r.provider?.name ?? f.rentalCompany?.name ?? f.name;
+      b.from = place(r.pickupLocation);
+      b.to = place(r.dropoffLocation);
+      b.start = day(r.pickupTime);
+      b.startTime = hm(r.pickupTime);
+      b.end = day(r.dropoffTime);
+      b.endTime = hm(r.dropoffTime);
+    } else {
+      b.title = f.name;
+      b.from = place(f.location ?? f);
+      b.start = day(r.startTime ?? f.startDate);
+      b.startTime = hm(r.startTime ?? f.startDate);
+    }
+    Object.keys(b).forEach((k) => ((b as any)[k] === undefined || (b as any)[k] === '') && delete (b as any)[k]);
+    if (b.start) out.push(b);
+  }
+  // 乗客ごとに同じ便が並ぶので、同じ予定は1つに
+  return out.filter((x, i) => out.findIndex((y) => y.type === x.type && y.start === x.start && y.startTime === x.startTime && y.title === x.title && y.from === x.from) === i);
 }

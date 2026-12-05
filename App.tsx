@@ -91,7 +91,7 @@ import { parseBooking, parseBookings } from './src/parse';
 import { CURRENCIES, CUR_COUNTRIES, findCurrency } from './src/currencies';
 import { C, applyTheme, cleanNum, isDark, shadow } from './src/theme';
 import { restyleMap } from './src/MapTab';
-import { ocrAvailable, recognizeReceipt } from './modules/receipt-ocr';
+import { ocrAvailable, recognizeReceipt, pdfText } from './modules/receipt-ocr';
 import { askPermission, pushToken, rescheduleAll } from './src/notify';
 import { toMyTime, tzToMyTime, localToDate } from './src/airports';
 import { Directory, File as FSFile, Paths } from 'expo-file-system';
@@ -115,7 +115,7 @@ import { pickAnyFile, shareTextFile } from './src/files';
 import { fixLocal, localExists } from './src/localpath';
 import { openPdf, PdfHost } from './src/PdfViewer';
 import { buildIcs } from './src/ics';
-import { mailAddress, fetchMail, ackMail, pickTripFor, mailText } from './src/mailin';
+import { mailAddress, fetchMail, ackMail, pickTripFor, mailText, mailPdfs } from './src/mailin';
 import * as Sharing from 'expo-sharing';
 import Constants from 'expo-constants';
 import { activityLinks, airhelpLink, carLinks, esimLinks, flightLinks, hotelLinks, inspireLinks, luggageLinks, transferLinks, FindLink } from './src/affiliate';
@@ -530,8 +530,10 @@ function Main() {
           await ackMail(m.id);
           continue;
         }
-        const item = { id: 'm_' + m.id, text: mailText(m), at: m.at };
-        let id = pickTripFor(cur, item.text, todayStr());
+        // 添付の PDF（e チケットなど）も読んで、本文に足す
+        const pdf = await mailPdfs(m);
+        const item: InboxItem = { id: 'm_' + m.id, text: [mailText(m), pdf.text].filter(Boolean).join('\n\n'), at: m.at, ...(pdf.file ? { file: pdf.file } : {}) };
+        let id = pickTripFor(cur, item.text ?? "", todayStr());
         if (!id) {
           const tr: Trip = {
             id: uid(),
@@ -633,7 +635,7 @@ function Main() {
           onAddPlan={(d, extra) => setAdding({ tripId: trip.id, initial: { planDate: d, ...(extra ?? {}) } })}
           onShare={() => setSharing(trip.id)}
           onOpen={(b) => setDetail({ tripId: trip.id, id: b.id })}
-          onInbox={(it) => setAdding({ tripId: trip.id, initial: { text: it.text, image: it.image, inboxId: it.id } })}
+          onInbox={(it) => setAdding({ tripId: trip.id, initial: { text: it.text, image: it.image, inboxId: it.id, file: it.file } })}
         />
       ) : (
         <Home
@@ -3832,11 +3834,11 @@ function AddBookingSheet({
   }, [b.price]);
   // 1通に便がいくつもある（往復・乗り継ぎ）ときは、便ごとにまとめて追加できるようにする
   const [multi, setMulti] = useState<Partial<Booking>[] | null>(null);
-  const applyParsed = (raw: string, photo?: string) => {
+  const applyParsed = (raw: string, photo?: string, file?: TicketFile) => {
     setSrc({ text: photo ? undefined : raw, image: photo });
     const list = edit ? [parseBooking(raw)] : parseBookings(raw);
-    setMulti(list.length > 1 && onSaveMany ? list : null);
-    applyFields(list[0], photo);
+    setMulti(list.length > 1 && onSaveMany ? list.map((p) => (file ? { ...p, files: [file] } : p)) : null);
+    applyFields(list[0], photo, file);
   };
   const applyFields = (p: Partial<Booking>, photo?: string, file?: TicketFile) => {
     const addFile = (fs?: TicketFile[]) => (file ? [...(fs ?? []), file] : fs);
@@ -3875,13 +3877,21 @@ function AddBookingSheet({
     setMode('form');
   };
   // 搭乗券（.pkpass）・PDFのチケット
-  const readFile = async (f: { name: string; uri: string; mime?: string }) => {
+  const readFile = async (f: { name: string; uri: string; mime?: string }, extra?: string) => {
     const uri = keepFile(f.uri, f.name);
     const file: TicketFile = { name: f.name, uri, mime: f.mime };
     if (isPkpass(f.name, f.mime)) {
       const p = await readPkpass(uri);
       if (p) return applyFields(p, undefined, file);
     }
+    // PDF：中の文字を読んで予約にする（文字のない PDF は画像にして読む。iPhone の中だけで処理）
+    if (isPdf(f.name, f.mime)) {
+      setBusy(true);
+      const txt = await pdfText(fixLocal(uri)).catch(() => null);
+      setBusy(false);
+      if (txt && txt.trim().length >= 20) return applyParsed(extra ? extra + '\n' + txt : txt, undefined, file);
+    }
+    if (extra) return applyParsed(extra, undefined, file);
     setB((x) => ({ ...x, files: [...(x.files ?? []), file] }));
     setNote(isPdf(f.name, f.mime) ? t('pdfAttached') : t('fileAttached'));
     setMode('form');
@@ -3922,7 +3932,8 @@ function AddBookingSheet({
   const cur = findCurrency(b.currency || home);
   useEffect(() => {
     if (!initial || initial.planDate) return;
-    if (initial.file) readFile(initial.file);
+    // 転送メールの PDF は、届いたときに読んだ文字が本文に入っている
+    if (initial.file) initial.text ? applyParsed(initial.text, undefined, { name: initial.file.name, uri: initial.file.uri, mime: initial.file.mime }) : readFile(initial.file);
     else if (initial.image) readImage(keepImage(initial.image));
     else if (initial.text) applyParsed(initial.text);
   }, []);
@@ -4044,7 +4055,7 @@ function AddBookingSheet({
               <Text style={[s.tlTitle, { marginBottom: 6 }]}>{t('multiFound', { n: multi.length })}</Text>
               {multi.map((p, i) => (
                 <View key={i} style={[s.tlRow, i > 0 && s.tlLine]}>
-                  <Icon name="airplane-outline" size={18} color={C.sub} />
+                  <Icon name={p.type === 'train' ? 'train-outline' : p.type === 'bus' ? 'bus-outline' : p.type === 'hotel' ? 'bed-outline' : 'airplane-outline'} size={18} color={C.sub} />
                   <View style={{ flex: 1 }}>
                     <Text style={s.tlTitle}>{[p.title, p.from && p.to ? `${p.from} → ${p.to}` : ''].filter(Boolean).join('  ')}</Text>
                     <Text style={s.hint}>{[p.start, p.startTime].filter(Boolean).join(' ')}</Text>
@@ -4057,7 +4068,7 @@ function AddBookingSheet({
                   onSaveMany!(
                     multi.map((p) => ({
                       id: uid(),
-                      type: 'flight',
+                      type: p.type ?? 'flight',
                       title: '',
                       start: tripRange(trip).start ?? todayStr(),
                       currency: home,

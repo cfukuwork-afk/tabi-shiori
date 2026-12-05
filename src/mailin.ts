@@ -2,13 +2,16 @@
 //  - この端末専用の転送先「<10文字>@tripfold.net」を作る（アカウント不要）
 //  - 届いたメールを取りに行き、日付が合う旅行の「読み取り待ち」に入れる
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Directory, File as FSFile, Paths } from 'expo-file-system';
+import { Platform } from 'react-native';
+import { pdfText } from '../modules/receipt-ocr';
 import { fetchServer } from './sync';
 import { parseBooking } from './parse';
 import { isDate, isPast, tripRange, type Trip } from './data';
 
 const KEY = 'ts.mail.v1';
 const ALPHA = 'abcdefghjkmnpqrstuvwxyz23456789';
-export type MailItem = { id: string; at: number; from: string; subject: string; text: string; confirm?: string };
+export type MailItem = { id: string; at: number; from: string; subject: string; text: string; confirm?: string; pdf?: { name: string; data: string }[]; schema?: string };
 
 function newToken() {
   const bytes = new Uint8Array(10);
@@ -87,4 +90,26 @@ export function pickTripFor(trips: Trip[], text: string, today: string): string 
   return next ? next.t.id : null;
 }
 /** 受信箱に入れる文字（1行目は件名） */
-export const mailText = (m: MailItem) => `${m.subject ? m.subject + '\n' : ''}${m.text}`.slice(0, 20000);
+export const mailText = (m: MailItem) => `${m.subject ? m.subject + '\n' : ''}${m.text}`.slice(0, 20000) + (m.schema ? `\n\n<<<SCHEMA\n${m.schema}\nSCHEMA>>>` : '');
+
+/** 添付の PDF を端末に保存して、文字を読む（読めた文字と、1つ目のファイル） */
+export async function mailPdfs(m: MailItem): Promise<{ text: string; file?: { name: string; uri: string; mime: string } }> {
+  if (!m.pdf?.length || Platform.OS === 'web') return { text: '' };
+  let text = '';
+  let first: { name: string; uri: string; mime: string } | undefined;
+  for (const p of m.pdf) {
+    try {
+      const dir = new Directory(Paths.document, 'files');
+      if (!dir.exists) dir.create();
+      const f = new FSFile(dir, `m${Date.now()}${Math.random().toString(36).slice(2, 6)}.pdf`);
+      const bin = globalThis.atob(p.data);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      f.write(bytes);
+      first ??= { name: p.name, uri: f.uri, mime: 'application/pdf' };
+      const t = await pdfText(f.uri);
+      if (t) text += '\n\n' + t;
+    } catch {}
+  }
+  return { text: text.trim(), file: first };
+}

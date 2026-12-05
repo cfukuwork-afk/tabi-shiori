@@ -43,7 +43,7 @@ export default {
   edit: '编辑', detail: '预订', addTitle: '添加预订', nights: '{n} 晚', rateNote: '按最新汇率自动换算', defaultPack: '护照,机票·预订凭证,信用卡,当地货币,手机充电器,转换插头,充电宝,eSIM·SIM卡,常备药,换洗衣物',
   emptyPlan: '还没有行程', settled: '无需结算', whoPays: '谁付给谁', paidCol: '已付', shareCol: '应摊', details: '明细', cancelled: '已取消', undoCancel: '撤销',
   readCancel: '将把相同预订号的预订标记为已取消。保存后生效', readUpdate: '已有相同预订号的预订，将用新内容覆盖。请确认后保存', readCancelNew: '这似乎是取消通知，可以保存为已取消',
-  later: '稍后确认（放入待确认）', keepInInbox: '留在待确认', inbox: '待确认', inboxHint: '没能读取的邮件和截图。点按修改后即成为预订', multiFound: '这封邮件有{{n}}个航班', multiAdd: '添加全部{{n}}个航班', multiOne: '下面是第1个航班。只添加这一个的话直接保存', screenshot: '截图',
+  later: '稍后确认（放入待确认）', keepInInbox: '留在待确认', inbox: '待确认', inboxHint: '没能读取的邮件和截图。点按修改后即成为预订', multiFound: '这封邮件有{{n}}项预订', multiAdd: '全部添加（{{n}}项）', multiOne: '下面是第1项。只添加这一项的话直接保存', screenshot: '截图',
   sendPdf: '以 PDF 发送·打印旅行手册', settleWebHint: '分享旅行后，没有应用的人也能在网页上查看分账', backup: '备份', backupHint: '把旅行和照片保存为一个文件。换手机或重装应用后导入即可恢复',
   backupSave: '导出', backupLoad: '导入', restored: '已导入 {n} 个旅行', backupErr: '无法读取该文件', receipt: '拍收据', receiptHint: '用右边的按钮拍收据即可读取金额（长按从照片选择）',
   receiptOk: '已读取收据。如有不对请修改后点 +', rateManual: '（手动汇率）', rateAuto: '（留空则自动汇率）', rate: '汇率', affNote: '将打开预订网站（含合作链接）',
