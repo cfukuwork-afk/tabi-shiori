@@ -151,7 +151,7 @@ export function Paywall({ visible, onClose, prem }: { visible: boolean; onClose:
           ) : (
             <>
               <Text style={[s.note, { color: C.gold, fontWeight: '700' }]}>{w.trial}</Text>
-              <Pressable style={[s.plan, { backgroundColor: C.gold }]} disabled={prem.busy} onPress={() => prem.buy(SKU_YEARLY)}>
+              <Pressable style={[s.plan, { backgroundColor: C.gold, marginTop: 22 }]} disabled={prem.busy} onPress={() => prem.buy(SKU_YEARLY)}>
                 <Text style={s.badge}>{w.best}</Text>
                 <Text style={[s.planName, { color: C.ink }]}>{w.yearly}</Text>
                 <Text style={[s.planPrice, { color: C.ink }]}>{price(SKU_YEARLY) ? w.perYear(price(SKU_YEARLY)!) : '…'}</Text>

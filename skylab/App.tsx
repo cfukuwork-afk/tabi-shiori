@@ -160,7 +160,7 @@ function Main({ onLang }: { onLang: (l: Lang) => void }) {
       if (status !== 'granted') { setLocErr(true); return; }
       const p = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       let name = '';
-      try { const g = (await Location.reverseGeocodeAsync(p.coords))[0]; name = [g?.city || g?.subregion || g?.region, g?.isoCountryCode].filter(Boolean).join(', '); } catch {}
+      try { const g = (await Location.reverseGeocodeAsync(p.coords))[0]; name = [g?.city || g?.subregion || g?.region, g?.isoCountryCode].filter((v, i, a) => v && a.indexOf(v) === i).join(', '); } catch {}
       setLoc({ lat: p.coords.latitude, lon: p.coords.longitude, name });
     } catch { setLocErr(true); }
   }, []);
@@ -287,6 +287,8 @@ function Main({ onLang }: { onLang: (l: Lang) => void }) {
   );
 }
 
+// 前のバージョンで保存した「Japan, Japan」のような名前も重ねて出さない
+const dedupePlace = (n?: string) => (n ? n.split(', ').filter((v, i, a) => a.indexOf(v) === i).join(', ') : n);
 const Center = ({ children }: any) => <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>{children}</View>;
 
 function Header({ loc, onPlace, onBell }: { loc: Loc | null; onPlace: () => void; onBell: () => void }) {
@@ -297,7 +299,7 @@ function Header({ loc, onPlace, onBell }: { loc: Loc | null; onPlace: () => void
         <View style={{ flex: 1 }} />
         <Pressable onPress={onPlace} style={st.placeChip} accessibilityRole="button">
           <Ic name="pin" size={15} color={C.text} />
-          <Text style={st.placeText} numberOfLines={1}>{loc ? loc.name || `${loc.lat.toFixed(2)}, ${loc.lon.toFixed(2)}` : '…'}</Text>
+          <Text style={st.placeText} numberOfLines={1}>{loc ? dedupePlace(loc.name) || `${loc.lat.toFixed(2)}, ${loc.lon.toFixed(2)}` : '…'}</Text>
         </Pressable>
         <Pressable onPress={onBell} style={st.iconBtn} hitSlop={8} accessibilityRole="button"><Ic name="bell" size={19} /></Pressable>
       </View>
@@ -402,14 +404,14 @@ function Hero({ it, onPress }: { it: S.Item; onPress: () => void }) {
           <View style={{ flex: 1 }} />
           <Text style={st.heroTitle} numberOfLines={2}>{title(it)}</Text>
           {it.key === 'meteor' && it.extra?.vis != null && <Text style={[st.heroSub, { color: c }]}>{t.meteorVis(it.extra.vis)}</Text>}
-          <View style={[st.row, { alignItems: 'flex-end', marginTop: 6 }]}>
-            <Text style={[st.heroPct, { color: c }]}>{pctText(it.p)}</Text>
-            <View style={{ flex: 1 }} />
-            <View style={{ alignItems: 'flex-end', paddingBottom: 12 }}>
-              {!!when(it) && <Text style={st.heroMeta}>{when(it)}</Text>}
-              {it.dir != null && <Text style={[st.heroMeta, { color: C.sub, marginTop: 3 }]}>{t.dirSky(compassL(it.dir))}</Text>}
+          {/* 時間の文字が長いと大きな％とぶつかるので、％の下に出す */}
+          <Text style={[st.heroPct, { color: c, marginTop: 6 }]} numberOfLines={1} adjustsFontSizeToFit>{pctText(it.p)}</Text>
+          {(!!when(it) || it.dir != null) && (
+            <View style={[st.row, { flexWrap: 'wrap', marginTop: 2, paddingBottom: 4 }]}>
+              {!!when(it) && <Text style={st.heroMeta} numberOfLines={1}>{when(it)}</Text>}
+              {it.dir != null && <Text style={[st.heroMeta, { color: C.sub, marginLeft: when(it) ? 10 : 0 }]} numberOfLines={1}>{t.dirSky(compassL(it.dir))}</Text>}
             </View>
-          </View>
+          )}
         </View>
       </ImageBackground>
     </Pressable>
@@ -778,8 +780,8 @@ function PlacePicker({ open, onClose, onPick }: { open: boolean; onClose: () => 
         <ScrollView style={{ marginTop: 8 }}>
           {res && !res.length && <Text style={[st.sub, { marginTop: 10 }]}>{t.noResults}</Text>}
           {(res || []).map((x, i) => (
-            <Pressable key={i} onPress={() => onPick({ lat: x.lat, lon: x.lon, tz: x.tz || undefined, name: [x.name, x.country].filter(Boolean).join(', ') })} style={{ paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line }}>
-              <Text style={st.line}>{x.name}</Text><Text style={st.small}>{[x.admin, x.country].filter(Boolean).join(', ')}</Text>
+            <Pressable key={i} onPress={() => onPick({ lat: x.lat, lon: x.lon, tz: x.tz || undefined, name: [x.name, x.country].filter((v, i, a) => v && a.indexOf(v) === i).join(', ') })} style={{ paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line }}>
+              <Text style={st.line}>{x.name}</Text><Text style={st.small}>{[x.admin, x.country].filter((v) => v && v !== x.name).filter((v, i, a) => a.indexOf(v) === i).join(', ')}</Text>
             </Pressable>
           ))}
         </ScrollView>

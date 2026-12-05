@@ -532,7 +532,7 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
         )}
       </View>
 
-      {toast && !sheet && !view ? <Toast m={toast} top={insets.top + 54} /> : null}
+      {toast && !sheet && !view ? <Toast m={toast} bottom={insets.bottom + 120} /> : null}
 
       <Modal visible={!!view} transparent animationType="fade" onRequestClose={() => setView(null)}>
         <Pressable style={{ flex: 1, backgroundColor: 'rgba(20,16,24,.92)', alignItems: 'center', justifyContent: 'center', padding: 18 }} onPress={() => setView(null)}>
@@ -938,9 +938,10 @@ function FocusSheet({ g, groups, apply, close, say }: { g: Group; groups: Group[
   );
 }
 
-function Toast({ m, top }: { m: string; top: number }) {
+// 画面上の見出し・バナーと重ならないように、ホームでは下（送るボタンの上）に出す
+function Toast({ m, top, bottom }: { m: string; top?: number; bottom?: number }) {
   return (
-    <View pointerEvents="none" style={[st.toast, { top }]}>
+    <View pointerEvents="none" style={[st.toast, bottom != null ? { bottom } : { top }]}>
       <Text style={{ color: C.onInk, fontWeight: '800' }}>{m}</Text>
     </View>
   );
