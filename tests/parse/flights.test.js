@@ -2,7 +2,7 @@ const loadTs = (p, ts, fs) => { const cache = {}; const go = (file) => { if (cac
 const ts = require('../../node_modules/typescript');
 const fs = require('fs');
 const js = ts.transpileModule(fs.readFileSync(__dirname + '/../../src/parse.ts','utf8'), { compilerOptions: { module: 1, target: 7 } }).outputText;
-const m = { exports: {} }; m.exports = loadTs(SRC, ts, fs);
+const m = { exports: {} }; m.exports = loadTs(__dirname + '/../../src/parse.ts', ts, fs);
 const today = new Date('2026-12-05T12:00:00'); let ok=0,n=0;
 for (const c of require('./flights.js')) {
   const r = m.exports.parseBookings(c.text, today); const bad=[];

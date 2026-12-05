@@ -295,7 +295,7 @@ SCN|M|Saarbrücken Airport|Saarbrücken|DE|
 STR|L|Stuttgart Airport|Stuttgart|DE|
 HAJ|L|Hannover Airport|Hannover|DE|
 BRE|L|Bremen Airport|Bremen|DE|
-HHN|L|Frankfurt-Hahn Airport|Frankfurt am Main (Lautzenhausen)|DE|
+HHN|M|Frankfurt-Hahn Airport|Frankfurt am Main (Lautzenhausen)|DE|
 MHG|M|Mannheim-City Airport|Mannheim|DE|Mannheim
 LBC|M|Lübeck Blankensee Airport|Lübeck|DE|
 FMM|L|Memmingen Allgau Airport|Memmingen|DE|
@@ -1358,7 +1358,7 @@ RMI|L|Federico Fellini International Airport|Rimini (RN)|IT|Rimini Miramare Airp
 VRN|L|Verona Villafranca Valerio Catullo Airport|Caselle (VR)|IT|Valerio Catullo;Villafranca International Airport;Valerio Catullo Airport;Villafranca Airport
 AOI|M|Marche Airport|Falconara Marittima (AN)|IT|Ancona;Ancona Falconara Airport;Falconara;Raffaello Sanzio Airport
 VCE|L|Venice Marco Polo Airport|Venezia (VE)|IT|Venezia-Tessera;Venice-Tessera
-CIA|L|Ciampino–G. B. Pastine International Airport|Rome|IT|Giovan Battista Pastine Airport
+CIA|M|Ciampino–G. B. Pastine International Airport|Rome|IT|Giovan Battista Pastine Airport
 FCO|L|Rome–Fiumicino Leonardo da Vinci International Airport|Rome|IT|Rome Fiumicino Airport;Fiumicino Airport
 QSR|M|Salerno Costa d'Amalfi Airport|Salerno|IT|Mario Martucci Airport;Aeroporto di Salerno Costa d'Amalfi;Salerno-Pontecagnano Airport
 EBA|M|Marina di Campo Airport|Campo nell'Elba (LI)|IT|Elba
@@ -3245,20 +3245,31 @@ TNH|M|Tonghua Sanyuanpu Airport|Tonghua|CN|Tonghua Liuhe Airport
 SHE|L|Shenyang Taoxian International Airport|Shenyang|CN|沈阳;沈阳桃仙国际机场
 YNJ|M|Yanji Chaoyangchuan Airport|Yanji|CN|
 YKH|M|Yingkou Lanqi Airport|Yingkou (Laobian)|CN|
-TXL|L|Berlin Tegel Airport|Berlin|DE|Tegel;Otto Lilienthal
+TXL|M|Berlin Tegel Airport|Berlin|DE|Tegel;Otto Lilienthal
 SXF|M|Berlin Schönefeld Airport|Berlin|DE|Schönefeld;Schoenefeld`;
 
+// メールでよく使われる呼び名（正式名と違うもの）
+const ALIAS: Record<string, string[]> = {
+  FRA: ['frankfurt'], MUC: ['munich', 'munchen', 'muenchen'], ZRH: ['zurich', 'zuerich'], VIE: ['vienna', 'wien'], CPH: ['copenhagen', 'kobenhavn'], PRG: ['prague', 'praha'], WAW: ['warsaw', 'warszawa'],
+  JFK: ['kennedy', 'nyc kennedy', 'new york jfk'], LGA: ['laguardia', 'la guardia', 'nyc laguardia'], EWR: ['newark', 'newark liberty'], ORD: ['ohare', 'o hare', 'chicago ohare'], MDW: ['midway'],
+  DCA: ['reagan national', 'washington national'], IAD: ['dulles'], BWI: ['baltimore washington'], IAH: ['houston bush', 'intercontinental houston', 'houston intercontinental'], HOU: ['houston hobby', 'hobby'],
+  DAL: ['dallas love field', 'love field'], DFW: ['dallas fort worth'], LHR: ['heathrow'], LGW: ['gatwick'], STN: ['stansted'], LTN: ['luton'], CDG: ['roissy'], ORY: ['orly'],
+  FCO: ['fiumicino', 'rome fiumicino'], MXP: ['malpensa'], LIN: ['linate'], HND: ['haneda', '羽田'], NRT: ['narita', '成田'], KIX: ['kansai', '関空'], ITM: ['itami', '伊丹'],
+};
 type A = { code: string; large: boolean; city: string; phrases: string[] };
 let index: A[] | null = null;
 const GENERIC = new Set(['airport', 'international', 'intl', 'aeroporto', 'aeropuerto', 'aeroport', 'aéroport', 'flughafen', 'lufthavn', 'flygplats', 'lotnisko', 'regional', 'municipal', 'county', 'the', 'of', 'de', 'del', 'la', 'le', 'di', 'da', 'do', 'el', 'field', 'airfield', 'air', 'base', 'national', 'domestic', 'terminal']);
 export const fold = (s: string) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 function build(): A[] {
+  // 大きな空港のある都市名（「Manchester-Boston」の Boston で MHT にしない）
+  const bigCities = new Set(DATA.split('\n').filter((l) => l.split('|')[1] === 'L').map((l) => fold(l.split('|')[3].replace(/\(.*\)/, '').split(',')[0])));
   return DATA.split('\n').map((l) => {
     const [code, size, name, city, , kw] = l.split('|');
-    const c = fold(city.replace(/\(.*\)/, ''));
+    const c = fold(city.replace(/\(.*\)/, '').split(',')[0]);
     const cityWords = new Set(c.split(' '));
     const own = fold(name).split(' ').filter((w) => w && !GENERIC.has(w) && !cityWords.has(w)).join(' ');
-    const phrases = [own, ...(kw ? kw.split(';').map(fold) : [])].filter((x) => x && x.length >= 3);
+    const weak = /^(san|santa|santo|sao|são|saint|st|ste|new|north|south|east|west|port|puerto|porto|fort|lake|city|island|islands|grand|great|little|upper|lower|el|al|bay|beach|mount|mt|ciudad|villa|cape|cabo|isla|ile|isle|old|royal|marine|naval|army|memorial|downtown|central|metro|metropolitan)$/.test(own);
+    const phrases = [weak || (bigCities.has(own) && own !== c) ? '' : own, ...(kw ? kw.split(';').map((k) => fold(k).split(' ').filter((w) => w && !GENERIC.has(w)).join(' ')).filter((k) => !bigCities.has(k) && k !== c) : []), ...(ALIAS[code] ?? [])].filter((x) => x && x.length >= 3);
     return { code, large: size === 'L', city: c, phrases };
   });
 }
@@ -3273,7 +3284,7 @@ export function airportCode(text: string): string | undefined {
   // 空港そのものの名前（Heathrow・Tegel・Charles de Gaulle・羽田）を優先。長く一致した方
   let best: A | undefined;
   let len = 0;
-  for (const a of index) for (const p of a.phrases) if (p.length > len || (p.length === len && a.large && !best?.large)) if (has(t, p)) ((best = a), (len = p.length));
+  for (const a of index) for (const p of a.phrases) if (p.length > len || (p.length === len && a.large && !best?.large)) if (has(t, p) && !(!p.includes(' ') && /^(york|jersey|orleans|haven|delhi|england|zealand|mexico|hampshire|brunswick|caledonia|castle)$/.test(p) && has(t, 'new ' + p))) ((best = a), (len = p.length));
   if (best) return best.code;
   // 都市名だけ：その都市に大きな空港が1つだけならそれ
   const byCity = index.filter((a) => a.city && has(t, a.city));
