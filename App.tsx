@@ -87,7 +87,7 @@ import {
   uid,
 } from './src/data';
 import { LANGS, bracket, dot, getLang, localeOf, paren, prettyDate, range, setLang, t, typeName } from './src/i18n';
-import { parseBooking } from './src/parse';
+import { parseBooking, parseBookings } from './src/parse';
 import { CURRENCIES, CUR_COUNTRIES, findCurrency } from './src/currencies';
 import { C, applyTheme, cleanNum, isDark, shadow } from './src/theme';
 import { restyleMap } from './src/MapTab';
@@ -827,7 +827,12 @@ function Main() {
             const have = trips.find((x) => x.id === adding.tripId)?.bookings ?? [];
             const fresh = list.filter((x) => !have.some((y) => y.id === x.id));
             pushUndo(adding.tripId, t('undoAdded', { n: fresh.length }), [{ key: 'bookings', remove: fresh.map((x) => x.id) }]);
-            updateTrip(adding.tripId, (tr) => ({ ...tr, bookings: [...tr.bookings, ...list.filter((x) => !tr.bookings.some((y) => y.id === x.id))] }));
+            const inboxId = adding.initial?.inboxId;
+            updateTrip(adding.tripId, (tr) => ({
+              ...tr,
+              bookings: [...tr.bookings, ...list.filter((x) => !tr.bookings.some((y) => y.id === x.id))],
+              inbox: inboxId ? (tr.inbox ?? []).filter((x) => x.id !== inboxId) : tr.inbox,
+            }));
             setAdding(null);
           }}
           onLater={(src) => {
@@ -1482,10 +1487,10 @@ function TripScreen({
         )}
         {tab === 'plan' && <PlanTab trip={trip} wx={wx} onOpen={onOpen} onJournal={setJournalDay} onAddPlan={onAddPlan} onChange={onChange} />}
         {tab === 'bookings' && (
-          <BookingsTab trip={trip} rate={rate} onOpen={onOpen} onChange={onChange} onInbox={onInbox} onDropInbox={(id) => {
-            const it = trip.inbox?.find((x) => x.id === id);
-            if (it) pushUndo(trip.id, t('undoDeleted', { n: 1 }), [{ key: 'inbox', put: [it] }]);
-            onChange((tr) => ({ ...tr, inbox: (tr.inbox ?? []).filter((x) => x.id !== id) }));
+          <BookingsTab trip={trip} rate={rate} onOpen={onOpen} onChange={onChange} onInbox={onInbox} onDropInbox={(ids) => {
+            const gone = (trip.inbox ?? []).filter((x) => ids.includes(x.id));
+            if (gone.length) pushUndo(trip.id, t('undoDeleted', { n: gone.length }), [{ key: 'inbox', put: gone }]);
+            onChange((tr) => ({ ...tr, inbox: (tr.inbox ?? []).filter((x) => !ids.includes(x.id)) }));
           }} />
         )}
         {tab === 'map' && <MapTab trip={trip} onOpen={onOpen} />}
@@ -2592,7 +2597,9 @@ function MailSheet({ onCheck }: { onCheck: () => Promise<void> }) {
   );
 }
 
-function InboxBox({ items, onOpen, onDrop }: { items: InboxItem[]; onOpen: (it: InboxItem) => void; onDrop: (id: string) => void }) {
+function InboxBox({ items, onOpen, onDrop }: { items: InboxItem[]; onOpen: (it: InboxItem) => void; onDrop: (ids: string[]) => void }) {
+  // 消すときは「選択」で選んでまとめて（長押しでうっかり消えないように）
+  const [sel, setSel] = useState<string[] | null>(null);
   if (!items.length) return null;
   return (
     <View style={[s.card, { borderWidth: 1, borderColor: C.yellow, marginBottom: 6 }]}>
@@ -2603,8 +2610,14 @@ function InboxBox({ items, onOpen, onDrop }: { items: InboxItem[]; onOpen: (it: 
         </Text>
       </View>
       <Text style={[s.hint, { marginBottom: 6 }]}>{t('inboxHint')}</Text>
+      <SelBar sel={sel} setSel={setSel} all={items.map((x) => x.id)} onDelete={onDrop} />
       {items.map((it, i) => (
-        <Pressable key={it.id} onPress={() => onOpen(it)} onLongPress={() => onDrop(it.id)} style={[s.tlRow, i > 0 && s.tlLine]}>
+        <Pressable
+          key={it.id}
+          onPress={() => (sel ? setSel(sel.includes(it.id) ? sel.filter((x) => x !== it.id) : [...sel, it.id]) : onOpen(it))}
+          style={[s.tlRow, i > 0 && s.tlLine]}
+        >
+          {sel && <SelDot on={sel.includes(it.id)} />}
           {it.image ? <Image source={imgSrc(it.image)} style={{ width: 34, height: 44, borderRadius: 6, backgroundColor: C.chip }} /> : <Icon name="mail-outline" size={20} color={C.sub} />}
           <View style={{ flex: 1 }}>
             <Text style={s.tlTitle} numberOfLines={2}>
@@ -2612,7 +2625,7 @@ function InboxBox({ items, onOpen, onDrop }: { items: InboxItem[]; onOpen: (it: 
             </Text>
             <Text style={s.hint}>{new Date(it.at).toLocaleDateString()}</Text>
           </View>
-          <Icon name="chevron-forward" size={16} color={C.sub} />
+          {!sel && <Icon name="chevron-forward" size={16} color={C.sub} />}
         </Pressable>
       ))}
     </View>
@@ -2699,7 +2712,7 @@ const SelDot = ({ on }: { on: boolean }) => (
   </View>
 );
 
-function BookingsTab({ trip, rate, onOpen, onInbox, onDropInbox, onChange }: { trip: Trip; rate: RateInfo; onOpen: (b: Booking) => void; onInbox: (it: InboxItem) => void; onDropInbox: (id: string) => void; onChange: (fn: (t: Trip) => Trip) => void }) {
+function BookingsTab({ trip, rate, onOpen, onInbox, onDropInbox, onChange }: { trip: Trip; rate: RateInfo; onOpen: (b: Booking) => void; onInbox: (it: InboxItem) => void; onDropInbox: (ids: string[]) => void; onChange: (fn: (t: Trip) => Trip) => void }) {
   const dups = useMemo(() => findDups(trip), [trip.bookings]);
   const [sel, setSel] = useState<string[] | null>(null);
   const inbox = <InboxBox items={trip.inbox ?? []} onOpen={onInbox} onDrop={onDropInbox} />;
@@ -3817,9 +3830,13 @@ function AddBookingSheet({
   useEffect(() => {
     if ((b.price ?? NaN) !== parseFloat(priceTxt) && !(b.price == null && priceTxt === '')) setPriceTxt(b.price != null ? String(b.price) : '');
   }, [b.price]);
+  // 1通に便がいくつもある（往復・乗り継ぎ）ときは、便ごとにまとめて追加できるようにする
+  const [multi, setMulti] = useState<Partial<Booking>[] | null>(null);
   const applyParsed = (raw: string, photo?: string) => {
     setSrc({ text: photo ? undefined : raw, image: photo });
-    applyFields(parseBooking(raw), photo);
+    const list = edit ? [parseBooking(raw)] : parseBookings(raw);
+    setMulti(list.length > 1 && onSaveMany ? list : null);
+    applyFields(list[0], photo);
   };
   const applyFields = (p: Partial<Booking>, photo?: string, file?: TicketFile) => {
     const addFile = (fs?: TicketFile[]) => (file ? [...(fs ?? []), file] : fs);
@@ -4022,6 +4039,41 @@ function AddBookingSheet({
       {mode === 'form' && (
         <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" contentContainerStyle={{ paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
           <Text style={s.sheetTitle}>{edit ? t('edit') : b.type === 'plan' ? t('addPlan') : t('addTitle')}</Text>
+          {!!multi && (
+            <View style={[s.card, { borderWidth: 1, borderColor: C.pink, marginBottom: 10 }]}>
+              <Text style={[s.tlTitle, { marginBottom: 6 }]}>{t('multiFound', { n: multi.length })}</Text>
+              {multi.map((p, i) => (
+                <View key={i} style={[s.tlRow, i > 0 && s.tlLine]}>
+                  <Icon name="airplane-outline" size={18} color={C.sub} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.tlTitle}>{[p.title, p.from && p.to ? `${p.from} → ${p.to}` : ''].filter(Boolean).join('  ')}</Text>
+                    <Text style={s.hint}>{[p.start, p.startTime].filter(Boolean).join(' ')}</Text>
+                  </View>
+                </View>
+              ))}
+              <Pressable
+                style={[s.primary, { marginTop: 10 }]}
+                onPress={() =>
+                  onSaveMany!(
+                    multi.map((p) => ({
+                      id: uid(),
+                      type: 'flight',
+                      title: '',
+                      start: tripRange(trip).start ?? todayStr(),
+                      currency: home,
+                      paidBy: trip.myId,
+                      createdAt: Date.now(),
+                      ...p,
+                      cancelled: p.cancelled || undefined,
+                    })) as Booking[],
+                  )
+                }
+              >
+                <Text style={s.primaryText}>{t('multiAdd', { n: multi.length })}</Text>
+              </Pressable>
+              <Text style={[s.hint, { marginTop: 6 }]}>{t('multiOne')}</Text>
+            </View>
+          )}
           {!!note && (
             <View style={s.note}>
               <Text style={s.noteText}>{note}</Text>
