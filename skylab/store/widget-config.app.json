@@ -1,0 +1,130 @@
+{
+  "expo": {
+    "name": "SkyLab",
+    "slug": "skylab-sky",
+    "version": "1.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "scheme": "skylab",
+    "owner": "chihayax",
+    "backgroundColor": "#0B1026",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.fukuda.skylab",
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "en",
+        "CFBundleAllowMixedLocalizations": true,
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSLocationWhenInUseUsageDescription": "Your location is used to forecast what you can see in the sky from where you are.",
+        "NSCameraUsageDescription": "The camera shows the sky behind the constellation lines when you point your iPhone at the sky. Nothing is recorded or sent.",
+        "NSMotionUsageDescription": "Motion data is used to know where your iPhone is pointing, so constellations appear in the right place."
+      },
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.com.fukuda.skylab"
+        ]
+      }
+    },
+    "locales": {
+      "ja": "./locales/ja.json",
+      "en": "./locales/en.json",
+      "ko": "./locales/ko.json",
+      "zh-Hans": "./locales/zh-Hans.json",
+      "zh-Hant": "./locales/zh-Hant.json",
+      "es": "./locales/es.json",
+      "fr": "./locales/fr.json",
+      "de": "./locales/de.json",
+      "it": "./locales/it.json",
+      "pt": "./locales/pt.json"
+    },
+    "plugins": [
+      "expo-notifications",
+      "expo-localization",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Your location is used to forecast what you can see in the sky from where you are."
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#07080D"
+        }
+      ],
+      "expo-iap",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "The camera shows the sky behind the constellation lines when you point your iPhone at the sky. Nothing is recorded or sent.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "Motion data is used to know where your iPhone is pointing, so constellations appear in the right place."
+        }
+      ],
+      [
+        "expo-widgets",
+        {
+          "widgets": [
+            {
+              "name": "SkyTonight",
+              "displayName": "SkyLabo",
+              "description": "Tonight's best chance and what's coming up in the sky",
+              "ios": {
+                "supportedFamilies": [
+                  "accessoryRectangular",
+                  "accessoryCircular",
+                  "systemSmall",
+                  "systemMedium"
+                ],
+                "initialLayout": "./src/widgets/SkyWidget.tsx"
+              }
+            }
+          ]
+        }
+      ],
+      [
+        "react-native-google-mobile-ads",
+        {
+          "iosAppId": "ca-app-pub-7354297559288194~2258863524",
+          "androidAppId": "ca-app-pub-3940256099942544~3347511713"
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "03ce3a7a-51f7-4e2c-beee-cf94b1102e6a",
+        "build": {
+          "experimental": {
+            "ios": {
+              "appExtensions": [
+                {
+                  "targetName": "ExpoWidgetsTarget",
+                  "bundleIdentifier": "com.fukuda.skylab.ExpoWidgetsTarget",
+                  "entitlements": {
+                    "com.apple.security.application-groups": [
+                      "group.com.fukuda.skylab"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

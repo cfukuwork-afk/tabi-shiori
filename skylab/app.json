@@ -23,11 +23,6 @@
         "NSLocationWhenInUseUsageDescription": "Your location is used to forecast what you can see in the sky from where you are.",
         "NSCameraUsageDescription": "The camera shows the sky behind the constellation lines when you point your iPhone at the sky. Nothing is recorded or sent.",
         "NSMotionUsageDescription": "Motion data is used to know where your iPhone is pointing, so constellations appear in the right place."
-      },
-      "entitlements": {
-        "com.apple.security.application-groups": [
-          "group.com.fukuda.skylab"
-        ]
       }
     },
     "locales": {
@@ -76,27 +71,6 @@
         }
       ],
       [
-        "expo-widgets",
-        {
-          "widgets": [
-            {
-              "name": "SkyTonight",
-              "displayName": "SkyLabo",
-              "description": "Tonight's best chance and what's coming up in the sky",
-              "ios": {
-                "supportedFamilies": [
-                  "accessoryRectangular",
-                  "accessoryCircular",
-                  "systemSmall",
-                  "systemMedium"
-                ],
-                "initialLayout": "./src/widgets/SkyWidget.tsx"
-              }
-            }
-          ]
-        }
-      ],
-      [
         "react-native-google-mobile-ads",
         {
           "iosAppId": "ca-app-pub-7354297559288194~2258863524",
@@ -106,24 +80,7 @@
     ],
     "extra": {
       "eas": {
-        "projectId": "03ce3a7a-51f7-4e2c-beee-cf94b1102e6a",
-        "build": {
-          "experimental": {
-            "ios": {
-              "appExtensions": [
-                {
-                  "targetName": "ExpoWidgetsTarget",
-                  "bundleIdentifier": "com.fukuda.skylab.ExpoWidgetsTarget",
-                  "entitlements": {
-                    "com.apple.security.application-groups": [
-                      "group.com.fukuda.skylab"
-                    ]
-                  }
-                }
-              ]
-            }
-          }
-        }
+        "projectId": "03ce3a7a-51f7-4e2c-beee-cf94b1102e6a"
       }
     }
   }
