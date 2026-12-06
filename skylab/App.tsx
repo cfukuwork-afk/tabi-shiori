@@ -10,6 +10,7 @@ import * as A from 'astronomy-engine';
 import Svg, { Circle, Defs, LinearGradient as SvgLG, Path, Rect, Stop } from 'react-native-svg';
 import * as S from './src/sky';
 import { usePlus, Paywall, LockedCard, firstTimeShown, pw } from './src/plus';
+import { AdBanner } from './src/ads';
 import { Compass } from './src/compass';
 import { tonight as tonightSky } from './src/stars';
 import { x as xt, OTHER_KINDS } from './src/extra';
@@ -313,6 +314,7 @@ function Main({ onLang }: { onLang: (l: Lang) => void }) {
           {tab === 'settings' && <Settings prefs={prefs} setPrefs={savePrefs} onLang={onLang} plus={prem.plus} onPlus={() => setPay(true)} />}
         </View>
       </SafeAreaView>
+      <AdBanner hide={!prem.known || prem.plus} style={{ marginTop: 0, borderRadius: 0 }} />
       <TabBar tab={tab} setTab={setTab} />
       <Paywall visible={pay} onClose={() => setPay(false)} prem={prem} />
       <Detail it={detail} data={data} loc={loc} plus={prem.plus} onPlus={() => { setDetail(null); setTimeout(() => setPay(true), 350); }} onClose={() => setDetail(null)} onReport={(it) => { setDetail(null); setReport({ key: it.key, item: it }); }}

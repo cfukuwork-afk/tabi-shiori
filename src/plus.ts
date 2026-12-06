@@ -32,6 +32,8 @@ export type Prices = { pass?: string; plus?: string };
  */
 export function usePlus(onPass: (tripId: string) => void) {
   const [plus, setPlus] = useState(false);
+  // 前回の状態を読み終えたか（広告を Plus の人に一瞬でも出さないため）
+  const [known, setKnown] = useState(!NATIVE);
   const [prices, setPrices] = useState<Prices>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -53,6 +55,7 @@ export function usePlus(onPass: (tripId: string) => void) {
     let subs: { remove: () => void }[] = [];
     (async () => {
       if ((await AsyncStorage.getItem(K_PLUS).catch(() => null)) === '1') setPlus(true);
+      setKnown(true);
       try {
         await iap.initConnection();
         subs = [
@@ -130,6 +133,6 @@ export function usePlus(onPass: (tripId: string) => void) {
     if (iap?.deepLinkToSubscriptions) iap.deepLinkToSubscriptions({}).catch(() => Linking.openURL('https://apps.apple.com/account/subscriptions'));
     else Linking.openURL('https://apps.apple.com/account/subscriptions');
   };
-  return { plus, prices, busy, error, buyPass, buyPlus, restore, manage, storeAvailable: NATIVE };
+  return { plus, known, prices, busy, error, buyPass, buyPlus, restore, manage, storeAvailable: NATIVE };
 }
 export type PlusApi = ReturnType<typeof usePlus>;

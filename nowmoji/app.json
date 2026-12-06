@@ -2,7 +2,7 @@
   "expo": {
     "name": "Moodpeek",
     "slug": "nowmoji",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -140,6 +140,13 @@
         "expo-local-authentication",
         {
           "faceIDPermission": "Moodpeek uses Face ID to unlock the app when you turn on the app lock."
+        }
+      ],
+      [
+        "react-native-google-mobile-ads",
+        {
+          "iosAppId": "ca-app-pub-7354297559288194~9945781855",
+          "androidAppId": "ca-app-pub-3940256099942544~3347511713"
         }
       ]
     ],

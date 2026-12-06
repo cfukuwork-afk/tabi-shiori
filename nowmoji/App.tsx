@@ -17,6 +17,7 @@ import type { Group, Post, Sync, User } from './src/api';
 import { ago, LANG, LANGS, setLang, t, type Lang } from './src/i18n';
 import { ART, fitFont, KAO, ltr, MOOD_IDS, type MoodId, tint } from './src/kao';
 import { EULA_URL, SKU_MONTH, SKU_YEAR, type PlusApi } from './src/plus';
+import { AdBanner } from './src/ads';
 
 const FREE_ALL: PlusApi = { plus: false, prices: {}, busy: false, error: '', buy: async () => {}, restore: async () => {}, manage: () => {}, native: false } as unknown as PlusApi;
 import { hourlyOn, loadTheme, pushStatus, quietUntil, registerPush, registerRefresh, resetPush, saveTheme, scheduleHourly, setQuiet } from './src/push';
@@ -506,6 +507,7 @@ function Main(props: { s: Sync; apply: (s: Sync) => void; refresh: () => Promise
                   );
                 })}
               </View>
+              <AdBanner hide={!props.plusApi.known || props.plusApi.plus} style={{ marginTop: 26 }} />
             </ScrollView>
 
             {/* 下：自分の気分・送る・作業 */}

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Tripfold",
     "slug": "tabi-shiori",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -97,6 +97,13 @@
           "imageWidth": 200,
           "resizeMode": "contain",
           "backgroundColor": "#13141B"
+        }
+      ],
+      [
+        "react-native-google-mobile-ads",
+        {
+          "iosAppId": "ca-app-pub-7354297559288194~1345237109",
+          "androidAppId": "ca-app-pub-3940256099942544~3347511713"
         }
       ]
     ],

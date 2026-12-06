@@ -58,6 +58,8 @@ export type Plan = { id: string; price: string };
 /** Plus かどうか・商品・購入・復元 */
 export function usePlus() {
   const [plus, setPlus] = useState<boolean>(!IAP_AVAILABLE);
+  // 前回の状態を読み終えたか（広告を Plus の人に一瞬でも出さないため）
+  const [known, setKnown] = useState(!IAP_AVAILABLE);
   const [plans, setPlans] = useState<Plan[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -75,6 +77,7 @@ export function usePlus() {
     let subs: { remove: () => void }[] = [];
     (async () => {
       if ((await AsyncStorage.getItem(K_PLUS).catch(() => null)) === '1') setPlus(true);
+      setKnown(true);
       try {
         await iap.initConnection();
         ready.current = true;
@@ -112,7 +115,7 @@ export function usePlus() {
     if (iap?.deepLinkToSubscriptions) iap.deepLinkToSubscriptions({}).catch(() => Linking.openURL('https://apps.apple.com/account/subscriptions'));
     else Linking.openURL('https://apps.apple.com/account/subscriptions');
   };
-  return { plus, plans, busy, error, buy, restore, manage, storeAvailable: IAP_AVAILABLE };
+  return { plus, known, plans, busy, error, buy, restore, manage, storeAvailable: IAP_AVAILABLE };
 }
 
 /** 初めて予報が出たときに一度だけ案内する（すでに Plus の人には出さない） */

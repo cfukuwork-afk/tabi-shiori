@@ -11,6 +11,7 @@ import * as Clipboard from 'expo-clipboard';
 import * as ImagePicker from 'expo-image-picker';
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { IAP_AVAILABLE, TERMS_URL, unlocked, usePlus, type PlusApi } from './src/plus';
+import { AdBanner } from './src/ads';
 import { useShareIntent } from 'expo-share-intent';
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import {
@@ -956,6 +957,7 @@ function Home({
   onDemo?: () => void;
 }) {
   const next = useMemo(() => nextUp(trips), [trips]);
+  const plusCtx = useContext(PlusCtx);
   const [tickets, setTickets] = useState<string[] | null>(null);
   const sorted = useMemo(() => {
     const today = todayStr();
@@ -1047,6 +1049,7 @@ function Home({
       </Pressable>
       <Memories trips={sorted.filter((tr) => isPast(tr))} onOpen={onOpen} />
       <YearSummary trips={trips} rate={rate} />
+      <AdBanner hide={!plusCtx.api?.known || !!plusCtx.api?.plus} />
       {Platform.OS === 'web' && onDemo && (
         // Web確認版だけ：おすすめのしおり4つ（実在の場所・合計100件）を入れる・消す
         <Pressable style={[s.ghostBtn, { alignSelf: 'center', marginTop: 24 }]} onPress={onDemo}>
@@ -1401,6 +1404,7 @@ function TripScreen({
   onOpen: (b: Booking) => void;
 }) {
   const selOn = !!useSelFloat();
+  const plusCtx = useContext(PlusCtx);
   const [tab, setTab] = useState<Tab>('plan');
   const scrollRef = useRef<any>(null);
   const [editing, setEditing] = useState(false);
@@ -1498,6 +1502,7 @@ function TripScreen({
         {tab === 'map' && <MapTab trip={trip} onOpen={onOpen} />}
         {tab === 'money' && <MoneyTab trip={trip} rate={rate} onChange={onChange} onShare={onShare} />}
         {tab === 'pack' && <PackTab trip={trip} onChange={onChange} />}
+        <AdBanner hide={!plusCtx.api?.known || unlocked(trip, !!plusCtx.api?.plus)} />
         <Pressable onPress={() => (sure ? onDelete() : setSure(true))} style={{ alignSelf: 'center', marginTop: 30 }}>
           <Text style={{ color: sure ? C.pink : C.sub, fontWeight: '700' }}>{sure ? t('deleteSure') : t('deleteTrip')}</Text>
         </Pressable>
