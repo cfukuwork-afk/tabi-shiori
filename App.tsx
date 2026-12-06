@@ -12,6 +12,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { IAP_AVAILABLE, TERMS_URL, unlocked, usePlus, type PlusApi } from './src/plus';
 import { AdBanner } from './src/ads';
+import { useUsage } from './src/usage';
 import { useShareIntent } from 'expo-share-intent';
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import {
@@ -321,6 +322,7 @@ function Main() {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [paywall, setPaywall] = useState<{ tripId?: string } | null>(null);
   const plusApi = usePlus((tripId) => updateTripsRef.current((all) => all.map((x) => (x.id === tripId ? { ...x, pass: Date.now() } : x))));
+  useUsage(plusApi.plus, plusApi.known);
   const updateTripsRef = useRef<(fn: (all: Trip[]) => Trip[]) => void>(() => {});
   const [rate, setRate] = useState<RateInfo>(fallbackRates('JPY'));
   const [openId, setOpenId] = useState<string | null>(null);

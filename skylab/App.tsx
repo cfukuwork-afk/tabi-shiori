@@ -11,6 +11,7 @@ import Svg, { Circle, Defs, LinearGradient as SvgLG, Path, Rect, Stop } from 're
 import * as S from './src/sky';
 import { usePlus, Paywall, LockedCard, firstTimeShown, pw } from './src/plus';
 import { AdBanner } from './src/ads';
+import { useUsage } from './src/usage';
 import { Compass } from './src/compass';
 import { tonight as tonightSky } from './src/stars';
 import { x as xt, OTHER_KINDS } from './src/extra';
@@ -159,6 +160,7 @@ function Main({ onLang }: { onLang: (l: Lang) => void }) {
   const [meta, setMeta] = useState<{ issued_at?: string }>({});
   const [picker, setPicker] = useState(false);
   const prem = usePlus();
+  useUsage(prem.plus, prem.known);
   const [pay, setPay] = useState(false);
   const [counter, setCounter] = useState<{ exp?: number } | null>(null);
   const [skyv, setSkyv] = useState<{ target?: string | null } | null>(null);

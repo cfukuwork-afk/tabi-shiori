@@ -18,8 +18,9 @@ import { ago, LANG, LANGS, setLang, t, type Lang } from './src/i18n';
 import { ART, fitFont, KAO, ltr, MOOD_IDS, type MoodId, tint } from './src/kao';
 import { EULA_URL, SKU_MONTH, SKU_YEAR, type PlusApi } from './src/plus';
 import { AdBanner } from './src/ads';
+import { useUsage } from './src/usage';
 
-const FREE_ALL: PlusApi = { plus: false, prices: {}, busy: false, error: '', buy: async () => {}, restore: async () => {}, manage: () => {}, native: false } as unknown as PlusApi;
+const FREE_ALL: PlusApi = { plus: false, known: true, prices: {}, busy: false, error: '', buy: async () => {}, restore: async () => {}, manage: () => {}, native: false } as unknown as PlusApi;
 import { hourlyOn, loadTheme, pushStatus, quietUntil, registerPush, registerRefresh, resetPush, saveTheme, scheduleHourly, setQuiet } from './src/push';
 import { THEMES, clearWidgets, updateWidgets } from './src/widgetSync';
 import { charCount, graphemes } from './src/chars';
@@ -72,6 +73,7 @@ function Root() {
   const [focusGroup, setFocusGroup] = useState<string | null>(null);
   // 今は無料の機能だけで出す：Plus の機能は出さない（課金の画面・ストアの購入もなし）
   const plusApi = FREE_ALL;
+  useUsage(plusApi.plus, plusApi.known);
 
   const apply = useCallback((n: Sync) => {
     setS(n);
