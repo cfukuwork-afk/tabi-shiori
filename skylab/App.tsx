@@ -304,12 +304,11 @@ function Main({ onLang }: { onLang: (l: Lang) => void }) {
               <>
                 <NearbyCard lat={loc.lat} lon={loc.lon} user={uid} fetchJson={(p) => api(p)} style={[st.card, { marginTop: 12 }]} textStyle={st.line} smallStyle={st.small} accent={C.accent} />
                 <View style={[st.row, { gap: 10, marginTop: 12 }]}>
-                  <Pressable onPress={() => setSkyv({})} style={[st.card, st.row, { flex: 1, marginTop: 0, gap: 10 }]}><Ic name="scope" size={24} color={C.accent} /><Text style={[st.line, { flex: 1 }]} numberOfLines={2}>{yt().skyview}</Text></Pressable>
-                  <Pressable onPress={() => setBday(true)} style={[st.card, st.row, { flex: 1, marginTop: 0, gap: 10 }]}><Ic name="past" size={24} color={C.fair} /><Text style={[st.line, { flex: 1 }]} numberOfLines={2}>{yt().birthday}</Text></Pressable>
+                  <Pressable onPress={() => setSkyv({})} style={[st.card, st.row, { flex: 1, marginTop: 0, gap: 10 }]}><Ic name="scope" size={24} color={C.accent} /><Text style={[st.line, { flex: 1 }]} numberOfLines={2}>{yt().skyview}</Text><Text style={st.chev}>›</Text></Pressable>
                 </View>
               </>
             ) : null} />}
-          {tab === 'calendar' && (loc ? <Calendar loc={loc} onReport={(key) => setReport({ key })} /> : <Center><ActivityIndicator color={C.accent} /></Center>)}
+          {tab === 'calendar' && (loc ? <Calendar loc={loc} onReport={(key) => setReport({ key })} onPast={() => setBday(true)} /> : <Center><ActivityIndicator color={C.accent} /></Center>)}
           {tab === 'report' && <ReportTab items={items} onReport={(key, item) => setReport({ key, item })} />}
           {tab === 'settings' && <Settings prefs={prefs} setPrefs={savePrefs} onLang={onLang} plus={prem.plus} onPlus={() => setPay(true)} />}
         </View>
@@ -648,7 +647,7 @@ function ReportTab({ items, onReport }: { items: S.Item[]; onReport: (k: string,
 }
 
 type Ev = { d: Date; kind: string; title: string; sub: string; img: string };
-function Calendar({ loc, onReport }: { loc: Loc; onReport: (k: string) => void }) {
+function Calendar({ loc, onReport, onPast }: { loc: Loc; onReport: (k: string) => void; onPast: () => void }) {
   const now = useMemo(() => new Date(), []);
   const [ym, setYm] = useState({ y: now.getFullYear(), m: now.getMonth() });
   const [sel, setSel] = useState<number | null>(null);
@@ -711,6 +710,11 @@ function Calendar({ loc, onReport }: { loc: Loc; onReport: (k: string) => void }
         </Pressable>
       ))}
       <Text style={[st.small, { marginTop: 10 }]}>{t.smNote}</Text>
+      {/* あの日の夜空（おまけ） */}
+      <Pressable onPress={onPast} style={[st.row, { gap: 8, marginTop: 18, alignSelf: 'center', paddingVertical: 8 }]}>
+        <Ic name="past" size={18} color={C.sub} />
+        <Text style={[st.small, { textDecorationLine: 'underline' }]}>{yt().birthday}</Text>
+      </Pressable>
     </ScrollView>
   );
 }
