@@ -45,7 +45,7 @@ function Fade({ color = C.bg, from = 0.3, to = 0.97 }: { color?: string; from?: 
   );
 }
 // 線のアイコン（絵文字をやめて、どの端末でも同じ見た目に）
-function Ic({ name, size = 22, color = C.text }: { name: 'home' | 'cal' | 'eye' | 'set' | 'bell' | 'pin' | 'close'; size?: number; color?: string }) {
+function Ic({ name, size = 22, color = C.text }: { name: 'home' | 'cal' | 'eye' | 'set' | 'bell' | 'pin' | 'close' | 'scope' | 'past'; size?: number; color?: string }) {
   const p = { stroke: color, strokeWidth: 1.9, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
@@ -56,6 +56,10 @@ function Ic({ name, size = 22, color = C.text }: { name: 'home' | 'cal' | 'eye' 
       {name === 'bell' && <><Path d="M6.5 16v-5a5.5 5.5 0 0 1 11 0v5l1.5 2h-14z" {...p} /><Path d="M10 20.5a2 2 0 0 0 4 0" {...p} /></>}
       {name === 'pin' && <><Path d="M12 21s-6.5-5.8-6.5-11A6.5 6.5 0 0 1 18.5 10c0 5.2-6.5 11-6.5 11z" {...p} /><Circle cx="12" cy="10" r="2.3" {...p} /></>}
       {name === 'close' && <Path d="M6 6l12 12M18 6L6 18" {...p} />}
+      {/* 空にかざす：スマホの枠と星座の線 */}
+      {name === 'scope' && <><Rect x="6" y="2.5" width="12" height="19" rx="3" {...p} /><Path d="M9 15.5l2.5-4.5 3 2 1-4.5" {...p} /><Circle cx="9" cy="15.5" r="0.9" {...p} /><Circle cx="11.5" cy="11" r="0.9" {...p} /><Circle cx="14.5" cy="13" r="0.9" {...p} /><Circle cx="15.5" cy="8.5" r="0.9" {...p} /></>}
+      {/* あの日の夜空：三日月と小さな星 */}
+      {name === 'past' && <><Path d="M15.5 4.5a7.5 7.5 0 1 0 4 13.5 6 6 0 1 1-4-13.5z" {...p} /><Path d="M18 6.5v3M16.5 8h3" {...p} /></>}
     </Svg>
   );
 }
@@ -300,8 +304,8 @@ function Main({ onLang }: { onLang: (l: Lang) => void }) {
               <>
                 <NearbyCard lat={loc.lat} lon={loc.lon} user={uid} fetchJson={(p) => api(p)} style={[st.card, { marginTop: 12 }]} textStyle={st.line} smallStyle={st.small} accent={C.accent} />
                 <View style={[st.row, { gap: 10, marginTop: 12 }]}>
-                  <Pressable onPress={() => setSkyv({})} style={[st.card, { flex: 1, marginTop: 0, alignItems: 'center' }]}><Text style={{ fontSize: 22 }}>🔭</Text><Text style={[st.line, { marginTop: 4, textAlign: 'center' }]}>{yt().skyview}</Text></Pressable>
-                  <Pressable onPress={() => setBday(true)} style={[st.card, { flex: 1, marginTop: 0, alignItems: 'center' }]}><Text style={{ fontSize: 22 }}>🎂</Text><Text style={[st.line, { marginTop: 4, textAlign: 'center' }]}>{yt().birthday}</Text></Pressable>
+                  <Pressable onPress={() => setSkyv({})} style={[st.card, st.row, { flex: 1, marginTop: 0, gap: 10 }]}><Ic name="scope" size={24} color={C.accent} /><Text style={[st.line, { flex: 1 }]} numberOfLines={2}>{yt().skyview}</Text></Pressable>
+                  <Pressable onPress={() => setBday(true)} style={[st.card, st.row, { flex: 1, marginTop: 0, gap: 10 }]}><Ic name="past" size={24} color={C.fair} /><Text style={[st.line, { flex: 1 }]} numberOfLines={2}>{yt().birthday}</Text></Pressable>
                 </View>
               </>
             ) : null} />}
@@ -501,8 +505,8 @@ function TonightSky({ loc, onSky }: { loc: Loc; onSky: (target?: string | null) 
           <Text style={st.chev}>{sel === o.key ? '⌃' : '›'}</Text>
         </Pressable>
       ))}
-      {cur && <View style={{ marginTop: 12 }}><Compass target={cur.az} alt={cur.alt} /><Btn label={`🔭  ${yt().findThis(xt().sky[cur.key] || cur.key)}`} onPress={() => onSky(cur.key)} /></View>}
-      {!cur && !!list.length && <Btn label={`🔭  ${yt().skyview}`} onPress={() => onSky(null)} ghost />}
+      {cur && <View style={{ marginTop: 12 }}><Compass target={cur.az} alt={cur.alt} /><Btn label={yt().findThis(xt().sky[cur.key] || cur.key)} onPress={() => onSky(cur.key)} /></View>}
+      {!cur && !!list.length && <Btn label={yt().skyview} onPress={() => onSky(null)} ghost />}
     </View>
   );
 }
@@ -557,7 +561,7 @@ function Detail({ it, data, loc, plus, onPlus, onClose, onReport, onCount, onSky
                 <Compass target={it.dir} color={tint(it.key)} />
               </View>
             )}
-            {it.key === 'meteor' && <Btn label={`☄️  ${yt().count}`} onPress={() => onCount(x.vis ?? undefined)} />}
+            {it.key === 'meteor' && <Btn label={yt().count} onPress={() => onCount(x.vis ?? undefined)} />}
             {(it.key === 'stars' || it.key === 'milkyway' || it.key === 'meteor') && loc && <TonightSky loc={loc} onSky={onSky} />}
             {!!it.factors?.length && (
               <View style={st.card}>
