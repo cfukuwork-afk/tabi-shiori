@@ -17,6 +17,8 @@ export const GROUPS: Record<string, string[]> = {
   summerTriangle: ['vega', 'deneb', 'altair'], springTriangle: ['arcturus', 'spica', 'denebola'], pegasus: ['markab', 'alpheratz', 'scheat', 'algenib'],
   bigDipper: ['dubhe', 'alkaid', 'mizar'], cassiopeia: ['schedar', 'caph', 'ruchbah'], southernCross: ['acrux', 'gacrux', 'mimosa'], scorpius: ['antares', 'shaula'],
 };
+/** 星座の目印の星（赤経は時・赤緯は度） */
+export const groupStars = (k: string) => (GROUPS[k] || []).map((n) => STAR[n]);
 const PLANETS: [string, A.Body][] = [['venus', A.Body.Venus], ['jupiter', A.Body.Jupiter], ['mars', A.Body.Mars], ['saturn', A.Body.Saturn]];
 
 export type SkyObj = { key: string; planet: boolean; best: Date; az: number; alt: number };

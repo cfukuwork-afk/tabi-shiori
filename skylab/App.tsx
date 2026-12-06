@@ -13,6 +13,12 @@ import { usePlus, Paywall, LockedCard, firstTimeShown, pw } from './src/plus';
 import { Compass } from './src/compass';
 import { tonight as tonightSky } from './src/stars';
 import { x as xt, OTHER_KINDS } from './src/extra';
+import { y as yt } from './src/more';
+import { MeteorCounter } from './src/counter';
+import { NearbyCard } from './src/nearby';
+import { SkyView } from './src/skyview';
+import { BirthdaySky } from './src/birthday';
+import { syncWidget } from './src/widgetSync';
 import { t, fmtTime, fmtDay, fmtDayTime, compassL, showerName, apiLang, setLang, lang, LANGS, Lang, DOT, rng, par, setTZ, ymdIn } from './src/i18n';
 
 const DEFAULT_PREFS = { aurora: true, golden: true, stars: true, events: true, sunset: false, quiet: false, qFrom: 0, qTo: 6, digest: false };
@@ -149,6 +155,19 @@ function Main({ onLang }: { onLang: (l: Lang) => void }) {
   const [picker, setPicker] = useState(false);
   const prem = usePlus();
   const [pay, setPay] = useState(false);
+  const [counter, setCounter] = useState<{ exp?: number } | null>(null);
+  const [skyv, setSkyv] = useState<{ target?: string | null } | null>(null);
+  const [bday, setBday] = useState(false);
+  const [uid, setUid] = useState('');
+  useEffect(() => { userId().then(setUid).catch(() => {}); }, []);
+  // 流れ星カウンターの結果を、報告として送る（数・分）
+  const sendCount = async (count: number, minutes: number) => {
+    if (!loc) return;
+    const u = await userId();
+    api('/api/report', { method: 'POST', body: JSON.stringify({ user: u, phenomenon: 'meteor', outcome: count > 0 ? 'seen' : 'looked_not_seen', lat: loc.lat, lon: loc.lon, at: new Date().toISOString(), count, minutes, app: 'ios-' + (Constants.expoConfig?.version || ''), engine: S.ENGINE_VERSION, issued_at: meta.issued_at }) }).catch(() => {});
+    const prev = JSON.parse((await AsyncStorage.getItem('reports')) || '[]');
+    await AsyncStorage.setItem('reports', JSON.stringify([{ k: 'meteor', o: count > 0 ? 'seen' : 'looked_not_seen', n: count, m: minutes, at: new Date().toISOString() }, ...prev].slice(0, 200)));
+  };
 
   useEffect(() => { AsyncStorage.getItem('prefs').then((s) => s && setPrefs({ ...DEFAULT_PREFS, ...JSON.parse(s) })); }, []);
 
@@ -259,6 +278,7 @@ function Main({ onLang }: { onLang: (l: Lang) => void }) {
     return S.withProb([...S.today(loc.lat, loc.lon, data, now), ...S.goldenBlue(loc.lat, loc.lon, data.weather, now).slice(0, 2)], loc.lat, loc.lon, data, now);
   }, [loc, data]);
   useEffect(() => { if (loc && data) scheduleLocal(loc, items, prefs, prem.plus); }, [loc, items, prefs, prem.plus]);
+  useEffect(() => { if (loc && data) syncWidget(items, loc); }, [loc, items]);
   // 初めて予報が出たときに一度だけ Plus（7日間無料）を案内する
   const plusRef = useRef(prem.plus);
   plusRef.current = prem.plus;
@@ -275,7 +295,16 @@ function Main({ onLang }: { onLang: (l: Lang) => void }) {
       <SafeAreaView edges={['top']} style={{ flex: 1 }}>
         <Header loc={loc} onPlace={() => setPicker(true)} onBell={() => setTab('settings')} />
         <View style={{ flex: 1 }}>
-          {tab === 'home' && <Home loc={loc} locErr={locErr} locate={() => locate()} openPicker={() => setPicker(true)} data={data} err={err} busy={busy} at={at} items={items} reload={load} onOpen={setDetail} />}
+          {tab === 'home' && <Home loc={loc} locErr={locErr} locate={() => locate()} openPicker={() => setPicker(true)} data={data} err={err} busy={busy} at={at} items={items} reload={load} onOpen={setDetail}
+            extra={loc ? (
+              <>
+                <NearbyCard lat={loc.lat} lon={loc.lon} user={uid} fetchJson={(p) => api(p)} style={[st.card, { marginTop: 12 }]} textStyle={st.line} smallStyle={st.small} accent={C.accent} />
+                <View style={[st.row, { gap: 10, marginTop: 12 }]}>
+                  <Pressable onPress={() => setSkyv({})} style={[st.card, { flex: 1, marginTop: 0, alignItems: 'center' }]}><Text style={{ fontSize: 22 }}>🔭</Text><Text style={[st.line, { marginTop: 4, textAlign: 'center' }]}>{yt().skyview}</Text></Pressable>
+                  <Pressable onPress={() => setBday(true)} style={[st.card, { flex: 1, marginTop: 0, alignItems: 'center' }]}><Text style={{ fontSize: 22 }}>🎂</Text><Text style={[st.line, { marginTop: 4, textAlign: 'center' }]}>{yt().birthday}</Text></Pressable>
+                </View>
+              </>
+            ) : null} />}
           {tab === 'calendar' && (loc ? <Calendar loc={loc} onReport={(key) => setReport({ key })} /> : <Center><ActivityIndicator color={C.accent} /></Center>)}
           {tab === 'report' && <ReportTab items={items} onReport={(key, item) => setReport({ key, item })} />}
           {tab === 'settings' && <Settings prefs={prefs} setPrefs={savePrefs} onLang={onLang} plus={prem.plus} onPlus={() => setPay(true)} />}
@@ -283,7 +312,11 @@ function Main({ onLang }: { onLang: (l: Lang) => void }) {
       </SafeAreaView>
       <TabBar tab={tab} setTab={setTab} />
       <Paywall visible={pay} onClose={() => setPay(false)} prem={prem} />
-      <Detail it={detail} data={data} loc={loc} plus={prem.plus} onPlus={() => { setDetail(null); setTimeout(() => setPay(true), 350); }} onClose={() => setDetail(null)} onReport={(it) => { setDetail(null); setReport({ key: it.key, item: it }); }} />
+      <Detail it={detail} data={data} loc={loc} plus={prem.plus} onPlus={() => { setDetail(null); setTimeout(() => setPay(true), 350); }} onClose={() => setDetail(null)} onReport={(it) => { setDetail(null); setReport({ key: it.key, item: it }); }}
+        onCount={(exp) => { setDetail(null); setTimeout(() => setCounter({ exp }), 350); }} onSky={(target) => { setDetail(null); setTimeout(() => setSkyv({ target }), 350); }} />
+      <MeteorCounter open={!!counter} expected={counter?.exp} place={loc?.name} onClose={() => setCounter(null)} onDone={(n, m) => sendCount(n, m)} />
+      {loc && <SkyView open={!!skyv} lat={loc.lat} lon={loc.lon} target={skyv?.target} onClose={() => setSkyv(null)} />}
+      <BirthdaySky open={bday} here={loc} onClose={() => setBday(false)} fetchJson={(p) => api(p)} C={C} />
       <ReportSheet r={report} loc={loc} issuedAt={meta.issued_at} onClose={() => setReport(null)} />
       <PlacePicker open={picker} onClose={() => setPicker(false)} onPick={async (l) => { setPicker(false); if (l) { await AsyncStorage.setItem('place', JSON.stringify(l)); setLoc(l); } else locate(true); }} />
     </View>
@@ -334,7 +367,7 @@ const pctText = (p?: number | null) => (p == null ? '—' : t.pct(p));
 const ORDER = ['meteor', 'sunset', 'rainbow', 'stars', 'milkyway', 'aurora', 'sunrise', 'goldenhour', 'bluehour'];
 const title = (it: S.Item) => (it.key === 'meteor' && it.extra?.shower ? showerName(it.extra.shower) : t.names[it.key]);
 
-function Home(p: { loc: Loc | null; locErr: boolean; locate: () => void; openPicker: () => void; data: S.SkyData | null; err: boolean; busy: boolean; at: Date | null; items: S.Item[]; reload: () => void; onOpen: (i: S.Item) => void }) {
+function Home(p: { loc: Loc | null; locErr: boolean; locate: () => void; openPicker: () => void; data: S.SkyData | null; err: boolean; busy: boolean; at: Date | null; items: S.Item[]; reload: () => void; onOpen: (i: S.Item) => void; extra?: React.ReactNode }) {
   if (p.locErr && !p.loc) return <Center><Text style={st.sub}>{t.noLoc}</Text><Btn label={t.searchCity} onPress={p.openPicker} /><Btn label={t.retry} onPress={p.locate} ghost /></Center>;
   if (!p.loc) return <Center><ActivityIndicator color={C.accent} /><Text style={[st.sub, { marginTop: 12 }]}>{t.locating}</Text></Center>;
   if (!p.data && p.err) return <Center><Text style={st.sub}>{t.offline}</Text><Btn label={t.retry} onPress={p.reload} /></Center>;
@@ -366,6 +399,7 @@ function Home(p: { loc: Loc | null; locErr: boolean; locate: () => void; openPic
         ) : null;
       })() : null}
       {pick && <Hero it={pick} onPress={() => p.onOpen(pick)} />}
+      {p.extra}
       <View style={st.grid}>
         {sorted.filter((i) => i !== pick).map((it, i) => <Tile key={it.key + i} it={it} onPress={() => p.onOpen(it)} />)}
       </View>
@@ -449,7 +483,7 @@ function Bar({ v, color = C.bar }: { v: number; color?: string }) {
 }
 
 // 今夜見える星座の目印・惑星（タップすると、そっちを向くためのコンパス）
-function TonightSky({ loc }: { loc: Loc }) {
+function TonightSky({ loc, onSky }: { loc: Loc; onSky: (target?: string | null) => void }) {
   const list = useMemo(() => { try { return tonightSky(loc.lat, loc.lon); } catch { return []; } }, [loc.lat, loc.lon]);
   const [sel, setSel] = useState<string | null>(null);
   const cur = list.find((o) => o.key === sel);
@@ -467,12 +501,13 @@ function TonightSky({ loc }: { loc: Loc }) {
           <Text style={st.chev}>{sel === o.key ? '⌃' : '›'}</Text>
         </Pressable>
       ))}
-      {cur && <View style={{ marginTop: 12 }}><Compass target={cur.az} alt={cur.alt} /></View>}
+      {cur && <View style={{ marginTop: 12 }}><Compass target={cur.az} alt={cur.alt} /><Btn label={`🔭  ${yt().findThis(xt().sky[cur.key] || cur.key)}`} onPress={() => onSky(cur.key)} /></View>}
+      {!cur && !!list.length && <Btn label={`🔭  ${yt().skyview}`} onPress={() => onSky(null)} ghost />}
     </View>
   );
 }
 
-function Detail({ it, data, loc, plus, onPlus, onClose, onReport }: { it: S.Item | null; data: S.SkyData | null; loc: Loc | null; plus: boolean; onPlus: () => void; onClose: () => void; onReport: (i: S.Item) => void }) {
+function Detail({ it, data, loc, plus, onPlus, onClose, onReport, onCount, onSky }: { it: S.Item | null; data: S.SkyData | null; loc: Loc | null; plus: boolean; onPlus: () => void; onClose: () => void; onReport: (i: S.Item) => void; onCount: (expected?: number) => void; onSky: (target?: string | null) => void }) {
   if (!it) return null;
   const x = it.extra || {};
   const notes: string[] = [];
@@ -522,7 +557,8 @@ function Detail({ it, data, loc, plus, onPlus, onClose, onReport }: { it: S.Item
                 <Compass target={it.dir} color={tint(it.key)} />
               </View>
             )}
-            {(it.key === 'stars' || it.key === 'milkyway' || it.key === 'meteor') && loc && <TonightSky loc={loc} />}
+            {it.key === 'meteor' && <Btn label={`☄️  ${yt().count}`} onPress={() => onCount(x.vis ?? undefined)} />}
+            {(it.key === 'stars' || it.key === 'milkyway' || it.key === 'meteor') && loc && <TonightSky loc={loc} onSky={onSky} />}
             {!!it.factors?.length && (
               <View style={st.card}>
                 <Text style={[st.h2, { marginBottom: 4 }]}>{t.breakdown}</Text>
@@ -600,7 +636,7 @@ function ReportTab({ items, onReport }: { items: S.Item[]; onReport: (k: string,
       {mine.slice(0, 30).map((r, i) => (
         <View key={i} style={[st.card, st.row]}>
           <Text style={[st.line, { flex: 1 }]}>{r.k === 'other' && r.kind ? xt().kinds[r.kind] || t.names.other : t.names[r.k] || r.k}</Text>
-          <Text style={st.small}>{r.k === 'other' ? '' : t.outcomeName[r.o] + DOT()}{fmtDayTime(new Date(r.at))}</Text>
+          <Text style={st.small}>{r.k === 'other' ? '' : r.n != null ? yt().result(r.n, r.m) + DOT() : t.outcomeName[r.o] + DOT()}{fmtDayTime(new Date(r.at))}</Text>
         </View>
       ))}
     </ScrollView>
