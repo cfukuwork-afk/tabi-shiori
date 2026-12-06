@@ -1,0 +1,46 @@
+# Earwhere：earwhere/clips.json に書いた音を Wikimedia Commons から取ってきて、20秒の MP3 に切り出す
+# 結果は earwhere-data ブランチの earwhere/clips/ に置く（iPhone でも鳴るように MP3）
+name: Earwhere clips
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  clips:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg jq
+      - name: Download and cut
+        run: |
+          mkdir -p out
+          n=$(jq length earwhere/clips.json)
+          for i in $(seq 0 $((n-1))); do
+            id=$(jq -r ".[$i].id" earwhere/clips.json)
+            url=$(jq -r ".[$i].url" earwhere/clips.json)
+            ss=$(jq -r ".[$i].start" earwhere/clips.json)
+            echo "== $id $url"
+            curl -sSL --retry 3 -A "EarwhereClipBot/1.0 (https://tripfold.net; GitHub Actions)" -o "src_$id" "$url" || { echo "download failed $id"; continue; }
+            ffmpeg -nostdin -loglevel error -y -ss "$ss" -i "src_$id" -t 20 -ac 1 -ar 44100 -b:a 96k \
+              -af "afade=t=in:st=0:d=0.6,afade=t=out:st=18.8:d=1.2,loudnorm=I=-18:TP=-2" "out/$id.mp3" || echo "cut failed $id"
+            rm -f "src_$id"
+            sleep 1
+          done
+          ls -la out
+      - name: Save to earwhere-data branch
+        run: |
+          cp earwhere/clips.json out/clips.json
+          git fetch origin earwhere-data
+          git checkout earwhere-data
+          mkdir -p earwhere/clips
+          cp out/* earwhere/clips/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add earwhere/clips
+          git commit -m "Earwhere: 20-second MP3 clips from Wikimedia Commons" || echo "no changes"
+          git push origin earwhere-data
