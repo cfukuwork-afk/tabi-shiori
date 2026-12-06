@@ -10,6 +10,9 @@ import * as A from 'astronomy-engine';
 import Svg, { Circle, Defs, LinearGradient as SvgLG, Path, Rect, Stop } from 'react-native-svg';
 import * as S from './src/sky';
 import { usePlus, Paywall, LockedCard, firstTimeShown, pw } from './src/plus';
+import { Compass } from './src/compass';
+import { tonight as tonightSky } from './src/stars';
+import { x as xt, OTHER_KINDS } from './src/extra';
 import { t, fmtTime, fmtDay, fmtDayTime, compassL, showerName, apiLang, setLang, lang, LANGS, Lang, DOT, rng, par, setTZ, ymdIn } from './src/i18n';
 
 const DEFAULT_PREFS = { aurora: true, golden: true, stars: true, events: true, sunset: false, quiet: false, qFrom: 0, qTo: 6, digest: false };
@@ -445,6 +448,30 @@ function Bar({ v, color = C.bar }: { v: number; color?: string }) {
   return <View style={st.barBg}><View style={[st.barFg, { width: `${Math.round(Math.max(0, Math.min(1, v)) * 100)}%`, backgroundColor: color }]} /></View>;
 }
 
+// 今夜見える星座の目印・惑星（タップすると、そっちを向くためのコンパス）
+function TonightSky({ loc }: { loc: Loc }) {
+  const list = useMemo(() => { try { return tonightSky(loc.lat, loc.lon); } catch { return []; } }, [loc.lat, loc.lon]);
+  const [sel, setSel] = useState<string | null>(null);
+  const cur = list.find((o) => o.key === sel);
+  return (
+    <View style={st.card}>
+      <Text style={[st.h2, { marginBottom: 2 }]}>{xt().tonight}</Text>
+      <Text style={[st.small, { marginBottom: 6 }]}>{list.length ? xt().tonightNote : xt().none}</Text>
+      {list.map((o) => (
+        <Pressable key={o.key} onPress={() => setSel(sel === o.key ? null : o.key)} style={[st.row, { paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line }]}>
+          <Text style={{ fontSize: 16, width: 26, color: o.planet ? C.fair : C.text }}>{o.planet ? '●' : '✦'}</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={st.line}>{xt().sky[o.key] || o.key}</Text>
+            <Text style={st.small}>{xt().when(fmtTime(o.best))}{DOT()}{t.dirSky(compassL(o.az))}{DOT()}{o.alt}°</Text>
+          </View>
+          <Text style={st.chev}>{sel === o.key ? '⌃' : '›'}</Text>
+        </Pressable>
+      ))}
+      {cur && <View style={{ marginTop: 12 }}><Compass target={cur.az} alt={cur.alt} /></View>}
+    </View>
+  );
+}
+
 function Detail({ it, data, loc, plus, onPlus, onClose, onReport }: { it: S.Item | null; data: S.SkyData | null; loc: Loc | null; plus: boolean; onPlus: () => void; onClose: () => void; onReport: (i: S.Item) => void }) {
   if (!it) return null;
   const x = it.extra || {};
@@ -489,7 +516,13 @@ function Detail({ it, data, loc, plus, onPlus, onClose, onReport }: { it: S.Item
                 </View>
               ))}
             </View>
-            {it.dir != null && <View style={[st.card, st.row]}><Text style={[st.line, { flex: 1 }]}>{t.viewDir}</Text><Text style={st.h2}>{t.dirSky(compassL(it.dir))}{par(`${Math.round(it.dir)}°`)}</Text></View>}
+            {it.dir != null && (
+              <View style={st.card}>
+                <View style={[st.row, { marginBottom: 10 }]}><Text style={[st.line, { flex: 1 }]}>{t.viewDir}</Text><Text style={st.h2}>{t.dirSky(compassL(it.dir))}{par(`${Math.round(it.dir)}°`)}</Text></View>
+                <Compass target={it.dir} color={tint(it.key)} />
+              </View>
+            )}
+            {(it.key === 'stars' || it.key === 'milkyway' || it.key === 'meteor') && loc && <TonightSky loc={loc} />}
             {!!it.factors?.length && (
               <View style={st.card}>
                 <Text style={[st.h2, { marginBottom: 4 }]}>{t.breakdown}</Text>
@@ -566,8 +599,8 @@ function ReportTab({ items, onReport }: { items: S.Item[]; onReport: (k: string,
       {!mine.length && <Text style={st.small}>{t.noReports}</Text>}
       {mine.slice(0, 30).map((r, i) => (
         <View key={i} style={[st.card, st.row]}>
-          <Text style={[st.line, { flex: 1 }]}>{t.names[r.k] || r.k}</Text>
-          <Text style={st.small}>{t.outcomeName[r.o]}{DOT()}{fmtDayTime(new Date(r.at))}</Text>
+          <Text style={[st.line, { flex: 1 }]}>{r.k === 'other' && r.kind ? xt().kinds[r.kind] || t.names.other : t.names[r.k] || r.k}</Text>
+          <Text style={st.small}>{r.k === 'other' ? '' : t.outcomeName[r.o] + DOT()}{fmtDayTime(new Date(r.at))}</Text>
         </View>
       ))}
     </ScrollView>
@@ -710,21 +743,26 @@ function ReportSheet({ r, loc, issuedAt, onClose }: { r: { key: string; item?: S
   const [outcome, setOutcome] = useState<string | null>(null);
   const [strength, setStrength] = useState<number | null>(null);
   const [beauty, setBeauty] = useState<number | null>(null);
-  useEffect(() => { if (r) { setDone(null); setOutcome(null); setStrength(null); setBeauty(null); } }, [r]);
+  const [kind, setKind] = useState<string | null>(null);
+  const [note, setNote] = useState('');
+  useEffect(() => { if (r) { setDone(null); setOutcome(null); setStrength(null); setBeauty(null); setKind(null); setNote(''); } }, [r]);
   if (!r) return null;
   const name = t.names[r.key] || r.key;
   const hasBeauty = ['sunset', 'sunrise', 'rainbow', 'aurora', 'goldenhour', 'bluehour', 'milkyway', 'stars', 'moon'].includes(r.key);
   const hasStrength = ['aurora', 'rainbow', 'meteor'].includes(r.key);
   const OUT: [string, string][] = [['seen', t.seen], ['looked_not_seen', t.lookedNot], ['clouded', t.clouded], ['not_observed', t.notObserved]];
+  const isOther = r.key === 'other';
+  const picked = outcome;
   const send = async () => {
-    if (!loc || !outcome) return;
+    const outcome = isOther ? 'seen' : picked;
+    if (!loc || !outcome || (isOther && !kind)) return;
     const uid = await userId();
     const it = r.item;
     const shown = it ? { level: it.level, p: it.p, conf: it.conf, exp: it.exp, factors: it.factors, extra: it.extra, start: it.start, peak: it.peak, end: it.end, dir: it.dir } : null;
-    api('/api/report', { method: 'POST', body: JSON.stringify({ user: uid, phenomenon: r.key, outcome, lat: loc.lat, lon: loc.lon, at: new Date().toISOString(), strength: outcome === 'seen' ? strength : null, beauty: outcome === 'seen' ? beauty : null, app: 'ios-' + (Constants.expoConfig?.version || ''), engine: S.ENGINE_VERSION, issued_at: issuedAt, shown }) }).catch(() => {});
+    api('/api/report', { method: 'POST', body: JSON.stringify({ user: uid, phenomenon: r.key, outcome, lat: loc.lat, lon: loc.lon, at: new Date().toISOString(), strength: outcome === 'seen' ? strength : null, beauty: outcome === 'seen' ? beauty : null, kind: isOther ? kind : undefined, note: isOther && note.trim() ? note.trim().slice(0, 80) : undefined, app: 'ios-' + (Constants.expoConfig?.version || ''), engine: S.ENGINE_VERSION, issued_at: issuedAt, shown }) }).catch(() => {});
     const prev = JSON.parse((await AsyncStorage.getItem('reports')) || '[]');
-    await AsyncStorage.setItem('reports', JSON.stringify([{ k: r.key, o: outcome, at: new Date().toISOString() }, ...prev].slice(0, 200)));
-    setDone(outcome === 'seen' || outcome === 'looked_not_seen' ? t.thanks : t.thanksNo);
+    await AsyncStorage.setItem('reports', JSON.stringify([{ k: r.key, o: outcome, kind: isOther ? kind : undefined, at: new Date().toISOString() }, ...prev].slice(0, 200)));
+    setDone(isOther ? xt().sent : outcome === 'seen' || outcome === 'looked_not_seen' ? t.thanks : t.thanksNo);
     setTimeout(onClose, 1400);
   };
   return (
@@ -733,8 +771,18 @@ function ReportSheet({ r, loc, issuedAt, onClose }: { r: { key: string; item?: S
       <View style={st.sheet}>
         {done ? <Text style={[st.h2, { textAlign: 'center', marginVertical: 24 }]}>{done}</Text> : (
           <>
-            <Text style={[st.h2, { textAlign: 'center', marginBottom: 14 }]}>{t.reportTitle(name)}</Text>
-            {OUT.map(([k, l]) => (
+            <Text style={[st.h2, { textAlign: 'center', marginBottom: 14 }]}>{isOther ? xt().otherWhat : t.reportTitle(name)}</Text>
+            {isOther && (
+              <>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {OTHER_KINDS.map((k) => (
+                    <Pressable key={k} onPress={() => setKind(k)} style={[st.chip, kind === k && st.chipOn]}><Text style={st.chipText}>{xt().kinds[k]}</Text></Pressable>
+                  ))}
+                </View>
+                <TextInput value={note} onChangeText={(v) => setNote(v.slice(0, 80))} placeholder={xt().notePh} placeholderTextColor={C.sub} style={[st.input, { marginTop: 12 }]} maxLength={80} />
+              </>
+            )}
+            {!isOther && OUT.map(([k, l]) => (
               <Pressable key={k} onPress={() => setOutcome(k)} style={[st.radio, outcome === k && st.radioOn]}>
                 <View style={[st.radioDot, outcome === k && { backgroundColor: C.accent, borderColor: C.accent }]} />
                 <Text style={st.line}>{l}</Text>
@@ -756,7 +804,7 @@ function ReportSheet({ r, loc, issuedAt, onClose }: { r: { key: string; item?: S
                 ))}
               </View>
             )}
-            <Btn label={t.report} onPress={send} disabled={!outcome} />
+            <Btn label={t.report} onPress={send} disabled={isOther ? !kind : !outcome} />
           </>
         )}
       </View>
