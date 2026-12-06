@@ -73,6 +73,14 @@ jobs:
           node -e 'const f="app.json";const fs=require("fs");const j=JSON.parse(fs.readFileSync(f));j.expo.ios.buildNumber=process.argv[1];fs.writeFileSync(f,JSON.stringify(j,null,2))' "$NEXT"
           echo "buildNumber -> $NEXT"
 
+      # ウィジェットなど新しい部分の署名（プロビジョニングプロファイル）がまだなければ作る
+      # Apple へのログインは使わず、EAS に登録済みの App Store Connect API キーで作る。質問にはすべて既定の答え（Enter）で進む
+      - name: Set up signing for new targets (widget)
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          yes '' | script -q /dev/null eas credentials:configure-build -p ios -e production 2>&1 | tail -40
+
       - name: Build (on this Mac)
         run: |
           set -o pipefail
