@@ -1,6 +1,7 @@
 # Earwhere 問題づくり③：分割ごとの結果をまとめ、国名（日本語・英語）・地域のヒント・クレジットを付けて catalog.json にする
 import glob, json
 from babel import Locale
+from babel.languages import get_official_languages
 JA, EN = Locale('ja'), Locale('en')
 SUB = {  # 国コード → 地域（ヒント2）
  'europe-n': 'GB IE IS NO SE FI DK EE LV LT FO', 'europe-w': 'FR DE NL BE LU AT CH LI MC', 'europe-s': 'ES PT IT GR MT SI HR BA RS ME MK AL AD SM VA CY XK',
@@ -21,6 +22,12 @@ KIND = {'rail': ('鉄道の音', 'Trains'), 'bell': ('鐘の音', 'Bells'), 'tra
 LIC = {'by': 'CC BY', 'by-sa': 'CC BY-SA', 'pd-zero': 'CC0', 'pd-mark': 'Public domain'}
 rows = []
 for f in sorted(glob.glob('out/an_*.json')): rows += json.load(open(f))
+def tier(r):
+    # A：その国の言葉がはっきり聞こえる / B：鐘・鉄道・港・雨など種類で手がかりがある / C：特色が弱い
+    offi = {l.split('_')[0] for l in get_official_languages(r['cc'], de_facto=True)}
+    if r.get('lang') and r.get('lprob', 0) >= 0.6 and r['lang'] in offi: return 'A'
+    if r['kind'] in ('bell', 'rail', 'water', 'rain', 'animals') and r['score'] >= 0.15: return 'B'
+    return 'C'
 cat = []
 for r in rows:
     sub = CC2SUB.get(r['cc'])
@@ -32,10 +39,13 @@ for r in rows:
         'kind': r['kind'], 'kindName': {'ja': KIND[r['kind']][0], 'en': KIND[r['kind']][1]},
         'title': r['title'], 'creator': r['creator'], 'license': LIC.get(r['lic'], r['lic']),
         'lat': round(r['lat'], 3), 'lon': round(r['lon'], 3), 'score': r['score'],
+        'tier': tier(r), 'lang': r.get('lang'), 'lprob': r.get('lprob', 0),
     })
-cat.sort(key=lambda x: -x['score'])
+cat.sort(key=lambda x: (x['tier'], -x['score']))
 json.dump(cat, open('out/catalog.json', 'w'), ensure_ascii=False)
 from collections import Counter
 print('catalog', len(cat), 'countries', len({c['cc'] for c in cat}))
 print(Counter(c['kind'] for c in cat).most_common())
+print('tiers', Counter(c['tier'] for c in cat).most_common())
+print('A countries', len({c['cc'] for c in cat if c['tier']=='A'}))
 print(Counter(c['country']['ja'] for c in cat).most_common(40))

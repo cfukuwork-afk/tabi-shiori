@@ -7,6 +7,8 @@ UA = {'User-Agent': 'EarwhereCatalog/1.0 (https://tripfold.net)'}
 shard = sys.argv[1]
 rows = json.load(open(f'shards/shard_{shard}.json'))
 model = hub.load('https://tfhub.dev/google/yamnet/1')
+from faster_whisper import WhisperModel
+whisper = WhisperModel('base', device='cpu', compute_type='int8')
 names = [r['display_name'] for r in csv.DictReader(io.StringIO(tf.io.read_file(model.class_map_path()).numpy().decode()))]
 
 # YAMNet の分類 → ゲームでの「音の種類」（ヒント1に使う）
@@ -61,13 +63,20 @@ for k, r in enumerate(rows):
             gs = {g: float(sc[ids].max()) if ids else 0.0 for g, ids in GI}
             # 当てやすさ：人の声・鐘・鉄道・交通・水辺・雨は高く、鳥・静けさ・音楽は低く
             score = gs['voices'] * 1.2 + gs['bell'] * 1.3 + gs['rail'] * 1.2 + gs['traffic'] + gs['water'] * .8 + gs['rain'] * .6 + gs['animals'] * .5 - gs['birds'] * .6 - gs['quiet'] * .8 - gs['music'] * .7
-            if best is None or score > best[0]: best = (score, int(s0 / 16000), gs, rms)
+            if best is None or score > best[0]: best = (score, int(s0 / 16000), gs, rms, seg)
         if not best: continue
-        score, start, gs, rms = best
+        score, start, gs, rms, seg = best
+        # 聞こえる言葉（その国の言葉なら「特色あり」の強い手がかり）
+        lang, lprob = None, 0.0
+        if gs['voices'] > 0.12:
+            try:
+                lang, lprob, _ = whisper.detect_language(audio=seg, vad_filter=True)
+            except Exception:
+                lang, lprob = None, 0.0
         top = max(gs, key=gs.get)
         if top in ('quiet', 'birds', 'music') and gs[top] > 0.25: continue
         if score < 0.08: continue
-        out.append({**r, 'file': name, 'start': start, 'dur': round(dur), 'kind': top, 'score': round(score, 3), 'g': {g: round(v, 3) for g, v in gs.items()}})
+        out.append({**r, 'file': name, 'start': start, 'dur': round(dur), 'kind': top, 'score': round(score, 3), 'lang': lang, 'lprob': round(float(lprob or 0), 3), 'g': {g: round(v, 3) for g, v in gs.items()}})
     except Exception as e:
         print('skip', r['id'], e, flush=True)
     if k % 20 == 0: print(shard, k, len(rows), 'kept', len(out), flush=True)
