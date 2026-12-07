@@ -40,7 +40,9 @@ jobs:
       - run: cd earwhere/tools && python catalog_analyze.py ${{ matrix.shard }}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: an_${{ matrix.shard }}, path: earwhere/tools/out }
+        with:
+          name: an_${{ matrix.shard }}
+          path: earwhere/tools/out
   merge:
     needs: analyze
     if: always()
