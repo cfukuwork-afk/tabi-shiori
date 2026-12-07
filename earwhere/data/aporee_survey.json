@@ -1,0 +1,1533 @@
+{
+ "total": 80954,
+ "byLicense": {
+  "by": 13366,
+  "by-nc": 2610,
+  "by-sa": 18891,
+  "pd-mark": 26550,
+  "by-nc-sa": 4085,
+  "by-nc-nd": 14804,
+  "none": 8,
+  "by-nd": 640
+ },
+ "commercialOk": 58807,
+ "topTitleHeads": [
+  [
+   "berlin",
+   1852
+  ],
+  [
+   "neoscenes",
+   867
+  ],
+  [
+   "cologne",
+   456
+  ],
+  [
+   "lithuania",
+   304
+  ],
+  [
+   "utena",
+   302
+  ],
+  [
+   "unnamed road",
+   280
+  ],
+  [
+   "poznan",
+   277
+  ],
+  [
+   "live",
+   240
+  ],
+  [
+   "saint",
+   206
+  ],
+  [
+   "all the mornings of the ...",
+   193
+  ],
+  [
+   "ascolto il tuo cuore",
+   190
+  ],
+  [
+   "rijeka",
+   183
+  ],
+  [
+   "marseille",
+   143
+  ],
+  [
+   "maribor",
+   135
+  ],
+  [
+   "berlin bürknerstr.",
+   135
+  ],
+  [
+   "brussels",
+   133
+  ],
+  [
+   "montreal",
+   118
+  ],
+  [
+   "live session",
+   112
+  ],
+  [
+   "wusterauer anger",
+   106
+  ],
+  [
+   "tempelhofer feld",
+   102
+  ],
+  [
+   "köln",
+   99
+  ],
+  [
+   "jacksons ln",
+   99
+  ],
+  [
+   "green ln",
+   98
+  ],
+  [
+   "paris",
+   95
+  ],
+  [
+   "mont",
+   91
+  ],
+  [
+   "beitou",
+   90
+  ],
+  [
+   "koos",
+   90
+  ],
+  [
+   "soundctuary cappaduff",
+   89
+  ],
+  [
+   "silverstone circuit",
+   88
+  ],
+  [
+   "berlin wall of sound",
+   84
+  ],
+  [
+   "the circuit office",
+   84
+  ],
+  [
+   "essen",
+   83
+  ],
+  [
+   "workum",
+   82
+  ],
+  [
+   "luttons",
+   82
+  ],
+  [
+   "sec. 2",
+   80
+  ],
+  [
+   "united states minor outlying islands",
+   77
+  ],
+  [
+   "tallinn",
+   71
+  ],
+  [
+   "église saint",
+   70
+  ],
+  [
+   "amsterdam",
+   69
+  ],
+  [
+   "sec. 1",
+   68
+  ],
+  [
+   "sbg",
+   67
+  ],
+  [
+   "düsseldorf",
+   67
+  ],
+  [
+   "court",
+   67
+  ],
+  [
+   "porto",
+   60
+  ],
+  [
+   "from/behind window",
+   59
+  ],
+  [
+   "vilnius",
+   57
+  ],
+  [
+   "lisbon",
+   57
+  ],
+  [
+   "vyžuonos",
+   55
+  ],
+  [
+   "toulouse",
+   54
+  ],
+  [
+   "moorlinse",
+   54
+  ],
+  [
+   "refrath",
+   53
+  ],
+  [
+   "budapest",
+   53
+  ],
+  [
+   "path of seasons",
+   50
+  ],
+  [
+   "kottbusser damm",
+   49
+  ],
+  [
+   "種瓜坑溪",
+   49
+  ],
+  [
+   "bruxelles",
+   48
+  ],
+  [
+   "綠屋民宿",
+   46
+  ],
+  [
+   "vancouver",
+   45
+  ],
+  [
+   "vallekas",
+   44
+  ],
+  [
+   "zhongzheng rd.",
+   43
+  ],
+  [
+   "binckhorst",
+   42
+  ],
+  [
+   "4fc5+ch malton",
+   42
+  ],
+  [
+   "taipei main station",
+   41
+  ],
+  [
+   "sec. 3",
+   41
+  ],
+  [
+   "tokyo",
+   40
+  ],
+  [
+   "mladinska 2",
+   39
+  ],
+  [
+   "maybachufer",
+   39
+  ],
+  [
+   "efford walk two",
+   39
+  ],
+  [
+   "perugia",
+   38
+  ],
+  [
+   "chamonix",
+   38
+  ],
+  [
+   "monheim",
+   37
+  ],
+  [
+   "morasko",
+   37
+  ],
+  [
+   "中路坑溪",
+   37
+  ],
+  [
+   "radio aporee",
+   36
+  ],
+  [
+   "altstadt",
+   36
+  ],
+  [
+   "river drava",
+   36
+  ],
+  [
+   "quarry",
+   36
+  ],
+  [
+   "l'aquila",
+   36
+  ],
+  [
+   "fès",
+   36
+  ],
+  [
+   "praha",
+   35
+  ]
+ ],
+ "sample": [
+  {
+   "id": "48StundenNeukoelln2010",
+   "title": "48 Stunden Neukoelln 2010 @ radio aporee",
+   "description": "48 Stunden Neukoelln festival 2010 Berlin, June 25/26 2010\n\nlive performances @ radio aporee:\n\nBenjamin Laurent Aman: quasi-stellar radio sources \n\nSeiji Morimoto: short summer - exploration of different resonating matter/material\n\nHenrik Schroeder: revolving landscapes of sound - occasional interve",
+   "license": "by",
+   "keys": [
+    "identifier",
+    "title",
+    "mediatype",
+    "collection",
+    "description",
+    "subject",
+    "licenseurl",
+    "publicdate",
+    "addeddate",
+    "uploader",
+    "updater",
+    "updatedate",
+    "curation",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "Hokuro-StandingWaves",
+   "title": "HOKURO - standing waves",
+   "description": "HOKURO is Sachiyo Honda, Sabri Meddeb, Michael Northam\n(accordion, objects, strings, winds, voices and electronics)\n\n... we invite you to participate by playing with us on any kind of\ninstrument or voice that can sustain an    A or E or equalivant\nfrequency - the idea is to try to maintain and weave",
+   "license": "by",
+   "date": "2009-11-28",
+   "keys": [
+    "identifier",
+    "title",
+    "creator",
+    "mediatype",
+    "collection",
+    "description",
+    "date",
+    "year",
+    "subject",
+    "licenseurl",
+    "publicdate",
+    "addeddate",
+    "uploader",
+    "updater",
+    "updatedate",
+    "curation",
+    "backup_location",
+    "external_metadata_update"
+   ]
+  },
+  {
+   "id": "RadioAporeeSlowNoiseMovement7",
+   "title": "radio aporee: slow noise movement #7",
+   "description": "slow noise movement #7 - blind noise & no friends\nby rinus v. alebeek & seiji morimoto\nalong instructions of Arend Veugels\n\nlive at radio aporee, Sun., Nov 29 2009",
+   "license": "by",
+   "keys": [
+    "identifier",
+    "title",
+    "creator",
+    "mediatype",
+    "collection",
+    "description",
+    "subject",
+    "licenseurl",
+    "publicdate",
+    "addeddate",
+    "uploader",
+    "updatedate",
+    "updater",
+    "curation",
+    "backup_location",
+    "external_metadata_update"
+   ]
+  },
+  {
+   "id": "RadioAporeeSoundtracks",
+   "title": "radio aporee ::: sound/tracks",
+   "description": "Workshop CTM Berlin, Feb. 2010\n\nThe art project radio aporee ::: maps makes it possible for users to combine self-made sound recordings with their places of origin. This way, a world map of acoustic spaces is created, based upon the visual geography of Google Maps. Various search, navigation, input ",
+   "license": "by",
+   "keys": [
+    "mediatype",
+    "collection",
+    "title",
+    "description",
+    "subject",
+    "creator",
+    "licenseurl",
+    "identifier",
+    "uploader",
+    "addeddate",
+    "publicdate",
+    "curation",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_10000_11942",
+   "title": "Diegem, near the Ring",
+   "coverage": "datum=WGS84; latitude=50.8914784926; longitude=4.45093810558; elevation=27; name=Woluwelaan 160, 1831 Machelen, Belgium; date=2009-01-29 10:28:00 Europe/Brussels;",
+   "description": "Diegem, near the Ring.<br />Diegem, proche du Ring.<br />",
+   "license": "by-sa",
+   "date": "2009-01-29 10:28:00",
+   "keys": [
+    "identifier",
+    "altitude",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "description",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_10001_11943",
+   "title": "Brussels, Merode at night",
+   "coverage": "datum=WGS84; latitude=50.8397059445; longitude=4.39985543489; elevation=87; name=Rue des Tongres 13, 1040 Etterbeek, Belgium; date=2009-01-21 23:05:00 Europe/Brussels;",
+   "description": "Brussels, Merode at night.<br />Bruxelles, Mérode la nuit.<br />",
+   "license": "by-sa",
+   "date": "2009-01-21 23:05:00",
+   "keys": [
+    "identifier",
+    "altitude",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "description",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_10002_11944",
+   "title": "Gare de Lumbres",
+   "coverage": "datum=WGS84; latitude=50.7006301638; longitude=2.12029695511; elevation=48; name=1-17 Rue Emile Zola, 62380 Lumbres, France; date=2011-01-21 15:40:00 Europe/Paris;",
+   "description": "Audio-guide Train touristique de l'Aa<br />Départ train chargé de ciment<br />Prise de son Zoom H2<br />Ecoutez Voir",
+   "license": "by-sa",
+   "date": "2011-01-21 15:40:00",
+   "keys": [
+    "identifier",
+    "altitude",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "description",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_10003_11945",
+   "title": "altenberg, märchenwaldweg: eifgenbach - the city, the country & me: eifgen creek",
+   "coverage": "datum=WGS84; latitude=51.0570854594; longitude=7.1327662468; elevation=109; name=Märchenwaldweg 7, 51519 Odenthal, Germany; date=2011-05-06 17:16:00 Europe/Berlin;",
+   "description": "the city, the country & me: may 6, 2011",
+   "license": "by-sa",
+   "date": "2011-05-06 17:16:00",
+   "keys": [
+    "identifier",
+    "altitude",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "description",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_10004_11946",
+   "title": "Bijapur, Upli Buruz, Jar manufacturing",
+   "coverage": "datum=WGS84; latitude=16.8323289274; longitude=75.7121568918; elevation=0; name=Uppali Buruz, Bijapur, Karnataka, India; date=2011-03-08 18:40:00 Asia/Kolkata;",
+   "description": "India, Karnataka, Bijapur, Upli Buruz, Jar manufacturing, muezzin",
+   "license": "by-sa",
+   "date": "2011-03-08 18:40:00",
+   "keys": [
+    "identifier",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "description",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_10005_11947",
+   "title": "Poudrerie d'Esquerdes",
+   "coverage": "datum=WGS84; latitude=50.7078802399; longitude=2.17580795288; elevation=35; name=1520 Rue Bernard Chochoy, 62380 Esquerdes, France; date=2010-07-19 16:23:00 Europe/Paris;",
+   "description": "Audio-guide Train touristique de l'Aa<br />Rencontre avec un ancien salarié de la Poudrerie d'Esquerdes<br />Zoom H2<br />Réalisation Ecoutez Voir",
+   "license": "by-sa",
+   "date": "2010-07-19 16:23:00",
+   "keys": [
+    "identifier",
+    "altitude",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "description",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_10006_11948",
+   "title": "Gare d Arques",
+   "coverage": "datum=WGS84; latitude=50.7275897499; longitude=2.30176448822; elevation=11; name=Rue de l'Europe, 62510 Arques, France; date=2010-06-17 09:40:00 Europe/Paris;",
+   "description": "Audio-guide Train touristique de l'Aa<br />Le Picasso au démarrage en gare dArques<br />Réalisation Ecoutez Voir<br />",
+   "license": "by-sa",
+   "date": "2010-06-17 09:40:00",
+   "keys": [
+    "identifier",
+    "altitude",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "description",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_10007_11949",
+   "title": "Taganga, Playa Grande. Carmen vendedora de cocadas",
+   "coverage": "datum=WGS84; latitude=11.2712595042; longitude=-74.1969609261; elevation=5; name=Calle 1A 1A 1 - Santa Marta (Distrito Turístico Cultural E Histórico), Magdalena, Colombia; date=2011-03-27 15:14:00 America/Bogota;",
+   "description": "Carmen vende cocadas dulces hechos con coco, papaya, tamarindo y panela... así los promociona en la playa grande",
+   "license": "by-sa",
+   "date": "2011-03-27 15:14:00",
+   "keys": [
+    "identifier",
+    "altitude",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "description",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_10008_11950",
+   "title": "Taganga, casa de Carburo 6am",
+   "coverage": "datum=WGS84; latitude=11.2663246874; longitude=-74.1853550076; elevation=71; name=Carrera 2 12 2 - Santa Marta (Distrito Turístico Cultural E Histórico), Magdalena, Colombia; date=2011-05-07 06:03:00 America/Bogota;",
+   "description": "Amanecer desde mi hogar en Taganga, gallos, loras y muchas otras aves",
+   "license": "by-sa",
+   "date": "2011-05-07 06:03:00",
+   "keys": [
+    "identifier",
+    "altitude",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "description",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_10009_11951",
+   "title": "Brussels, Altitude 100, the bells",
+   "coverage": "datum=WGS84; latitude=50.8165375647; longitude=4.33712124825; elevation=103; name=Avenue Everard 2, 1190 Forest, Belgium; date=2008-01-13 10:04:00 Europe/Brussels;",
+   "description": "Brussels, Altitude 100, the bells<br />Bruxelles, les cloches de lAltitude 100<br />",
+   "license": "by-sa",
+   "date": "2008-01-13 10:04:00",
+   "keys": [
+    "identifier",
+    "altitude",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "description",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_10009_12059",
+   "title": "Brussels, Altitude 100, the bells",
+   "coverage": "datum=WGS84; latitude=50.8165375647; longitude=4.33712124825; elevation=103; name=Avenue Everard 2, 1190 Forest, Belgium; date=2009-03-15 11:12:00 Europe/Brussels;",
+   "description": "Brussels, Altitude 100, the bells.<br />PCM D50 internal mics.",
+   "license": "by-sa",
+   "date": "2009-03-15 11:12:00",
+   "keys": [
+    "identifier",
+    "altitude",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "description",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_10010_11952",
+   "title": "berlin, hasenheide - hasenrad",
+   "coverage": "datum=WGS84; latitude=52.4837733575; longitude=13.4152078629; elevation=50; name=Hasenheide 82, 10967 Berlin, Germany; date=2011-05-06 19:15:00 Europe/Berlin;",
+   "description": "",
+   "license": "by-sa",
+   "date": "2011-05-06 19:15:00",
+   "keys": [
+    "identifier",
+    "altitude",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_10011_11953",
+   "title": "praha - socialhelpcenter",
+   "coverage": "datum=WGS84; latitude=50.1216649757; longitude=14.4525361061; elevation=278; name=Kubi?ova, 182 00 Prague 8, Czech Republic; date=2011-02-21 10:27:00 Europe/Prague;",
+   "description": "",
+   "license": "by-sa",
+   "date": "2011-02-21 10:27:00",
+   "keys": [
+    "identifier",
+    "altitude",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_10012_11954",
+   "title": "praha, radnice - staircase",
+   "coverage": "datum=WGS84; latitude=50.0870516272; longitude=14.4203710556; elevation=206; name=Old Town Square 1/4, 110 00 Prague 5-Old Town, Czech Republic; date=2011-02-18 15:02:00 Europe/Prague;",
+   "description": "",
+   "license": "by-sa",
+   "date": "2011-02-18 15:02:00",
+   "keys": [
+    "identifier",
+    "altitude",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_10013_11955",
+   "title": "praha, radnice - tichyworld",
+   "coverage": "datum=WGS84; latitude=50.0870963723; longitude=14.4205480814; elevation=203; name=Old Town Square 1/4, 110 00 Prague 5-Old Town, Czech Republic; date=2011-02-18 15:35:00 Europe/Prague;",
+   "description": "",
+   "license": "by-sa",
+   "date": "2011-02-18 15:35:00",
+   "keys": [
+    "identifier",
+    "altitude",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_10014_11956",
+   "title": "praha, museum of communism - muzeumssong",
+   "coverage": "datum=WGS84; latitude=50.0848866018; longitude=14.4248718023; elevation=210; name=Na P?íkop? 852/10, 110 00 Prague 5-Nové M?sto, Czech Republic; date=2011-02-19 20:37:00 Europe/Prague;",
+   "description": "",
+   "license": "by-sa",
+   "date": "2011-02-19 20:37:00",
+   "keys": [
+    "identifier",
+    "altitude",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_10015_11957",
+   "title": "berlin, alexanderplatz - bahnhofalexander",
+   "coverage": "datum=WGS84; latitude=52.5217961836; longitude=13.4107017517; elevation=40; name=Alexanderplatz, 10178 Berlin, Germany; date=2011-03-03 11:43:00 Europe/Berlin;",
+   "description": "",
+   "license": "by-sa",
+   "date": "2011-03-03 11:43:00",
+   "keys": [
+    "identifier",
+    "altitude",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_10016_11958",
+   "title": "praha - vetrinaer",
+   "coverage": "datum=WGS84; latitude=50.1046091571; longitude=14.4353967905; elevation=197; name=Strojnická 1115/5, 170 00 Prague 7-Hole?ovice, Czech Republic; date=2011-02-15 18:41:00 Europe/Prague;",
+   "description": "",
+   "license": "by-sa",
+   "date": "2011-02-15 18:41:00",
+   "keys": [
+    "identifier",
+    "altitude",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_10017_11959",
+   "title": "berlin, mmx - lastexhibition",
+   "coverage": "datum=WGS84; latitude=52.526460237; longitude=13.3906441927; elevation=42; name=Linienstraße 142, 10115 Berlin, Germany; date=2011-02-09 17:02:00 Europe/Berlin;",
+   "description": "",
+   "license": "by-sa",
+   "date": "2011-02-09 17:02:00",
+   "keys": [
+    "identifier",
+    "altitude",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_10018_11960",
+   "title": "berlin, eberswalder - no name",
+   "coverage": "datum=WGS84; latitude=52.5429746412; longitude=13.4123110771; elevation=52; name=Schönhauser Allee 52, 10437 Berlin, Germany; date=2011-03-09 20:37:00 Europe/Berlin;",
+   "description": "",
+   "license": "by-sa",
+   "date": "2011-03-09 20:37:00",
+   "keys": [
+    "identifier",
+    "altitude",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_10019_11961",
+   "title": "arnschwang, railways - theory mama",
+   "coverage": "datum=WGS84; latitude=49.2750848728; longitude=12.8148651123; elevation=394; name=Ränkamer Straße 1, 93473 Arnschwang, Germany; date=2011-02-11 10:29:00 Europe/Berlin;",
+   "description": "",
+   "license": "by-sa",
+   "date": "2011-02-11 10:29:00",
+   "keys": [
+    "identifier",
+    "altitude",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_10020_11962",
+   "title": "Brussels, Parc Rue Marconi",
+   "coverage": "datum=WGS84; latitude=50.8175339992; longitude=4.34161663055; elevation=100; name=Rue Marconi 127, 1190 Forest, Belgium; date=2008-05-20 17:11:00 Europe/Brussels;",
+   "description": "Brussels, Parc Rue Marconi.<br />",
+   "license": "by-sa",
+   "date": "2008-05-20 17:11:00",
+   "keys": [
+    "identifier",
+    "altitude",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "description",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "uploader",
+    "publicdate",
+    "addeddate"
+   ]
+  },
+  {
+   "id": "aporee_10021_11963",
+   "title": "Brussels, Diogene Woman",
+   "coverage": "datum=WGS84; latitude=50.8161274613; longitude=4.33991074562; elevation=101; name=Chaussée d'Alsemberg 343, 1190 Forest, Belgium; date=2010-09-28 16:32:00 Europe/Brussels;",
+   "description": "Brussels, Diogene Woman.<br />",
+   "license": "by-sa",
+   "date": "2010-09-28 16:32:00",
+   "keys": [
+    "identifier",
+    "altitude",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "description",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_10022_11964",
+   "title": "Peek&Poke, Rijeka, Laetitia Sonami - Ladys Glow",
+   "coverage": "datum=WGS84; latitude=45.3281263252; longitude=14.4452941418; elevation=16; name=Ivana Grohovca 2, Rijeka, Croatia; date=2011-05-08 19:30:00 CET;",
+   "description": "",
+   "license": "by-sa",
+   "date": "2011-05-08 19:30:00",
+   "keys": [
+    "identifier",
+    "altitude",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_10023_11965",
+   "title": "Madeira Drive, Brighton - Brighton and Hove Albion Football Fans",
+   "coverage": "datum=WGS84; latitude=50.8184422952; longitude=-0.128477811813; elevation=11; name=Brighton, Brighton and Hove, South East England, England, United Kingdom; date=2011-05-08 06:45:00 Europe/London;",
+   "description": "The end of the victory parade celebrating Brighton and Hove Albion wining the English League 1. Fans chanting and singing.",
+   "license": "by-sa",
+   "date": "2011-05-08 06:45:00",
+   "keys": [
+    "identifier",
+    "altitude",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "description",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_10025_11967",
+   "title": "Umeå, So&#776;rfors-kraftstation. Electricity in the rain.",
+   "coverage": "datum=WGS84; latitude=63.8519354352; longitude=20.0496196747; elevation=98; name=449, 905 88 Umeå, Sweden; date=2011-05-06 16:46:00 Europe/Stockholm;",
+   "description": "Rain on the power station units",
+   "license": "by-sa",
+   "date": "2011-05-06 16:46:00",
+   "keys": [
+    "identifier",
+    "altitude",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "description",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_10026_11968",
+   "title": "Umeå. Blodcentral department. Incubator",
+   "coverage": "datum=WGS84; latitude=63.8182700333; longitude=20.3003793955; elevation=47; name=Försörjningsvägen, Umeå Municipality, Sweden; date=2011-04-24 13:51:00 Europe/Stockholm;",
+   "description": "Incubator rotation mechanics.",
+   "license": "by-sa",
+   "date": "2011-04-24 13:51:00",
+   "keys": [
+    "identifier",
+    "altitude",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "description",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_10027_11969",
+   "title": "Stro&#776;mba&#776;ck-Kont naturreservat seashore, Umeå. Sea sounds",
+   "coverage": "datum=WGS84; latitude=63.6545402482; longitude=20.2319562435; elevation=0; name=Kontvägen 16, 905 82 Umeå, Sweden; date=2011-05-05 09:57:00 Europe/Stockholm;",
+   "description": "(Bothnian) Sea sounds on rocks.",
+   "license": "by-sa",
+   "date": "2011-05-05 09:57:00",
+   "keys": [
+    "identifier",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "description",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_10028_11970",
+   "title": "Gammlia forest, Umeå. Thawing snow drips",
+   "coverage": "datum=WGS84; latitude=63.8334353285; longitude=20.2928128839; elevation=87; name=Skogsbrynet 4, 903 43 Umeå, Sweden; date=2011-04-13 15:11:00 Europe/Stockholm;",
+   "description": "Thawing snow drips from under ski bridge",
+   "license": "by-sa",
+   "date": "2011-04-13 15:11:00",
+   "keys": [
+    "identifier",
+    "altitude",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "description",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_10029_11971",
+   "title": "Tamworth train station. Heater#1",
+   "coverage": "datum=WGS84; latitude=52.6373928347; longitude=-1.68724894524; elevation=67; name=Tamworth railway station, Tamworth, Staffordshire B79, UK; date=2010-02-01 00:16:00 Europe/London;",
+   "description": "Vibrating heater above the door in train station waiting room.",
+   "license": "by-sa",
+   "date": "2010-02-01 00:16:00",
+   "keys": [
+    "identifier",
+    "altitude",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "description",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_1002_1457",
+   "title": "Hynningen - Hynningen - by Werner Nekes, Soundtrack Anthony Moore 1973",
+   "coverage": "datum=WGS84; latitude=59.3834306852982; longitude=12.380872964859; elevation=233; name=nordöstlich Sillerud, Gemeinde 67200 Årjäng, Schweden; date=2008-01-07 15:33:59 GMT+1;",
+   "description": "Fragment aus dem Soundtrack von <b>Hynningen</b>, 1973, einem Film von Werner Nekes, Musik von Anthony Moore. <br /><br />Hynningen ist Teil von <b>Diwan</b>, fünf eigenständigen Filmen über Landschaft, einsame Häuser und ihre Bewohner.<p><br />Aus einer E-mail von W.Nekes:<br /><br />\"Also Hynninge",
+   "license": "by-sa",
+   "date": "2008-01-07 15:33:59",
+   "keys": [
+    "identifier",
+    "altitude",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "description",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_10030_11972",
+   "title": "Tamworth train station, Tamworth, Heater#2",
+   "coverage": "datum=WGS84; latitude=52.6373553972; longitude=-1.68656766415; elevation=67; name=Station Fields, Tamworth, Staffordshire B79 7, UK; date=2010-02-03 09:08:00 Europe/London;",
+   "description": "Vibrating heater above the door in the waiting room",
+   "license": "by-sa",
+   "date": "2010-02-03 09:08:00",
+   "keys": [
+    "identifier",
+    "altitude",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "description",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_10031_11973",
+   "title": "Sand, Umeå. Moored boats#1",
+   "coverage": "datum=WGS84; latitude=63.7667408094; longitude=20.3074014187; elevation=12; name=15, 904 22 Umeå, Sweden; date=2011-05-05 11:18:00 Europe/Stockholm;",
+   "description": "Small boats gently rocking, tied up on a small marina. The small boats are used to get to the nearby island across the river where some local people from Umeå have weekend cottages.",
+   "license": "by-sa",
+   "date": "2011-05-05 11:18:00",
+   "keys": [
+    "identifier",
+    "altitude",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "description",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_10031_11974",
+   "title": "Sand, Umeå. Moored boats#1 - Sand, Umeå. Moored boats#2",
+   "coverage": "datum=WGS84; latitude=63.7667408094; longitude=20.3074014187; elevation=12; name=15, 904 22 Umeå, Sweden; date=2011-05-05 11:26:00 Europe/Stockholm;",
+   "description": "Small boats gently rocking, tied up on a small marina. The small boats are used to get to the nearby island across the river where some local people from Umeå have weekend cottages.",
+   "license": "by-sa",
+   "date": "2011-05-05 11:26:00",
+   "keys": [
+    "identifier",
+    "altitude",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "description",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_10032_11975",
+   "title": "Baggbo&#776;le kraftverk, Umeå. Raindrops from leaking roof#1",
+   "coverage": "datum=WGS84; latitude=63.8396207262; longitude=20.1150333881; elevation=28; name=115, 905 92 Umeå, Sweden; date=2011-05-06 15:50:00 Europe/Stockholm;",
+   "description": "Baggböle kraftverk<br />Recorded inside the abandoned turbine sump whilst raining outside. Drips from leaking roof.",
+   "license": "by-sa",
+   "date": "2011-05-06 15:50:00",
+   "keys": [
+    "identifier",
+    "altitude",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "description",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  },
+  {
+   "id": "aporee_10032_11976",
+   "title": "Baggbo&#776;le kraftverk, Umeå. Raindrops from leaking roof#1 - Baggbo&#776;le kraftverk, Umeå. Raindrops from leaking roof#2",
+   "coverage": "datum=WGS84; latitude=63.8396207262; longitude=20.1150333881; elevation=28; name=115, 905 92 Umeå, Sweden; date=2011-05-06 15:54:00 Europe/Stockholm;",
+   "description": "Baggböle kraftverk<br />Recorded inside the abandoned turbine sump whilst raining outside. Drips from leaking roof.",
+   "license": "by-sa",
+   "date": "2011-05-06 15:54:00",
+   "keys": [
+    "identifier",
+    "altitude",
+    "contributor",
+    "coverage",
+    "creator",
+    "date",
+    "description",
+    "latitude",
+    "licenseurl",
+    "longitude",
+    "mediatype",
+    "notes",
+    "subject",
+    "timezone",
+    "title",
+    "collection",
+    "publicdate",
+    "uploader",
+    "addeddate",
+    "boxid",
+    "backup_location"
+   ]
+  }
+ ]
+}
