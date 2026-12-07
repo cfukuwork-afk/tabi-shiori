@@ -1,0 +1,28 @@
+# Earwhere：radio aporee の録音を全件数えて、商用で使えるものの件数と見本を earwhere-data ブランチに置く
+name: Earwhere aporee survey
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  survey:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Count
+        run: node earwhere/tools/aporee_survey.mjs
+      - name: Save to earwhere-data branch
+        run: |
+          git fetch origin earwhere-data
+          git checkout earwhere-data
+          mkdir -p earwhere/data
+          cp out/* earwhere/data/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add earwhere/data
+          git commit -m "Earwhere: radio aporee survey" || echo "no changes"
+          git push origin earwhere-data
