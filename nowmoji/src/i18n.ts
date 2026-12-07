@@ -112,6 +112,7 @@ const S = {
     plusTitle: 'Moodpeek Plus',
     plusLead: '基本の機能はずっと無料。もっと自分らしく気配を届けたい人に。',
     plusF: [
+      ['広告なし', 'アプリの画面の下の広告が消えます'], 
       ['グループを好きなだけ', '無料は2つまで。恋人・地元・職場の同期…と分けられる'],
       ['前の日の流れもずっと見られる', '無料は7日分まで'],
       ['ペンと色が増える', '12色・太さ3種類'],
@@ -264,6 +265,7 @@ const S = {
     plusTitle: 'Moodpeek Plus',
     plusLead: 'The basics are free forever. Plus is for sharing your vibe your own way.',
     plusF: [
+      ['No ads', 'Removes the banner at the bottom of the app'], 
       ['Unlimited groups', 'Free: 2 groups. Split partner, hometown, work friends…'],
       ['See past days, forever', 'Free: last 7 days'],
       ['More pens & colors', '12 colors, 3 widths'],

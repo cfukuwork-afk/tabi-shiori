@@ -16,11 +16,10 @@ import * as api from './src/api';
 import type { Group, Post, Sync, User } from './src/api';
 import { ago, LANG, LANGS, setLang, t, type Lang } from './src/i18n';
 import { ART, fitFont, KAO, ltr, MOOD_IDS, type MoodId, tint } from './src/kao';
-import { EULA_URL, SKU_MONTH, SKU_YEAR, type PlusApi } from './src/plus';
+import { EULA_URL, SKU_MONTH, SKU_YEAR, usePlus, type PlusApi } from './src/plus';
 import { AdBanner } from './src/ads';
 import { useUsage } from './src/usage';
 
-const FREE_ALL: PlusApi = { plus: false, known: true, prices: {}, busy: false, error: '', buy: async () => {}, restore: async () => {}, manage: () => {}, native: false } as unknown as PlusApi;
 import { hourlyOn, loadTheme, pushStatus, quietUntil, registerPush, registerRefresh, resetPush, saveTheme, scheduleHourly, setQuiet } from './src/push';
 import { THEMES, clearWidgets, updateWidgets } from './src/widgetSync';
 import { charCount, graphemes } from './src/chars';
@@ -71,8 +70,8 @@ function Root() {
   const pendingCode = useRef<string | null>(null);
   const [joinCode, setJoinCode] = useState<string | null>(null);
   const [focusGroup, setFocusGroup] = useState<string | null>(null);
-  // 今は無料の機能だけで出す：Plus の機能は出さない（課金の画面・ストアの購入もなし）
-  const plusApi = FREE_ALL;
+  // Moodpeek Plus：月額・年額（App Store で承認済み）。広告が消え、グループ・ペン・過去の記録の制限がなくなる
+  const plusApi = usePlus();
   useUsage(plusApi.plus, plusApi.known);
 
   const apply = useCallback((n: Sync) => {
