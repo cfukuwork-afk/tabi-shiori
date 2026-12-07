@@ -1,0 +1,67 @@
+# Earwhere：radio aporee から問題の一覧（どの録音の何秒目から20秒・国・ヒント・クレジット）を自動で作る
+# 音のファイル自体は保存せず、アプリは archive.org から直接その区間を再生する
+name: Earwhere catalog
+on:
+  workflow_dispatch:
+    inputs:
+      per_country:
+        description: '1か国あたりの候補数'
+        default: '120'
+permissions:
+  contents: write
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: pip install -q reverse_geocoder
+      - run: cd earwhere/tools && PER_COUNTRY=${{ inputs.per_country }} SHARDS=12 python catalog_prepare.py
+      - uses: actions/upload-artifact@v4
+        with: { name: shards, path: earwhere/tools/shards }
+  analyze:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['00','01','02','03','04','05','06','07','08','09','10','11']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install -q tensorflow-cpu tensorflow-hub numpy
+      - uses: actions/download-artifact@v4
+        with: { name: shards, path: earwhere/tools/shards }
+      - run: cd earwhere/tools && python catalog_analyze.py ${{ matrix.shard }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: an_${{ matrix.shard }}, path: earwhere/tools/out }
+  merge:
+    needs: analyze
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: pip install -q babel
+      - uses: actions/download-artifact@v4
+        with: { pattern: an_*, path: earwhere/tools/out, merge-multiple: true }
+      - run: cd earwhere/tools && python catalog_merge.py
+      - name: Save to earwhere-data branch
+        run: |
+          cp earwhere/tools/out/catalog.json /tmp/catalog.json
+          git fetch origin earwhere-data
+          git checkout earwhere-data
+          mkdir -p earwhere/data
+          cp /tmp/catalog.json earwhere/data/catalog.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add earwhere/data/catalog.json
+          git commit -m "Earwhere: catalog from radio aporee" || echo "no changes"
+          git push origin earwhere-data
