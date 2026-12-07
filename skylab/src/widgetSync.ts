@@ -14,6 +14,13 @@ const L: Record<string, [string, string]> = {
   es: ['Lo mejor ahora', 'Próximamente'], fr: ['Le meilleur maintenant', 'À venir'], de: ['Jetzt am besten', 'Demnächst'], it: ['Il meglio ora', 'In arrivo'], pt: ['Melhor agora', 'Em breve'],
 };
 
+// 月の形（iPhone 標準の月のアイコン名）
+function moonIcon(d: Date) {
+  const ph = A.MoonPhase(d); // 0=新月 90=上弦 180=満月 270=下弦
+  const names = ['moonphase.new.moon', 'moonphase.waxing.crescent', 'moonphase.first.quarter', 'moonphase.waxing.gibbous', 'moonphase.full.moon', 'moonphase.waning.gibbous', 'moonphase.last.quarter', 'moonphase.waning.crescent'];
+  return names[Math.round(ph / 45) % 8];
+}
+
 function events(lat: number, lon: number, now: Date) {
   const out: { d: Date; s: string }[] = [];
   for (const m of S.meteorShowers(lat, lon, now)) if (m.best.getTime() > now.getTime() - 6 * 3600e3) out.push({ d: m.best, s: `${showerName(m)} ${fmtDay(m.best)}` });
@@ -49,6 +56,7 @@ export function syncWidget(items: Item[], loc: { lat: number; lon: number; name?
           place: loc.name || '',
           next: up[0]?.s || '', next2: up[1]?.s || '',
           label, nextLabel,
+          moon: moonIcon(at),
         },
       });
     }
