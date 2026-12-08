@@ -19,13 +19,13 @@ jobs:
           for i in $(seq 0 $((n-1))); do
             id=$(jq -r ".[$i].id" earwhere/clips2.json)
             src=$(jq -r ".[$i].src" earwhere/clips2.json)
-            file=$(jq -r ".[$i].file" earwhere/clips2.json | jq -sRr @uri)
+            file=$(jq -r ".[$i].file|@uri" earwhere/clips2.json)
             ss=$(jq -r ".[$i].start" earwhere/clips2.json)
             url="https://archive.org/download/$src/$file"
             ffmpeg -nostdin -loglevel error -y -ss "$ss" -i "$url" -t 20 -ac 1 -ar 44100 -b:a 64k \
               -af "afade=t=in:st=0:d=0.5,afade=t=out:st=18.8:d=1.2,loudnorm=I=-18:TP=-2" "out/$id.mp3" || echo "failed $id"
           done
-          ls out | wc -l
+          c=$(ls out/*.mp3 2>/dev/null | wc -l); echo "cut $c"; [ "$c" -gt 0 ] || exit 1
       - name: Save
         run: |
           cp earwhere/clips2.json out/clips2.json
