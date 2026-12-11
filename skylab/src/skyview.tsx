@@ -35,10 +35,10 @@ export function SkyView({ open, lat, lon, target, onClose }: { open: boolean; la
   const [perm, ask] = useCameraPermissions();
   const { width: W, height: H } = Dimensions.get('window');
   const f = H / 2 / Math.tan(30 * D2R); // 縦の画角 約60°
-  const [ori, setOri] = useState<{ R: number[][]; alt: number } | null>(null);
+  const [ori, setOri] = useState<{ fw: V; up: V; rt: V; az: number; alt: number } | null>(null);
   const decl = useRef(0); // 偏角（真北−磁北）
   const yawFix = useRef<number | null>(null); // コンパスとのずれ（平らなときに測る）
-  const smooth = useRef<V | null>(null);
+  const smooth = useRef<{ fw: V; up: V } | null>(null);
   const [tick, setTick] = useState(0);
 
   // 空の天体の位置（1分ごとに計算し直す）
@@ -90,52 +90,56 @@ export function SkyView({ open, lat, lon, target, onClose }: { open: boolean; la
       const alt = Math.asin(Math.max(-1, Math.min(1, g.z / gl))) / D2R; // カメラ（裏側）の高さ
       lastR.current = { R, alt };
       // カメラの向き（端末の −z）を基準の向きへ
-      let cam: V = [-R[0][2], -R[1][2], -R[2][2]];
-      // 姿勢の高さと重力の高さが合わないとき（向きの定義が違う端末）は、重力の高さを使って作り直す
+      const cam: V = [-R[0][2], -R[1][2], -R[2][2]];
       const altR = Math.asin(Math.max(-1, Math.min(1, cam[2]))) / D2R;
-      let az = norm360(Math.atan2(-cam[1], cam[0]) / D2R);
-      if (Math.abs(altR - alt) > 25) az = norm360(az + 180);
-      az = norm360(az + (yawFix.current ?? 0) + decl.current);
-      const v = vecOf(az, alt);
+      // 姿勢の高さと重力の高さが大きく食い違うとき（向きの定義が違う端末）は、方角を反対にする
+      const flip = Math.abs(altR - alt) > 25;
+      // 方角の補正（コンパスとのずれ・磁北→真北）。方位は時計回りなので Z 軸まわりに −d 回す
+      const d = ((flip ? 180 : 0) + (yawFix.current ?? 0) + decl.current) * D2R;
+      const cd = Math.cos(-d), sd = Math.sin(-d);
+      const turn = (v: V): V => [v[0] * cd - v[1] * sd, v[0] * sd + v[1] * cd, v[2]];
+      // 画面の前・上を、端末の姿勢からそのまま求める（真上や真下、横持ちでもずれない）
+      let fw = turn(cam);
+      let upv = turn([R[0][1], R[1][1], R[2][1]]);
+      if (flip) {
+        // 姿勢が当てにならないときは、高さと画面の上下を重力から作り直す
+        const h = Math.hypot(fw[0], fw[1]) || 1;
+        const ca = Math.cos(alt * D2R), sa = Math.sin(alt * D2R);
+        fw = [(fw[0] / h) * ca, (fw[1] / h) * ca, sa];
+        upv = [0, 0, 1]; // 画面の上は空の上（傾きは使わない）
+      }
       const s = smooth.current;
       const k = 0.25;
-      smooth.current = s ? [s[0] + k * (v[0] - s[0]), s[1] + k * (v[1] - s[1]), s[2] + k * (v[2] - s[2])] : v;
-      const c = smooth.current!;
-      const cl = Math.hypot(c[0], c[1], c[2]);
-      const az2 = norm360(Math.atan2(-c[1] / cl, c[0] / cl) / D2R), alt2 = Math.asin(c[2] / cl) / D2R;
-      // 画面の回転（左右の傾き）：重力の x・y から
-      const tilt = Math.atan2(g.x, -g.y);
-      setOri({ R: [[az2, alt2, tilt]], alt: alt2 });
+      const mix = (a: V, b: V): V => [a[0] + k * (b[0] - a[0]), a[1] + k * (b[1] - a[1]), a[2] + k * (b[2] - a[2])];
+      smooth.current = s ? { fw: mix(s.fw, fw), up: mix(s.up, upv) } : { fw, up: upv };
+      const nrm = (v: V): V => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+      const f0 = nrm(smooth.current!.fw);
+      const u1 = smooth.current!.up;
+      const dot = u1[0] * f0[0] + u1[1] * f0[1] + u1[2] * f0[2];
+      const u0 = nrm([u1[0] - dot * f0[0], u1[1] - dot * f0[1], u1[2] - dot * f0[2]]);
+      // 前×上＝右
+      const r0: V = [f0[1] * u0[2] - f0[2] * u0[1], f0[2] * u0[0] - f0[0] * u0[2], f0[0] * u0[1] - f0[1] * u0[0]];
+      const az2 = norm360(Math.atan2(-f0[1], f0[0]) / D2R), alt2 = Math.asin(Math.max(-1, Math.min(1, f0[2]))) / D2R;
+      setOri({ fw: f0, up: u0, rt: r0, az: az2, alt: alt2 });
     });
     return () => { sub.remove(); hsub?.remove(); };
   }, [open]);
 
-  // 方位・高さ → 画面の座標（カメラの向き az0/alt0 と傾き tilt）
+  // 方位・高さ → 画面の座標（カメラの前・上・右の向きで写す）
   const proj = (p: [number, number]) => {
     if (!ori) return null;
-    const [az0, alt0, tilt] = ori.R[0];
-    // カメラの座標系：前（f）・右（r）・上（u）
-    const fw = vecOf(az0, alt0);
-    // 真上・真下を向いているときは、水平の向きを「上」の代わりにする
-    const upW: V = Math.abs(fw[2]) > 0.98 ? vecOf(az0, 0) : [0, 0, 1];
-    let rt: V = [fw[1] * upW[2] - fw[2] * upW[1], fw[2] * upW[0] - fw[0] * upW[2], fw[0] * upW[1] - fw[1] * upW[0]];
-    const rl = Math.hypot(...rt) || 1; rt = [rt[0] / rl, rt[1] / rl, rt[2] / rl];
-    // 前×上＝右（X北・Y西・Z上 では、北を向いたとき右は東＝−Y）
-    const up: V = [rt[1] * fw[2] - rt[2] * fw[1], rt[2] * fw[0] - rt[0] * fw[2], rt[0] * fw[1] - rt[1] * fw[0]];
+    const { fw, up, rt } = ori;
     const v = vecOf(p[0], p[1]);
     const z = v[0] * fw[0] + v[1] * fw[1] + v[2] * fw[2];
     if (z < 0.15) return null;
-    const sx = ((v[0] * rt[0] + v[1] * rt[1] + v[2] * rt[2]) / z) * f;
-    const sy = ((v[0] * up[0] + v[1] * up[1] + v[2] * up[2]) / z) * f;
-    // 傾きの分だけ回す
-    const c = Math.cos(-tilt), s = Math.sin(-tilt);
-    const X = sx * c - sy * s, Y = sx * s + sy * c;
+    const X = ((v[0] * rt[0] + v[1] * rt[1] + v[2] * rt[2]) / z) * f;
+    const Y = ((v[0] * up[0] + v[1] * up[1] + v[2] * up[2]) / z) * f;
     return [W / 2 + X, H / 2 - Y] as [number, number];
   };
   const inView = (q: [number, number] | null) => q && q[0] > -80 && q[0] < W + 80 && q[1] > -80 && q[1] < H + 80;
   // 地平線より下（地面の向こう側）にある天体は描かない。空の中にあるものだけを出す
   const up = (p: [number, number]) => p[1] >= 0;
-  const lookingDown = !!ori && ori.R[0][1] < -8; // カメラが地面を向いている
+  const lookingDown = !!ori && ori.alt < -8; // カメラが地面を向いている
 
   if (!open) return null;
   const needCam = !perm?.granted;
@@ -184,7 +188,7 @@ export function SkyView({ open, lat, lon, target, onClose }: { open: boolean; la
             <Text style={{ color: '#fff', fontSize: 17, fontWeight: '700', flex: 1 }}>{y().skyview}</Text>
             <Pressable onPress={onClose} hitSlop={14}><Text style={{ color: '#fff', fontSize: 16 }}>{y().close}</Text></Pressable>
           </View>
-          {ori && <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 13, paddingHorizontal: 18, marginTop: 4 }}>{compassL(ori.R[0][0])} {Math.round(ori.R[0][0])}° · {Math.round(ori.R[0][1])}°</Text>}
+          {ori && <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 13, paddingHorizontal: 18, marginTop: 4 }}>{compassL(ori.az)} {Math.round(ori.az)}° · {Math.round(ori.alt)}°</Text>}
           <View style={{ flex: 1 }} />
           {needCam ? (
             <View style={{ margin: 18, backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 18, padding: 16 }}>
