@@ -4,7 +4,7 @@
 import * as A from 'astronomy-engine';
 
 // 予測ロジックの版。判定を変えたら必ず上げる（報告・予測ログに記録し、版ごとに精度を比べる）
-export const ENGINE_VERSION = 'sky-1.5.0'; // 1.5.0：晴れ間の確率を地域別・モデル別の表で較正（検証地域の近くだけ）。 1.2.0：雨の時間は見えない・予報が割れたら曇り寄り。1.3.0：近くの空港の観測を今〜3時間先に混ぜる。1.4.0：流星群の夜の見える数、極大日の探し方を修正
+export const ENGINE_VERSION = 'sky-1.6.0'; // 1.6.0：6時間先までは、検証で今の表に勝った地域だけ「下層＋中層 × 上層」の層の表で晴れ間の確率を出す（H-C6、2026-12-11）。 1.5.0：晴れ間の確率を地域別・モデル別の表で較正（検証地域の近くだけ）。 1.2.0：雨の時間は見えない・予報が割れたら曇り寄り。1.3.0：近くの空港の観測を今〜3時間先に混ぜる。1.4.0：流星群の夜の見える数、極大日の探し方を修正
 
 // 晴れ間の確率の較正表（サーバーが配る。過去の予報と空港観測から作ったもの）。無いときは雲量から素朴に出し、信頼度を下げる
 // regional（1.5.0〜）：検証した地域（英国・北欧北部・アラスカ/カナダ・日本）の近く（いちばん近い検証空港から radius_km 以内）では、
@@ -15,6 +15,9 @@ type RegLead = { models: Record<string, number[]>; recal: { x: number[]; y: numb
 export type Calib = {
   by_lead: Record<string, { table: Tab }>;
   regional?: { radius_km: number; regions: Record<string, { stations: Record<string, [number, number]>; by_lead: Record<string, RegLead> }> };
+  // 1.6.0〜：当日の層の表。regions にある地域（300km 以内）で、max_lead_h 時間先まで使う。
+  // 30 区分 ＝ 上層の区分（high_bins で <30, 30〜70, ≥70%）× 10 + 下層＋中層の雲量（1−(1−低)(1−中)、3モデル平均）の 10% 区分
+  layered?: { max_lead_h: number; high_bins: number[]; regions: Record<string, number[]> };
 } | null;
 export type Conf = 'high' | 'mid' | 'low';
 export type Factor = { key: string; v: number }; // 0〜1
@@ -32,6 +35,10 @@ function interp(xs: number[], ys: number[], x: number): number {
   return xs[i] === xs[i - 1] ? ys[i] : ys[i - 1] + ((ys[i] - ys[i - 1]) * (x - xs[i - 1])) / (xs[i] - xs[i - 1]);
 }
 function regionOf(cal: Calib, lat?: number, lon?: number) {
+  const g = regionName(cal, lat, lon);
+  return g ? cal!.regional!.regions[g] : null;
+}
+function regionName(cal: Calib, lat?: number, lon?: number): string | null {
   if (!cal?.regional || lat == null || lon == null) return null;
   let best: string | null = null, bd = Infinity;
   const r = Math.PI / 180;
@@ -42,7 +49,21 @@ function regionOf(cal: Calib, lat?: number, lon?: number) {
       if (km < bd) { bd = km; best = g; }
     }
   }
-  return best && bd <= cal.regional.radius_km ? cal.regional.regions[best] : null;
+  return best && bd <= cal.regional.radius_km ? best : null;
+}
+/** 当日の層の表（1.6.0〜）。使えないとき（地域外・6時間より先・層の値がない）は null */
+export function pClearLayered(leadH: number, cal: Calib, h: Hour, lat?: number, lon?: number): number | null {
+  const L = cal?.layered;
+  if (!L || !(leadH < L.max_lead_h)) return null;
+  const g = regionName(cal, lat, lon);
+  const tab = g ? L.regions[g] : undefined;
+  const low = h.cloud_cover_low?.mean, mid = h.cloud_cover_mid?.mean, high = h.cloud_cover_high?.mean;
+  if (!tab || tab.length !== 10 * (L.high_bins.length + 1) || low == null || mid == null || high == null) return null;
+  const lm = 100 * (1 - (1 - Math.max(0, Math.min(100, low)) / 100) * (1 - Math.max(0, Math.min(100, mid)) / 100));
+  let hb = 0;
+  while (hb < L.high_bins.length && high >= L.high_bins[hb]) hb++;
+  const p = tab[hb * 10 + Math.min(9, Math.floor(lm / 10))];
+  return p != null && isFinite(p) ? Math.max(0, Math.min(1, p)) : null;
 }
 /** 晴れ間の確率。h（その時刻の予報）と地点を渡すと、検証した地域の近くでは地域の表を使う */
 export function pClear(cloud: number | null, leadH: number, cal: Calib, h?: Hour | null, lat?: number, lon?: number): { p: number | null; calibrated: boolean } {
@@ -54,6 +75,10 @@ export function pClear(cloud: number | null, leadH: number, cal: Calib, h?: Hour
     const by = h?.cloud_cover?.by;
     // 雨（雲量を100%に置き換えた時間）や空港の観測を混ぜた時間は、各モデルの値ではなく、置き換えた雲量で表を引く
     const plain = h && by && !(h.obs && h.obs.w > 0) && modelCloud(h) !== 100;
+    if (plain) {
+      const pl = pClearLayered(leadH, cal, h!, lat, lon);
+      if (pl != null) return { p: pl, calibrated: true };
+    }
     if (R && plain) {
       const ps = Object.entries(R.models).map(([m, tab]) => (by![m] == null ? null : tab[Math.min(9, Math.max(0, Math.floor(by![m] / 10)))])).filter((x): x is number => x != null);
       if (ps.length >= 2) return { p: Math.max(0, Math.min(1, interp(R.recal.x, R.recal.y, ps.reduce((a, b) => a + b, 0) / ps.length))), calibrated: true };
