@@ -133,6 +133,9 @@ export function SkyView({ open, lat, lon, target, onClose }: { open: boolean; la
     return [W / 2 + X, H / 2 - Y] as [number, number];
   };
   const inView = (q: [number, number] | null) => q && q[0] > -80 && q[0] < W + 80 && q[1] > -80 && q[1] < H + 80;
+  // 地平線より下（地面の向こう側）にある天体は描かない。空の中にあるものだけを出す
+  const up = (p: [number, number]) => p[1] >= 0;
+  const lookingDown = !!ori && ori.R[0][1] < -8; // カメラが地面を向いている
 
   if (!open) return null;
   const needCam = !perm?.granted;
@@ -144,27 +147,28 @@ export function SkyView({ open, lat, lon, target, onClose }: { open: boolean; la
         <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, backgroundColor: 'rgba(3,6,20,0.45)' }} />
         <Svg width={W} height={H} style={{ position: 'absolute' }}>
           {sky.cons.map((c) => c.l.map((seg, i) => seg.slice(1).map((p, j) => {
+            if (!up(seg[j]) || !up(p)) return null;
             const a = proj(seg[j]), b = proj(p);
             if (!a || !b || (!inView(a) && !inView(b))) return null;
             return <Line key={`${c.id}${i}-${j}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="rgba(140,190,255,0.55)" strokeWidth={1.2} />;
           })))}
           {sky.stars.map((s, i) => {
             const q = proj(s.p);
-            if (!inView(q) || s.p[1] < -2) return null;
+            if (!up(s.p) || !inView(q)) return null;
             return <Circle key={'s' + i} cx={q![0]} cy={q![1]} r={Math.max(0.8, 3.6 - s.m * 0.7)} fill="#fff" opacity={0.85} />;
           })}
-          {sky.cons.filter((c) => c.rank <= 2).map((c) => {
+          {sky.cons.filter((c) => c.rank <= 2 && up(c.c)).map((c) => {
             const q = proj(c.c);
             if (!inView(q)) return null;
             return <SvgText key={'n' + c.id} x={q![0]} y={q![1]} fill="rgba(170,210,255,0.9)" fontSize={13} fontWeight="600" textAnchor="middle">{c.name}</SvgText>;
           })}
-          {sky.bodies.map((b) => {
+          {sky.bodies.filter((b) => up(b.p)).map((b) => {
             const q = proj(b.p);
             if (!inView(q)) return null;
             const label = b.k === 'moon' ? '🌙' : x().sky[b.k];
             return [<Circle key={b.k + 'c'} cx={q![0]} cy={q![1]} r={b.k === 'moon' ? 10 : 5} fill="#FFD27A" />, <SvgText key={b.k + 't'} x={q![0] + 10} y={q![1] - 8} fill="#FFD27A" fontSize={13} fontWeight="700">{label}</SvgText>];
           })}
-          {tgtScreen && <Circle cx={tgtScreen[0]} cy={tgtScreen[1]} r={34} stroke="#7CF0A0" strokeWidth={3} fill="none" />}
+          {tgtScreen && sky.tgt && up(sky.tgt) && <Circle cx={tgtScreen[0]} cy={tgtScreen[1]} r={34} stroke="#7CF0A0" strokeWidth={3} fill="none" />}
           {/* 地平線 */}
           {(() => {
             const pts = Array.from({ length: 37 }).map((_, i) => proj([i * 10, 0]));
@@ -188,7 +192,9 @@ export function SkyView({ open, lat, lon, target, onClose }: { open: boolean; la
               <Pressable onPress={ask} style={{ marginTop: 12, alignSelf: 'flex-start', backgroundColor: '#FFD27A', borderRadius: 20, paddingVertical: 10, paddingHorizontal: 20 }}><Text style={{ color: '#111', fontWeight: '700' }}>{y().camAllow}</Text></Pressable>
             </View>
           ) : (
-            <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 13, textAlign: 'center', margin: 18 }}>{sky.tgt && sky.tgt[1] < 0 ? y().below : y().skyviewHint}{'\n'}{x().calib}</Text>
+            <View style={{ margin: 18, alignSelf: 'center', backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 14, paddingVertical: 10, paddingHorizontal: 14 }}>
+              <Text style={{ color: lookingDown ? '#FFD27A' : 'rgba(255,255,255,0.85)', fontSize: lookingDown ? 15 : 13, fontWeight: lookingDown ? '700' : '400', textAlign: 'center' }}>{lookingDown ? y().ground : sky.tgt && sky.tgt[1] < 0 ? y().below : y().skyviewHint}{lookingDown ? '' : '\n' + x().calib}</Text>
+            </View>
           )}
         </SafeAreaView>
       </View>
