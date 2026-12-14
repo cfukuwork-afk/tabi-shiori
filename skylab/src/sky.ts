@@ -4,7 +4,7 @@
 import * as A from 'astronomy-engine';
 
 // 予測ロジックの版。判定を変えたら必ず上げる（報告・予測ログに記録し、版ごとに精度を比べる）
-export const ENGINE_VERSION = 'sky-1.7.0'; // 1.7.0：6時間より先〜3日先は、検証で今の表に勝った地域（英国・欧州大陸・北欧北部・日本）だけ、3モデルの表に ECMWF IFS 9km の層の表を1つ足して平均→再較正（H-C11、2026-12-13）。 1.6.0：6時間先までは、検証で今の表に勝った地域だけ「下層＋中層 × 上層」の層の表で晴れ間の確率を出す（H-C6、2026-12-11）。 1.5.0：晴れ間の確率を地域別・モデル別の表で較正（検証地域の近くだけ）。 1.2.0：雨の時間は見えない・予報が割れたら曇り寄り。1.3.0：近くの空港の観測を今〜3時間先に混ぜる。1.4.0：流星群の夜の見える数、極大日の探し方を修正
+export const ENGINE_VERSION = 'sky-1.8.0'; // 1.8.0：6時間より先〜3日先の IFS の層の表を、検証で勝った地域（英国・欧州大陸・北欧北部）だけ「下層 × 中層（<30/≥30%）× 上層」の表（B4M）に替えた（H-C13、2026-12-14）。日本は 1.7.0 のまま。 1.7.0：6時間より先〜3日先は、検証で今の表に勝った地域（英国・欧州大陸・北欧北部・日本）だけ、3モデルの表に ECMWF IFS 9km の層の表を1つ足して平均→再較正（H-C11、2026-12-13）。 1.6.0：6時間先までは、検証で今の表に勝った地域だけ「下層＋中層 × 上層」の層の表で晴れ間の確率を出す（H-C6、2026-12-11）。 1.5.0：晴れ間の確率を地域別・モデル別の表で較正（検証地域の近くだけ）。 1.2.0：雨の時間は見えない・予報が割れたら曇り寄り。1.3.0：近くの空港の観測を今〜3時間先に混ぜる。1.4.0：流星群の夜の見える数、極大日の探し方を修正
 
 // 晴れ間の確率の較正表（サーバーが配る。過去の予報と空港観測から作ったもの）。無いときは雲量から素朴に出し、信頼度を下げる
 // regional（1.5.0〜）：検証した地域（英国・北欧北部・アラスカ/カナダ・日本）の近く（いちばん近い検証空港から radius_km 以内）では、
@@ -20,7 +20,9 @@ export type Calib = {
   layered?: { max_lead_h: number; high_bins: number[]; regions: Record<string, number[]> };
   // 1.7.0〜：6時間より先〜3日先の層つきの表（B4L）。3モデルの全雲量の表3つ＋ IFS 9km の「下層＋中層 × 上層」の表1つを平均し、recal で再較正。
   // 使えないとき（地域外・IFS の層がない・モデルが2つ未満）は今の地域の表（regional）に戻る
-  ifs_layered?: { min_lead_h: number; max_lead_h: number; regions: Record<string, Record<string, { models: Record<string, number[]>; ifs_layered: { high_bins: number[]; tables: number[][] }; recal: { x: number[]; y: number[] } }>> };
+  // 1.8.0〜：b4m があれば、IFS の表は「下層の10%区分 × 中層（mid_bins）× 上層（high_bins）」（tables の番号＝中層の区分×(上層の区分数)＋上層の区分）。
+  // b4m の無い地域・古いアプリは ifs_layered（B4L）をそのまま使う
+  ifs_layered?: { min_lead_h: number; max_lead_h: number; regions: Record<string, Record<string, { models: Record<string, number[]>; ifs_layered: { high_bins: number[]; tables: number[][] }; recal: { x: number[]; y: number[] }; b4m?: { models: Record<string, number[]>; ifs_layered_3d: { mid_bins: number[]; high_bins: number[]; tables: number[][] }; recal: { x: number[]; y: number[] } } }>> };
 } | null;
 export type Conf = 'high' | 'mid' | 'low';
 export type Factor = { key: string; v: number }; // 0〜1
@@ -68,7 +70,7 @@ export function pClearLayered(leadH: number, cal: Calib, h: Hour, lat?: number, 
   const p = tab[hb * 10 + Math.min(9, Math.floor(lm / 10))];
   return p != null && isFinite(p) ? Math.max(0, Math.min(1, p)) : null;
 }
-/** 6時間より先〜3日先の層つきの表（1.7.0〜、H-C11）。使えないときは null */
+/** 6時間より先〜3日先の層つきの表（1.7.0〜、H-C11。1.8.0〜 b4m があれば中層を別の区分にした表、H-C13）。使えないときは null */
 export function pClearIfsLayered(leadH: number, cal: Calib, h: Hour, lat?: number, lon?: number): number | null {
   const L = cal?.ifs_layered;
   if (!L || !(leadH >= L.min_lead_h && leadH < L.max_lead_h)) return null;
@@ -79,15 +81,27 @@ export function pClearIfsLayered(leadH: number, cal: Calib, h: Hour, lat?: numbe
   const T = byLead[String(nearestLead(Object.keys(byLead), leadH))];
   if (!T) return null;
   const bin = (x: number) => Math.min(9, Math.max(0, Math.floor(Math.max(0, Math.min(100, x)) / 10)));
-  const ps = Object.entries(T.models).map(([m, tab]) => (by[m] == null ? null : tab[bin(by[m])])).filter((x): x is number => x != null && isFinite(x));
+  const M = T.b4m;
+  const ps = Object.entries((M || T).models).map(([m, tab]) => (by[m] == null ? null : tab[bin(by[m])])).filter((x): x is number => x != null && isFinite(x));
   if (ps.length < 2) return null;
-  const lm = 100 - ((100 - Math.max(0, Math.min(100, z.low))) * (100 - Math.max(0, Math.min(100, z.mid)))) / 100;
-  let hb = 0;
-  while (hb < T.ifs_layered.high_bins.length && z.high >= T.ifs_layered.high_bins[hb]) hb++;
-  const p2 = T.ifs_layered.tables[hb]?.[bin(lm)];
+  let p2: number | undefined;
+  if (M) {
+    // B4M（1.8.0〜）：下層だけで区分し、中層と上層は別の区分にする
+    const D = M.ifs_layered_3d;
+    let mb = 0, hb = 0;
+    while (mb < D.mid_bins.length && z.mid >= D.mid_bins[mb]) mb++;
+    while (hb < D.high_bins.length && z.high >= D.high_bins[hb]) hb++;
+    p2 = D.tables[mb * (D.high_bins.length + 1) + hb]?.[bin(z.low)];
+  } else {
+    const lm = 100 - ((100 - Math.max(0, Math.min(100, z.low))) * (100 - Math.max(0, Math.min(100, z.mid)))) / 100;
+    let hb = 0;
+    while (hb < T.ifs_layered.high_bins.length && z.high >= T.ifs_layered.high_bins[hb]) hb++;
+    p2 = T.ifs_layered.tables[hb]?.[bin(lm)];
+  }
   if (p2 == null || !isFinite(p2)) return null;
   ps.push(p2);
-  const p = interp(T.recal.x, T.recal.y, ps.reduce((a, b) => a + b, 0) / ps.length);
+  const R = (M || T).recal;
+  const p = interp(R.x, R.y, ps.reduce((a, b) => a + b, 0) / ps.length);
   return isFinite(p) ? Math.max(0, Math.min(1, p)) : null;
 }
 /** 晴れ間の確率。h（その時刻の予報）と地点を渡すと、検証した地域の近くでは地域の表を使う */
