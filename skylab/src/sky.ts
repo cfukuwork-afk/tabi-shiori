@@ -4,7 +4,7 @@
 import * as A from 'astronomy-engine';
 
 // 予測ロジックの版。判定を変えたら必ず上げる（報告・予測ログに記録し、版ごとに精度を比べる）
-export const ENGINE_VERSION = 'sky-1.8.0'; // 1.8.0：6時間より先〜3日先の IFS の層の表を、検証で勝った地域（英国・欧州大陸・北欧北部）だけ「下層 × 中層（<30/≥30%）× 上層」の表（B4M）に替えた（H-C13、2026-12-14）。日本は 1.7.0 のまま。 1.7.0：6時間より先〜3日先は、検証で今の表に勝った地域（英国・欧州大陸・北欧北部・日本）だけ、3モデルの表に ECMWF IFS 9km の層の表を1つ足して平均→再較正（H-C11、2026-12-13）。 1.6.0：6時間先までは、検証で今の表に勝った地域だけ「下層＋中層 × 上層」の層の表で晴れ間の確率を出す（H-C6、2026-12-11）。 1.5.0：晴れ間の確率を地域別・モデル別の表で較正（検証地域の近くだけ）。 1.2.0：雨の時間は見えない・予報が割れたら曇り寄り。1.3.0：近くの空港の観測を今〜3時間先に混ぜる。1.4.0：流星群の夜の見える数、極大日の探し方を修正
+export const ENGINE_VERSION = 'sky-1.9.0'; // 1.9.0：6時間先までの層の表も、検証で勝った地域（英国・欧州大陸・北欧北部・日本）で「下層 × 中層（<30/≥30%）× 上層」の表に替えた（H-C14、2026-12-15）。 1.8.0：6時間より先〜3日先の IFS の層の表を、検証で勝った地域（英国・欧州大陸・北欧北部）だけ「下層 × 中層（<30/≥30%）× 上層」の表（B4M）に替えた（H-C13、2026-12-14）。日本は 1.7.0 のまま。 1.7.0：6時間より先〜3日先は、検証で今の表に勝った地域（英国・欧州大陸・北欧北部・日本）だけ、3モデルの表に ECMWF IFS 9km の層の表を1つ足して平均→再較正（H-C11、2026-12-13）。 1.6.0：6時間先までは、検証で今の表に勝った地域だけ「下層＋中層 × 上層」の層の表で晴れ間の確率を出す（H-C6、2026-12-11）。 1.5.0：晴れ間の確率を地域別・モデル別の表で較正（検証地域の近くだけ）。 1.2.0：雨の時間は見えない・予報が割れたら曇り寄り。1.3.0：近くの空港の観測を今〜3時間先に混ぜる。1.4.0：流星群の夜の見える数、極大日の探し方を修正
 
 // 晴れ間の確率の較正表（サーバーが配る。過去の予報と空港観測から作ったもの）。無いときは雲量から素朴に出し、信頼度を下げる
 // regional（1.5.0〜）：検証した地域（英国・北欧北部・アラスカ/カナダ・日本）の近く（いちばん近い検証空港から radius_km 以内）では、
@@ -17,7 +17,9 @@ export type Calib = {
   regional?: { radius_km: number; regions: Record<string, { stations: Record<string, [number, number]>; by_lead: Record<string, RegLead> }> };
   // 1.6.0〜：当日の層の表。regions にある地域（300km 以内）で、max_lead_h 時間先まで使う。
   // 30 区分 ＝ 上層の区分（high_bins で <30, 30〜70, ≥70%）× 10 + 下層＋中層の雲量（1−(1−低)(1−中)、3モデル平均）の 10% 区分
-  layered?: { max_lead_h: number; high_bins: number[]; regions: Record<string, number[]> };
+  // 1.9.0〜：regions3d にある地域は 60 区分の表（番号＝(中層の区分×(上層の区分数)＋上層の区分)×10＋下層の 10% 区分、中層は mid_bins で <30, ≥30%）。
+  // regions3d が無い地域・古いアプリは regions（下層＋中層の 30 区分）をそのまま使う
+  layered?: { max_lead_h: number; high_bins: number[]; regions: Record<string, number[]>; mid_bins?: number[]; regions3d?: Record<string, number[]> };
   // 1.7.0〜：6時間より先〜3日先の層つきの表（B4L）。3モデルの全雲量の表3つ＋ IFS 9km の「下層＋中層 × 上層」の表1つを平均し、recal で再較正。
   // 使えないとき（地域外・IFS の層がない・モデルが2つ未満）は今の地域の表（regional）に戻る
   // 1.8.0〜：b4m があれば、IFS の表は「下層の10%区分 × 中層（mid_bins）× 上層（high_bins）」（tables の番号＝中層の区分×(上層の区分数)＋上層の区分）。
@@ -56,14 +58,23 @@ function regionName(cal: Calib, lat?: number, lon?: number): string | null {
   }
   return best && bd <= cal.regional.radius_km ? best : null;
 }
-/** 当日の層の表（1.6.0〜）。使えないとき（地域外・6時間より先・層の値がない）は null */
+/** 当日の層の表（1.6.0〜、1.9.0〜 regions3d があれば下層と中層を分けた表）。使えないとき（地域外・6時間より先・層の値がない）は null */
 export function pClearLayered(leadH: number, cal: Calib, h: Hour, lat?: number, lon?: number): number | null {
   const L = cal?.layered;
   if (!L || !(leadH < L.max_lead_h)) return null;
   const g = regionName(cal, lat, lon);
-  const tab = g ? L.regions[g] : undefined;
   const low = h.cloud_cover_low?.mean, mid = h.cloud_cover_mid?.mean, high = h.cloud_cover_high?.mean;
-  if (!tab || tab.length !== 10 * (L.high_bins.length + 1) || low == null || mid == null || high == null) return null;
+  if (low == null || mid == null || high == null) return null;
+  const t3 = g && L.mid_bins ? L.regions3d?.[g] : undefined;
+  if (t3 && t3.length === 10 * (L.mid_bins!.length + 1) * (L.high_bins.length + 1)) {
+    let mb = 0, hb = 0;
+    while (mb < L.mid_bins!.length && mid >= L.mid_bins![mb]) mb++;
+    while (hb < L.high_bins.length && high >= L.high_bins[hb]) hb++;
+    const p = t3[(mb * (L.high_bins.length + 1) + hb) * 10 + Math.min(9, Math.max(0, Math.floor(Math.max(0, Math.min(100, low)) / 10)))];
+    if (p != null && isFinite(p)) return Math.max(0, Math.min(1, p));
+  }
+  const tab = g ? L.regions[g] : undefined;
+  if (!tab || tab.length !== 10 * (L.high_bins.length + 1)) return null;
   const lm = 100 * (1 - (1 - Math.max(0, Math.min(100, low)) / 100) * (1 - Math.max(0, Math.min(100, mid)) / 100));
   let hb = 0;
   while (hb < L.high_bins.length && high >= L.high_bins[hb]) hb++;
