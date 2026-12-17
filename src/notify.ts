@@ -43,6 +43,20 @@ const at = (date: string, time: string) => {
 };
 
 /** すべての通知を作り直す（iOS は最大64件なので近いものから60件） */
+const AIRPORTISH = /(airport|空港|aeropuerto|aéroport|aeroporto|flughafen|机场|機場|공항|\([A-Z]{3}\))/i;
+const STATIONISH = /(station|駅|gare\b|bahnhof|\bhbf\b|stazione|estaci[oó]n|esta[cç][aã]o|车站|車站|역|terminus|termini)/i;
+/**
+ * 「そろそろ○○へ」の乗り場の種類。電車は駅、バスは乗り場、飛行機は空港
+ * 読み取りで電車が飛行機と判定されても、出発地が駅（空港の名前やコードがない）なら駅として扱う
+ */
+export function leaveKind(b: { type: string; from?: string }): 'airport' | 'station' | 'stop' {
+  const f = (b.from || '').trim();
+  if (b.type === 'bus') return 'stop';
+  if (b.type === 'train') return 'station';
+  if (b.type === 'flight' && f && !/^[A-Z]{3}$/.test(f) && !AIRPORTISH.test(f) && STATIONISH.test(f)) return 'station';
+  return 'airport';
+}
+
 export async function rescheduleAll(trips: Trip[], on: boolean, opt: { remind?: number[]; eve?: boolean } = {}) {
   // 予定の何分前に知らせるか（設定で選ぶ。前は1時間前だけ）
   const remind = opt.remind?.length ? opt.remind : [60];
@@ -88,12 +102,15 @@ export async function rescheduleAll(trips: Trip[], on: boolean, opt: { remind?: 
             const a = geoOf(stay?.from);
             const z = geoOf(b.from);
             const e = a && z ? estimate(a, z) : null;
-            const move = e && e.mode !== 'far' ? e.min : b.type === 'flight' ? 60 : 30;
-            const buffer = b.type === 'flight' ? 120 : 15;
+            // 乗り物ごとに、乗り場と余裕の時間を変える（飛行機は手続きがあるので2時間前、電車・バスは10分前に着けば足りる）
+            const kind = leaveKind(b);
+            const move = e && e.mode !== 'far' ? e.min : kind === 'airport' ? 60 : 20;
+            const buffer = kind === 'airport' ? 120 : 10;
             const leave = new Date(localToDate(date, it.time, bookingTz(b, trip)).getTime() - (buffer + move) * 60000);
             // 家を出る時間より前の「前日・3時間前」も選んでいれば知らせる
             remind
-              .filter((m) => m * 60000 > (buffer + move) * 60000)
+              // 電車・バスに「3時間前」は早すぎるので、前日と1時間以内だけにする
+              .filter((m) => m * 60000 > (buffer + move) * 60000 && (kind === 'airport' || m === 1440 || m <= 60))
               .forEach((m) =>
                 list.push({
                   when: new Date(localToDate(date, it.time!, bookingTz(b, trip)).getTime() - m * 60000),
@@ -103,7 +120,7 @@ export async function rescheduleAll(trips: Trip[], on: boolean, opt: { remind?: 
               );
             list.push({
               when: leave,
-              title: `${t(b.type === 'flight' ? 'nLeaveAirport' : 'nLeaveStation')} · ${b.title || typeName(b.type)}`,
+              title: `${t(kind === 'airport' ? 'nLeaveAirport' : kind === 'stop' ? 'nLeaveStop' : 'nLeaveStation')} · ${b.title || typeName(b.type)}`,
               body: t('nLeaveBody', { place: b.from || typeName(b.type), min: String(move), time: it.time, guess: e ? '' : t('nGuess') }),
             });
             return;
