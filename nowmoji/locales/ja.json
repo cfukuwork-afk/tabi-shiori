@@ -1,4 +1,5 @@
 {
   "CFBundleDisplayName": "Moodpeek",
-  "NSPhotoLibraryUsageDescription": "グループに画像を四角いスタンプにして送るために、写真ライブラリを使います。"
+  "NSPhotoLibraryUsageDescription": "グループに画像を四角いスタンプにして送るために、写真ライブラリを使います。",
+  "NSUserTrackingUsageDescription": "許可すると、あなたに合った広告が表示されます。許可しなくても、すべての機能を使えます。"
 }

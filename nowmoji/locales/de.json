@@ -1,4 +1,5 @@
 {
   "CFBundleDisplayName": "Moodpeek",
-  "NSPhotoLibraryUsageDescription": "Moodpeek nutzt deine Mediathek, damit du ein Bild als quadratischen Sticker an deine Gruppe senden kannst."
+  "NSPhotoLibraryUsageDescription": "Moodpeek nutzt deine Mediathek, damit du ein Bild als quadratischen Sticker an deine Gruppe senden kannst.",
+  "NSUserTrackingUsageDescription": "Wenn du das erlaubst, zeigt Moodpeek Werbung, die besser zu dir passt. Alles funktioniert auch ohne Erlaubnis."
 }

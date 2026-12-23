@@ -1,4 +1,5 @@
 {
   "CFBundleDisplayName": "Moodpeek",
-  "NSPhotoLibraryUsageDescription": "Moodpeek utilise votre photothèque pour que vous puissiez envoyer une image à votre groupe sous forme d’autocollant carré."
+  "NSPhotoLibraryUsageDescription": "Moodpeek utilise votre photothèque pour que vous puissiez envoyer une image à votre groupe sous forme d’autocollant carré.",
+  "NSUserTrackingUsageDescription": "Si vous l'autorisez, Moodpeek affichera des publicités plus adaptées à vous. Tout fonctionne aussi si vous refusez."
 }

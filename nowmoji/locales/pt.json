@@ -1,4 +1,5 @@
 {
   "CFBundleDisplayName": "Moodpeek",
-  "NSPhotoLibraryUsageDescription": "O Moodpeek usa sua biblioteca de fotos para você enviar uma imagem ao seu grupo como adesivo quadrado."
+  "NSPhotoLibraryUsageDescription": "O Moodpeek usa sua biblioteca de fotos para você enviar uma imagem ao seu grupo como adesivo quadrado.",
+  "NSUserTrackingUsageDescription": "Se você permitir, o Moodpeek mostrará anúncios mais adequados a você. Tudo funciona mesmo se você não permitir."
 }

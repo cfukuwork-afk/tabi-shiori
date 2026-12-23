@@ -1,4 +1,5 @@
 {
   "CFBundleDisplayName": "Moodpeek",
-  "NSPhotoLibraryUsageDescription": "Moodpeek uses your photo library so you can send a picture to your group as a square sticker."
+  "NSPhotoLibraryUsageDescription": "Moodpeek uses your photo library so you can send a picture to your group as a square sticker.",
+  "NSUserTrackingUsageDescription": "Allowing this lets Moodpeek show ads that fit you better. Everything still works if you don't allow it."
 }

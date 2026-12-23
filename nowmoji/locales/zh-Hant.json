@@ -1,4 +1,5 @@
 {
   "CFBundleDisplayName": "Moodpeek",
-  "NSPhotoLibraryUsageDescription": "為了將圖片做成方形貼圖傳送到群組，需要使用你的照片圖庫。"
+  "NSPhotoLibraryUsageDescription": "為了將圖片做成方形貼圖傳送到群組，需要使用你的照片圖庫。",
+  "NSUserTrackingUsageDescription": "允許後，Moodpeek 會顯示更適合你的廣告。不允許也可以使用全部功能。"
 }
