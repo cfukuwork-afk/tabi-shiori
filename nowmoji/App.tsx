@@ -2,7 +2,7 @@
 import './src/push';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Notifications from 'expo-notifications';
-import { ActivityIndicator, Alert, AppState, Image, PixelRatio, useWindowDimensions, KeyboardAvoidingView, Linking, Modal, PanResponder, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Image, useWindowDimensions, KeyboardAvoidingView, Linking, Modal, PanResponder, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Clipboard from 'expo-clipboard';
@@ -10,6 +10,7 @@ import * as LocalAuth from 'expo-local-authentication';
 import * as Haptics from 'expo-haptics';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { File as FSFile, Paths } from 'expo-file-system';
 import Svg, { Path, Circle, Rect, Defs, RadialGradient, Stop } from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as api from './src/api';
@@ -1193,6 +1194,25 @@ function Composer({ g, groups, plus, say, onSent, needPlus, bottom }: { g: Group
 const DOODLE_W = 720;
 const DOODLE_H = 626;
 type DoodleHandle = { dirty: () => boolean; capture: () => Promise<string | null>; clear: () => void };
+/** 書き出した落書き（端末の倍率で大きい）を 720×626 画素に縮める。縮められなければそのまま送る */
+async function shrinkDoodle(b64: string): Promise<string> {
+  try {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const f = new FSFile(Paths.cache, `doodle_${Date.now()}.png`);
+    f.write(bytes);
+    const ctx = ImageManipulator.manipulate(f.uri);
+    ctx.resize({ width: DOODLE_W, height: DOODLE_H });
+    const img = await ctx.renderAsync();
+    const out = await img.saveAsync({ format: SaveFormat.PNG, base64: true });
+    try { f.delete(); } catch {}
+    return out.base64 || b64;
+  } catch {
+    return b64;
+  }
+}
+
 const DoodlePad = React.forwardRef<DoodleHandle, { plus: boolean; needPlus: () => void }>(function DoodlePad({ plus, needPlus }, ref) {
   const [lines, setLines] = useState<{ d: string; c: string; w: number }[]>([]);
   const cur = useRef<{ d: string; c: string; w: number } | null>(null);
@@ -1238,15 +1258,15 @@ const DoodlePad = React.forwardRef<DoodleHandle, { plus: boolean; needPlus: () =
           const svg = shot.current;
           if (!svg?.toDataURL) return resolve(null);
           const done = setTimeout(() => resolve(null), 8000);
+          // 大きさは書いた枠と同じにする（iOS は枠の大きさで描くので、違う大きさを指定すると絵が左に寄ったり右が切れたりする）
           svg.toDataURL(
             (b64: string) => {
               clearTimeout(done);
               resolve(b64 ? b64.replace(/^data:image\/png;base64,/, '') : null);
             },
-            // 指定は画面の点の単位で、端末の倍率（2〜3倍）がかかる。倍率で割って、画素で 720×626 にする
-            { width: DOODLE_W / PixelRatio.get(), height: DOODLE_H / PixelRatio.get() },
+            { width: box.w, height: box.h },
           );
-        });
+        }).then((b64) => (b64 ? shrinkDoodle(b64) : null));
       } catch {
         return null;
       }
