@@ -78,6 +78,8 @@ export default {
   noStayFind: "{city}에서 오늘 밤 숙소 찾기",
   todayShort: "오늘",
   privacyPolicy: "개인정보 처리방침",
+  contactUs: "문의하기",
+  mailHead: "아래 정보는 문제 확인에 사용됩니다",
   legalNotice: "특정상거래법 표기",
   addToCal: "캘린더에 추가",
   addTripToCal: "여행 일정 전체를 캘린더에 추가",

@@ -78,6 +78,8 @@ export default {
   noStayFind: "Trova un alloggio a {city} per stanotte",
   todayShort: "Oggi",
   privacyPolicy: "Privacy",
+  contactUs: "Contattaci",
+  mailHead: "Queste informazioni ci aiutano a verificare i problemi",
   legalNotice: "Note legali",
   addToCal: "Aggiungi al calendario",
   addTripToCal: "Aggiungi tutto il viaggio al calendario",

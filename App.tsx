@@ -88,6 +88,7 @@ import {
   typeOf,
   uid,
 } from './src/data';
+import { contactMailUrl, feedbackStart, noteGood } from './src/feedback';
 import { LANGS, bracket, dot, getLang, localeOf, paren, prettyDate, range, setLang, t, typeName } from './src/i18n';
 import { parseBooking, parseBookings } from './src/parse';
 import { CURRENCIES, CUR_COUNTRIES, findCurrency } from './src/currencies';
@@ -105,6 +106,7 @@ import { exportBackup, importBackup, mergeBackup } from './src/backup';
 import { findPrice } from './src/parse';
 import { parseItinerary, PlanDraft } from './src/itinerary';
 import { SITE } from './src/sync';
+const CONTACT_MAIL = 'info@anzenshorui.com';
 import { InboxItem } from './src/data';
 import { TZ_CC, countriesOf, flag, tripCountries } from './src/countries';
 import { NEAR, PLACES } from './src/places';
@@ -345,6 +347,7 @@ function Main() {
   const [dnaIn, setDnaIn] = useState<string | null>(null);
   const [settleIn, setSettleIn] = useState<{ n: string; c: string; p: { f: string; t: string; a: number }[] } | null>(null);
   const url = ExpoLinking.useURL();
+  useEffect(() => { feedbackStart(); }, []);
   useEffect(() => {
     if (url && url.includes('join?c=')) {
       setJoining(normCode(url.split('join?c=')[1] ?? ''));
@@ -826,6 +829,7 @@ function Main() {
               inbox: inboxId ? (tr.inbox ?? []).filter((x) => x.id !== inboxId) : tr.inbox,
             }));
             setAdding(null);
+            if (!old) noteGood();
           }}
           onSaveMany={(list) => {
             // 2回押しても同じ予定が二重にならないように
@@ -839,6 +843,7 @@ function Main() {
               inbox: inboxId ? (tr.inbox ?? []).filter((x) => x.id !== inboxId) : tr.inbox,
             }));
             setAdding(null);
+            if (fresh.length) noteGood();
           }}
           onLater={(src) => {
             if (!adding.initial?.inboxId) {
@@ -4883,6 +4888,9 @@ function SettingsSheet({
         </Pressable>
         <Pressable hitSlop={8} onPress={() => Linking.openURL(`${SITE}/legal`)}>
           <Text style={[s.hint, { textDecorationLine: 'underline' }]}>{t('legalNotice')}</Text>
+        </Pressable>
+        <Pressable hitSlop={8} onPress={() => Linking.openURL(contactMailUrl(CONTACT_MAIL, 'Tripfold', `Tripfold - ${t('contactUs')}`, t('mailHead'), getLang())).catch(() => {})}>
+          <Text style={[s.hint, { textDecorationLine: 'underline' }]}>{t('contactUs')}</Text>
         </Pressable>
       </View>
       <Text style={[s.hint, { textAlign: 'center', marginTop: 10 }]}>v{Constants.expoConfig?.version ?? '1.0'}</Text>

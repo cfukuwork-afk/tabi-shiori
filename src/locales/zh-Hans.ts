@@ -78,6 +78,8 @@ export default {
   noStayFind: "在{city}找今晚的住宿",
   todayShort: "今天",
   privacyPolicy: "隐私政策",
+  contactUs: "联系我们",
+  mailHead: "以下信息用于排查问题",
   legalNotice: "特定商业交易法标示",
   addToCal: "添加到日历",
   addTripToCal: "将整个行程添加到日历",

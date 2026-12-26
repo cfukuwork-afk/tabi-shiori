@@ -78,6 +78,8 @@ export default {
   noStayFind: "Unterkunft in {city} für heute Nacht finden",
   todayShort: "Heute",
   privacyPolicy: "Datenschutz",
+  contactUs: "Kontakt",
+  mailHead: "Die folgenden Angaben helfen uns bei der Fehlersuche",
   legalNotice: "Impressum",
   addToCal: "Zum Kalender hinzufügen",
   addTripToCal: "Ganze Reise zum Kalender hinzufügen",

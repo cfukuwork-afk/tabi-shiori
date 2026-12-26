@@ -21,6 +21,7 @@ import { NearbyCard } from './src/nearby';
 import { SkyView } from './src/skyview';
 import { BirthdaySky } from './src/birthday';
 import { syncWidget } from './src/widgetSync';
+import { feedbackStart, noteGood, withEnv } from './src/feedback';
 import { t, fmtTime, fmtDay, fmtDayTime, compassL, showerName, apiLang, setLang, lang, LANGS, Lang, DOT, rng, par, setTZ, ymdIn } from './src/i18n';
 
 const DEFAULT_PREFS = { aurora: true, golden: true, stars: true, events: true, sunset: false, quiet: false, qFrom: 0, qTo: 6, digest: false };
@@ -133,6 +134,7 @@ type Tab = 'home' | 'calendar' | 'report' | 'settings';
 let lastTab: 'home' | 'calendar' | 'report' | 'settings' = 'home';
 export default function App() {
   const [lng, setLng] = useState<Lang | null>(null);
+  useEffect(() => { feedbackStart(); }, []);
   useEffect(() => { AsyncStorage.getItem('lang').then((l) => { if (l && LANGS.some((x) => x.id === l)) setLang(l as Lang); setLng(lang); }); }, []);
   const change = (l: Lang) => { setLang(l); AsyncStorage.setItem('lang', l).catch(() => {}); setLng(l); };
   return (
@@ -172,6 +174,7 @@ function Main({ onLang }: { onLang: (l: Lang) => void }) {
     if (!loc) return;
     const u = await userId();
     api('/api/report', { method: 'POST', body: JSON.stringify({ user: u, phenomenon: 'meteor', outcome: count > 0 ? 'seen' : 'looked_not_seen', lat: loc.lat, lon: loc.lon, at: new Date().toISOString(), count, minutes, app: 'ios-' + (Constants.expoConfig?.version || ''), engine: S.ENGINE_VERSION, issued_at: meta.issued_at }) }).catch(() => {});
+    if (count > 0) noteGood();
     const prev = JSON.parse((await AsyncStorage.getItem('reports')) || '[]');
     await AsyncStorage.setItem('reports', JSON.stringify([{ k: 'meteor', o: count > 0 ? 'seen' : 'looked_not_seen', n: count, m: minutes, at: new Date().toISOString() }, ...prev].slice(0, 200)));
   };
@@ -775,7 +778,7 @@ function Settings({ prefs, setPrefs, onLang, plus, onPlus }: { prefs: typeof DEF
       </View>
       <View style={st.card}><Text style={st.line}>{t.about}</Text></View>
       {[[t.privacy, '/privacy'], [t.terms, '/terms'], [t.support, '/support']].map(([l, u]) => (
-        <Pressable key={u} style={st.card} onPress={() => Linking.openURL(`${WEB}${u}?lang=${apiLang()}`)}><Text style={[st.line, { color: C.accent }]}>{l}</Text></Pressable>
+        <Pressable key={u} style={st.card} onPress={() => Linking.openURL(u === '/support' ? withEnv(`${WEB}${u}?lang=${apiLang()}`, 'SkyLabo', lang) : `${WEB}${u}?lang=${apiLang()}`)}><Text style={[st.line, { color: C.accent }]}>{l}</Text></Pressable>
       ))}
       <Pressable style={st.card} onPress={async () => { const uid = await userId(); await api('/api/delete', { method: 'POST', body: JSON.stringify({ user: uid }) }).catch(() => {}); await AsyncStorage.removeItem('reports'); setMsg(t.deleted); }}>
         <Text style={[st.line, { color: '#FF8A8A' }]}>{t.deleteData}</Text>
@@ -808,6 +811,7 @@ function ReportSheet({ r, loc, issuedAt, onClose }: { r: { key: string; item?: S
     const it = r.item;
     const shown = it ? { level: it.level, p: it.p, conf: it.conf, exp: it.exp, factors: it.factors, extra: it.extra, start: it.start, peak: it.peak, end: it.end, dir: it.dir } : null;
     api('/api/report', { method: 'POST', body: JSON.stringify({ user: uid, phenomenon: r.key, outcome, lat: loc.lat, lon: loc.lon, at: new Date().toISOString(), strength: outcome === 'seen' ? strength : null, beauty: outcome === 'seen' ? beauty : null, kind: isOther ? kind : undefined, note: isOther && note.trim() ? note.trim().slice(0, 80) : undefined, app: 'ios-' + (Constants.expoConfig?.version || ''), engine: S.ENGINE_VERSION, issued_at: issuedAt, shown }) }).catch(() => {});
+    if (outcome === 'seen') noteGood();
     const prev = JSON.parse((await AsyncStorage.getItem('reports')) || '[]');
     await AsyncStorage.setItem('reports', JSON.stringify([{ k: r.key, o: outcome, kind: isOther ? kind : undefined, at: new Date().toISOString() }, ...prev].slice(0, 200)));
     setDone(isOther ? xt().sent : outcome === 'seen' || outcome === 'looked_not_seen' ? t.thanks : t.thanksNo);

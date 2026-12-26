@@ -15,6 +15,7 @@ import Svg, { Path, Circle, Rect, Defs, RadialGradient, Stop } from 'react-nativ
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as api from './src/api';
 import type { Group, Post, Sync, User } from './src/api';
+import { feedbackStart, noteGood, withEnv } from './src/feedback';
 import { ago, LANG, LANGS, setLang, t, type Lang } from './src/i18n';
 import { ART, fitFont, KAO, ltr, MOOD_IDS, type MoodId, tint } from './src/kao';
 import { EULA_URL, SKU_MONTH, SKU_YEAR, usePlus, type PlusApi } from './src/plus';
@@ -44,6 +45,7 @@ const MYKAO_PLUS = 20;
 const LangCtx = React.createContext<(l: Lang) => void>(() => {});
 export default function App() {
   const [lng, setLng] = useState<Lang | null>(null);
+  useEffect(() => { feedbackStart(); }, []);
   useEffect(() => {
     AsyncStorage.getItem('nm_lang').then((l) => { if (l && LANGS.some((x) => x.id === l)) setLang(l as Lang); setLng(LANG); }).catch(() => setLng(LANG));
   }, []);
@@ -1071,6 +1073,7 @@ function Composer({ g, groups, plus, say, onSent, needPlus, bottom }: { g: Group
     try {
       const { last: r, ok } = await postMany(to, body);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      noteGood();
       setWord('');
       setOwn('');
       if (tab === 'doodle') pad.current?.clear();
@@ -1752,7 +1755,7 @@ function SettingsSheet({ s, apply, plusApi, theme, setTheme, close, say, needPlu
       ))}
       <Btn light label={t.terms} onPress={() => Linking.openURL(`${api.SERVER}/terms?lang=${LANG}`)} />
       <Btn light label={t.privacy} onPress={() => Linking.openURL(`${api.SERVER}/privacy?lang=${LANG}`)} />
-      <Btn light label={t.contact} onPress={() => Linking.openURL(`${api.SERVER}/support?lang=${LANG}`)} />
+      <Btn light label={t.contact} onPress={() => Linking.openURL(withEnv(`${api.SERVER}/support?lang=${LANG}`, 'Moodpeek', LANG))} />
       <Btn
         light
         danger
