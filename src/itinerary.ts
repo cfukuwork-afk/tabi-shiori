@@ -113,7 +113,9 @@ function dateAtStart(s0: string, year: number): { date: string; rest: string } |
 }
 
 // 時刻：9:00 / 9.30am / 9am / 9 a.m. / 14h30 / 21時 / 9時半 / 午後2時 / 오후 2시
-const T = String.raw`(?:(午前|午後|오전|오후|上午|下午|晚上)\s*)?(\d{1,2})(?:\s*[:h時시点]\s*(\d{2}|半)?\s*[分분]?|(?=\s*[ap]\.?\s*m\b))\s*(?:([ap])(?:\.?\s*m\b\.?|(?![a-z])))?`; // 「10:00 Park」の P を午後と読まない
+const T = String.raw`(?:(午前|午後|오전|오후|上午|下午|晚上)\s*)?(\d{1,2})(?:\s*[:h時시点]\s*(\d{2}|半)?\s*[分분]?|(?=\s*[ap]\.?\s*m\b))(?:(?:\s*(?=[ap]\.?\s*m\b)|(?=[ap](?:$|[\s.,;:!?)）\]\-–—~|/])))([ap])(?:\.?\s*m\b\.?)?)?`;
+// 午前・午後の印：「9:45 PM」「9:45 a.m.」（間があいてよいのは am / pm と書いたときだけ）、「9:45p」（数字にくっつけたときだけ1文字でよい）
+// 「9:45 Pike Place」「9時45分 Pホテル」の P は午後ではない
 const TIME_AT = new RegExp(`^[~約]?\\s*${T}(?:\\s*(?:-|~|to|à|a|bis|until|から|부터|至)\\s*${T})?`, 'i');
 function toHHMM(pre: string | undefined, h: string, mi: string | undefined, ap: string | undefined, bare: boolean) {
   let hh = +h;
@@ -126,7 +128,8 @@ function toHHMM(pre: string | undefined, h: string, mi: string | undefined, ap: 
 }
 function readTime(s0: string): { time?: string; endTime?: string; rest: string } | null {
   // 「9.30」「14.15-16.00」（ヨーロッパの書き方）は「9:30」として読む
-  const s = s0.replace(/^(\d{1,2})\.(\d{2})(?=\s|[-~–]|[ap]\.?m|$)/i, '$1:$2').replace(/^(\d{1,2}:\d{2}\s*[-~–]\s*\d{1,2})\.(\d{2})(?=\s|$)/, '$1:$2');
+  // 「9:45 Am Markt」（ドイツ語の地名）の Am は午前ではない：大文字で始まる語の前の Am / Pm は印として読まない
+  const s = s0.replace(/(\d)(\s+)(Am|Pm)(?=\s+[A-ZÄÖÜÉ])/, '$1$2\u200b$3').replace(/^(\d{1,2})\.(\d{2})(?=\s|[-~–]|[ap]\.?m|$)/i, '$1:$2').replace(/^(\d{1,2}:\d{2}\s*[-~–]\s*\d{1,2})\.(\d{2})(?=\s|$)/, '$1:$2');
   const m = s.match(TIME_AT);
   if (!m || !m[2]) return null;
   const bare1 = m[3] === undefined && !/[:h時시点]/i.test(m[0].slice(0, m[0].indexOf(m[2]) + m[2].length + 2));
@@ -135,7 +138,7 @@ function readTime(s0: string): { time?: string; endTime?: string; rest: string }
   const time = toHHMM(m[1], m[2], m[3], ap1, bare1 && !ap1);
   if (!time) return null;
   const endTime = m[6] ? toHHMM(m[5], m[6], m[7], m[8], false) ?? undefined : undefined;
-  return { time, endTime, rest: s.slice(m[0].length).replace(/^[\s:.\-–—|,)）\]]+/, '') };
+  return { time, endTime, rest: s.slice(m[0].length).replace(/^[\s:.\-–—|,)）\]\u200b]+/, '') };
 }
 /** 行の終わりのかっこ内の時刻（Louvre (10:00-12:00)） */
 function trailingTime(s: string) {
