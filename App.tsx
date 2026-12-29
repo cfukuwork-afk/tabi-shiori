@@ -4312,6 +4312,13 @@ function tidyBooking(b: Booking): Booking {
   }
   return out;
 }
+/** 入力欄の下に出す日付（年まで出して、自動で決めた年が分かるようにする） */
+function fullDate(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  if (getLang() === 'ja') return `${y}年${m}月${d}日（${'日月火水木金土'[dt.getDay()]}）`;
+  try { return new Intl.DateTimeFormat(localeOf(getLang()), { year: 'numeric', month: 'short', day: 'numeric', weekday: 'short' }).format(dt); } catch { return iso; }
+}
 function DateField({ label, value, onChange, optional }: { label: string; value: string; onChange: (v: string) => void; optional?: boolean }) {
   // 打った文字はそのまま見せ、読める日付（年なしの 1/5 なども）は YYYY-MM-DD にして渡す
   const dmy = ['es', 'fr', 'de', 'it', 'pt'].includes(getLang());
@@ -4340,7 +4347,7 @@ function DateField({ label, value, onChange, optional }: { label: string; value:
         </Pressable>
       </View>
       {read ? (
-        <Text style={[s.hint, { marginTop: 2, textAlign: 'center' }]}>{prettyDate(read)}</Text>
+        <Text style={[s.hint, { marginTop: 2, textAlign: 'center' }]}>{fullDate(read)}</Text>
       ) : (
         !!text && <Text style={[s.hint, { marginTop: 2, textAlign: 'center', color: C.pink }]}>YYYY-MM-DD</Text>
       )}
