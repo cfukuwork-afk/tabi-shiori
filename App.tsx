@@ -104,6 +104,7 @@ import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { exportBackup, importBackup, mergeBackup } from './src/backup';
 import { findPrice } from './src/parse';
 import { parseItinerary, PlanDraft } from './src/itinerary';
+import { aiTemplate } from './src/aiTemplate';
 import { SITE } from './src/sync';
 import { InboxItem } from './src/data';
 import { TZ_CC, countriesOf, flag, tripCountries } from './src/countries';
@@ -3820,6 +3821,8 @@ function AddBookingSheet({
   onSaveMany?: (list: Booking[]) => void;
 }) {
   const [drafts, setDrafts] = useState<PlanDraft[] | null>(null);
+  const [aiCopied, setAiCopied] = useState(false); // 「AIに頼む文」をコピーしたか
+  const [showEx, setShowEx] = useState(false); // 頼む文を開いて見せるか
   const [src, setSrc] = useState<{ text?: string; image?: string }>({});
   const [mode, setMode] = useState<'choose' | 'text' | 'form' | 'ai'>(edit || initial?.planDate ? 'form' : 'choose');
   const [text, setText] = useState('');
@@ -3998,6 +4001,18 @@ function AddBookingSheet({
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 30 }}>
           <Text style={s.sheetTitle}>{t('fromAi')}</Text>
           <Text style={[s.hint, { marginBottom: 8, lineHeight: 18 }]}>{t('aiHint')}</Text>
+          {/* この形で書いてもらうと日付と時刻を取り違えない。旅の初日から実際の日付で例を作る */}
+          <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
+            <Pressable style={[s.secondary, { flex: 1 }]} onPress={async () => { await Clipboard.setStringAsync(aiTemplate(getLang(), tripRange(trip).start ?? todayStr())).catch(() => undefined); setAiCopied(true); }}>
+              <Icon name={aiCopied ? 'checkmark' : 'copy-outline'} size={17} />
+              <Text style={s.secondaryText}>{t('aiCopy')}</Text>
+            </Pressable>
+            <Pressable style={[s.secondary, { flex: 0.6 }]} onPress={() => setShowEx(!showEx)}>
+              <Text style={s.secondaryText}>{showEx ? t('aiHideEx') : t('aiShowEx')}</Text>
+            </Pressable>
+          </View>
+          {aiCopied && <Text style={[s.hint, { marginBottom: 8, color: C.ink }]}>{t('aiCopied')}</Text>}
+          {showEx && <Text selectable style={[s.input, { marginBottom: 8, fontSize: 12, lineHeight: 18, paddingVertical: 10 }]}>{aiTemplate(getLang(), tripRange(trip).start ?? todayStr())}</Text>}
           <TextInput style={[s.input, { height: 180, textAlignVertical: 'top' }]} multiline value={text} onChangeText={(v) => (setText(v), setDrafts(null))} placeholder={t('aiPh')} placeholderTextColor={C.sub} />
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
             <Pressable style={[s.secondary, { flex: 1 }]} onPress={async () => { const c = await readClipboard(); if (c) (setText(c), setDrafts(null)); }}>

@@ -50,7 +50,7 @@ export default {
   findTickets: '找门票·旅游团', noHotelYet: '还没有预订住宿', findHotel: '找{city}的住宿', wToday: '今天', wTomorrow: '明天', inDays: '{n} 天后', widgetEmpty: '添加下一次旅行吧',
   leaveIn: '距离出发', walk: '步行', ride: '电车·汽车', aboutMin: '约 {n} 分钟', estimate: '估算', perDay: '每天 {v}', todayLeft: '今天还能花 {v}', todayOver: '今天超支 {v}',
   gifts: '伴手礼', giftHint: '记下给谁买什么。买了就勾选，也能留照片', giftFor: '给{who}', giftWhoPh: '给谁？（例：妈妈、同事）', giftPh: '买什么？（例：抹茶点心）',
-  fromAi: '导入 AI 生成的行程', fromAiSub: '把 ChatGPT 等的「第1天 10:00 …」一次变成行程', aiHint: '粘贴 ChatGPT、Gemini 等生成的行程，会整理成按日期和时间的行程。用 × 去掉不需要的再添加',
+  aiCopy: "复制给 AI 的请求", aiCopied: "已复制。粘贴到 ChatGPT 等并发送", aiShowEx: "查看请求内容", aiHideEx: "收起", fromAi: '导入 AI 生成的行程', fromAiSub: '把 ChatGPT 等的「第1天 10:00 …」一次变成行程', aiHint: '粘贴 ChatGPT、Gemini 等生成的行程，会整理成按日期和时间的行程。用 × 去掉不需要的再添加',
   aiPh: '例）第1天\n10:00 故宫\n12:30 王府井午餐\n第2天\n上午：长城', aiNone: '没有找到行程。「第1天」「10:00 ○○」这样的格式最好', aiAdd: '添加 {n} 个行程',
   fileMissing: "找不到文件", fileMissingSub: "这台设备上已没有该文件，请从「PDF・登机牌」重新添加。",
   pdfAttached: '已附上 PDF 票券。填好日期和编号后保存（可在预订页打开）', fileAttached: '已附上文件', fromFile: '登机牌·PDF 票券', fromFileSub: '钱包里的登机牌（.pkpass）可读取航班号和座位',

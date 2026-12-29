@@ -50,7 +50,7 @@ export default {
   findTickets: '找門票·旅遊團', noHotelYet: '還沒有預訂住宿', findHotel: '找{city}的住宿', wToday: '今天', wTomorrow: '明天', inDays: '{n} 天后', widgetEmpty: '新增下一次旅行吧',
   leaveIn: '距離出發', walk: '步行', ride: '電車·汽車', aboutMin: '約 {n} 分鐘', estimate: '估算', perDay: '每天 {v}', todayLeft: '今天還能花 {v}', todayOver: '今天超支 {v}',
   gifts: '伴手禮', giftHint: '記下給誰買什麼。買了就勾選，也能留照片', giftFor: '給{who}', giftWhoPh: '給誰？（例：媽媽、同事）', giftPh: '買什麼？（例：抹茶點心）',
-  fromAi: '匯入 AI 生成的行程', fromAiSub: '把 ChatGPT 等的「第1天 10:00 …」一次變成行程', aiHint: '貼上 ChatGPT、Gemini 等生成的行程，會整理成按日期和時間的行程。用 × 去掉不需要的再新增',
+  aiCopy: "複製給 AI 的請求", aiCopied: "已複製。貼到 ChatGPT 等並傳送", aiShowEx: "查看請求內容", aiHideEx: "收起", fromAi: '匯入 AI 生成的行程', fromAiSub: '把 ChatGPT 等的「第1天 10:00 …」一次變成行程', aiHint: '貼上 ChatGPT、Gemini 等生成的行程，會整理成按日期和時間的行程。用 × 去掉不需要的再新增',
   aiPh: '例）第1天\n10:00 故宮\n12:30 王府井午餐\n第2天\n上午：長城', aiNone: '沒有找到行程。「第1天」「10:00 ○○」這樣的格式最好', aiAdd: '新增 {n} 個行程',
   fileMissing: "找不到檔案", fileMissingSub: "這台裝置上已沒有該檔案，請從「PDF・登機證」重新加入。",
   pdfAttached: '已附上 PDF 票券。填好日期和編號後儲存（可在預訂頁開啟）', fileAttached: '已附上檔案', fromFile: '登機牌·PDF 票券', fromFileSub: '錢包裡的登機牌（.pkpass）可讀取航班號和座位',

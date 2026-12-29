@@ -82,31 +82,38 @@ function readDayHead(s: string, year: number): { day?: number; date?: string; re
   return null;
 }
 function withDate(rest: string, year: number) {
-  const r = rest.replace(/^[\s:.\-–—|,]+/, '');
+  const r = rest.replace(/^[\s:.\-–—|,｜：・／/]+/, '');
   const inner = r.match(/^[(（]([^)）]+)[)）]\s*/) ?? r.match(/^()/);
   const d = dateAtStart(inner?.[1] || r, year) ?? null;
   if (d) return { date: d.date, rest: (inner?.[1] ? r.slice(inner[0].length) : d.rest).replace(/^[\s:.\-–—|,]+/, '') };
   return { rest: r };
 }
+let REF: string | undefined; // 旅の初日（年のない日付の年を決めるのに使う）
+/** 年のない日付：旅の初日より60日以上前になるなら翌年（12月30日からの旅の「1月3日」は翌年） */
+function yearFor(year: number, mo: number, d: number) {
+  if (!REF) return year;
+  const ref = Date.UTC(+REF.slice(0, 4), +REF.slice(5, 7) - 1, +REF.slice(8, 10));
+  return Date.UTC(year, mo - 1, d) < ref - 86400000 * 60 ? year + 1 : year;
+}
 function dateAtStart(s0: string, year: number): { date: string; rest: string } | null {
   const s = s0.replace(/^(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,?\s+)/i, '');
   const mk = (y: number, mo: number, d: number, len: number) =>
-    mo >= 1 && mo <= 12 && d >= 1 && d <= 31 ? { date: `${y}-${pad(mo)}-${pad(d)}`, rest: s.slice(len).replace(/^\s*[(（][^)）]{1,6}[)）]/, '').replace(/^[\s:.\-–—|,]+/, '') } : null;
+    mo >= 1 && mo <= 12 && d >= 1 && d <= 31 ? { date: `${y}-${pad(mo)}-${pad(d)}`, rest: s.slice(len).replace(/^\s*[(（][^)）]{1,6}[)）]/, '').replace(/^[\s:.\-–—|,｜：]+/, '') } : null;
   let m = s.match(/^(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})日?/);
   if (m) return mk(+m[1], +m[2], +m[3], m[0].length);
   m = s.match(/^(\d{1,2})\s*月\s*(\d{1,2})\s*日/);
-  if (m) return mk(year, +m[1], +m[2], m[0].length);
+  if (m) return mk(yearFor(year, +m[1], +m[2]), +m[1], +m[2], m[0].length);
   m = s.match(/^(\d{1,2})\/(\d{1,2})(?![\d/:])/);
-  if (m) return mk(year, +m[1], +m[2], m[0].length);
+  if (m) return mk(yearFor(year, +m[1], +m[2]), +m[1], +m[2], m[0].length);
   m = s.match(/^([a-zéûäç]+)\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b,?(?:\s+(\d{4}))?/i);
-  if (m && MONTHS[m[1].toLowerCase()]) return mk(m[3] ? +m[3] : year, MONTHS[m[1].toLowerCase()], +m[2], m[0].length);
+  if (m && MONTHS[m[1].toLowerCase()]) return mk(m[3] ? +m[3] : yearFor(year, MONTHS[m[1].toLowerCase()], +m[2]), MONTHS[m[1].toLowerCase()], +m[2], m[0].length);
   m = s.match(/^(\d{1,2})(?:st|nd|rd|th|er|\.)?\s+(?:de\s+)?([a-zéûäç]+)\.?(?:\s+(?:de\s+)?(\d{4}))?\b/i);
-  if (m && MONTHS[m[2].toLowerCase()]) return mk(m[3] ? +m[3] : year, MONTHS[m[2].toLowerCase()], +m[1], m[0].length);
+  if (m && MONTHS[m[2].toLowerCase()]) return mk(m[3] ? +m[3] : yearFor(year, MONTHS[m[2].toLowerCase()], +m[1]), MONTHS[m[2].toLowerCase()], +m[1], m[0].length);
   return null;
 }
 
 // 時刻：9:00 / 9.30am / 9am / 9 a.m. / 14h30 / 21時 / 9時半 / 午後2時 / 오후 2시
-const T = String.raw`(?:(午前|午後|오전|오후|上午|下午|晚上)\s*)?(\d{1,2})(?:\s*[:h時시点]\s*(\d{2}|半)?\s*[分분]?|(?=\s*[ap]\.?\s*m\b))\s*([ap])?\.?\s*(?:m\b\.?)?`;
+const T = String.raw`(?:(午前|午後|오전|오후|上午|下午|晚上)\s*)?(\d{1,2})(?:\s*[:h時시点]\s*(\d{2}|半)?\s*[分분]?|(?=\s*[ap]\.?\s*m\b))\s*(?:([ap])(?:\.?\s*m\b\.?|(?![a-z])))?`; // 「10:00 Park」の P を午後と読まない
 const TIME_AT = new RegExp(`^[~約]?\\s*${T}(?:\\s*(?:-|~|to|à|a|bis|until|から|부터|至)\\s*${T})?`, 'i');
 function toHHMM(pre: string | undefined, h: string, mi: string | undefined, ap: string | undefined, bare: boolean) {
   let hh = +h;
@@ -175,7 +182,9 @@ const cells = (line: string) =>
 /** 旅程の文章を予定の下書きに。日付の見出しがなければ1日目として扱う */
 export function parseItinerary(text: string, start?: string): PlanDraft[] {
   const year = Number((start ?? new Date().toISOString()).slice(0, 4));
-  const lines = normalize(text.replace(/\r/g, '')).split('\n');
+  REF = start;
+  // 「━━━━」「-----」「＝＝＝」のような区切りの線は読まない（説明に混ざらないように）
+  const lines = normalize(text.replace(/\r/g, '')).split('\n').map((l) => (/^[\s━─═＝=\-—–_＿~〜・*＊#|｜+]+$/.test(l) ? '' : l));
   const out: PlanDraft[] = [];
   let day = 1;
   let date: string | undefined = start;
