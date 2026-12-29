@@ -2227,7 +2227,7 @@ function WishSheet({
         <DateField label={t('buyBy')} value={w.buyBy ?? ''} onChange={(v) => setW({ ...w, buyBy: v || undefined })} optional />
         {!!w.buyBy && <Text style={[s.hint, { fontSize: 11, marginTop: 4 }]}>{t('buyByHint')}</Text>}
         {!!wish && !!w.title.trim() && <FindRow title={t('findTickets')} links={activityLinks(w.title.trim(), city)} />}
-        <Pressable style={[s.primary, !(w.title || w.url) && { opacity: 0.35 }]} disabled={!(w.title || w.url)} onPress={() => onSave({ ...w, title: w.title.trim() || pf.name })}>
+        <Pressable style={[s.primary, !(w.title || w.url) && { opacity: 0.35 }]} disabled={!(w.title || w.url)} onPress={() => onSave({ ...w, title: w.title.trim() || pf.name, buyBy: normDate(w.buyBy) })}>
           <Text style={s.primaryText}>{t('save')}</Text>
         </Pressable>
         {wish && (
@@ -4313,6 +4313,12 @@ function tidyBooking(b: Booking): Booking {
   return out;
 }
 function DateField({ label, value, onChange, optional }: { label: string; value: string; onChange: (v: string) => void; optional?: boolean }) {
+  // 打った文字はそのまま見せ、読める日付（年なしの 1/5 なども）は YYYY-MM-DD にして渡す
+  const dmy = ['es', 'fr', 'de', 'it', 'pt'].includes(getLang());
+  const [text, setText] = useState(value);
+  useEffect(() => { if ((normDate(text, { dmy }) ?? text) !== value) setText(value); }, [value]);
+  const read = normDate(text, { dmy });
+  const type = (v: string) => { setText(v); onChange(normDate(v, { dmy }) ?? v); };
   return (
     <View style={{ flex: 1.5 }}>
       <Text style={s.label}>{label}</Text>
@@ -4322,20 +4328,21 @@ function DateField({ label, value, onChange, optional }: { label: string; value:
         </Pressable>
         <TextInput
           style={s.dateInput}
-          value={value}
-          onChangeText={onChange}
+          value={text}
+          onChangeText={type}
+          onBlur={() => { if (read && read !== text) setText(read); }}
           placeholder={optional ? '—' : 'YYYY-MM-DD'}
           placeholderTextColor={C.sub}
-          maxLength={10}
+          maxLength={12}
         />
         <Pressable onPress={() => onChange(shiftDate(isDate(value) ? value : todayStr(), 1))} style={s.dateBtn} hitSlop={6}>
           <Icon name="chevron-forward" size={16} color={C.ink} />
         </Pressable>
       </View>
-      {normDate(value) ? (
-        <Text style={[s.hint, { marginTop: 2, textAlign: 'center' }]}>{prettyDate(normDate(value)!)}</Text>
+      {read ? (
+        <Text style={[s.hint, { marginTop: 2, textAlign: 'center' }]}>{prettyDate(read)}</Text>
       ) : (
-        !!value && <Text style={[s.hint, { marginTop: 2, textAlign: 'center', color: C.pink }]}>YYYY-MM-DD</Text>
+        !!text && <Text style={[s.hint, { marginTop: 2, textAlign: 'center', color: C.pink }]}>YYYY-MM-DD</Text>
       )}
     </View>
   );

@@ -226,13 +226,30 @@ export const daysBetween = (a: string, b: string) => Math.round((parseDate(b).ge
 export const isDate = (s?: string) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
 const half = (s: string) => s.replace(/[０-９：．／－]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
 /** 手で打った日付を YYYY-MM-DD に（2026/12/3・2026.12.03・全角も）。カレンダーにない日は undefined */
-export function normDate(s?: string): string | undefined {
-  const m = half(s ?? '').trim().match(/^(\d{4})\s*[-\/.年]\s*(\d{1,2})\s*[-\/.月]\s*(\d{1,2})\s*日?$/);
-  if (!m) return undefined;
-  const [y, mo, d] = [+m[1], +m[2], +m[3]];
-  const t = new Date(Date.UTC(y, mo - 1, d));
-  if (t.getUTCFullYear() !== y || t.getUTCMonth() !== mo - 1 || t.getUTCDate() !== d) return undefined;
-  return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+/** 手で打った日付を YYYY-MM-DD に。読めなければ undefined
+ *  年あり：2027-01-05・2027/1/5・2027年1月5日（全角も）
+ *  年なし：1/5・1-5・1.5・1月5日 → 今日から30日より前なら来年、それ以外は今年として読む（旅の予定は先のことが多いため）
+ *  dmy：日/月 の順の国（ヨーロッパ）。どちらの順でも13以上の数があればそちらに合わせる */
+export function normDate(s?: string, opts: { today?: Date; dmy?: boolean } = {}): string | undefined {
+  const x = half(s ?? '').trim();
+  const ok = (y: number, mo: number, d: number) => {
+    const t = new Date(Date.UTC(y, mo - 1, d));
+    if (t.getUTCFullYear() !== y || t.getUTCMonth() !== mo - 1 || t.getUTCDate() !== d) return undefined;
+    return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  };
+  let m = x.match(/^(\d{4})\s*[-\/.年]\s*(\d{1,2})\s*[-\/.月]\s*(\d{1,2})\s*日?$/);
+  if (m) return ok(+m[1], +m[2], +m[3]);
+  let mo: number, d: number;
+  if ((m = x.match(/^(\d{1,2})\s*月\s*(\d{1,2})\s*日?$/))) { mo = +m[1]; d = +m[2]; }
+  else if ((m = x.match(/^(\d{1,2})\s*[-\/.]\s*(\d{1,2})$/))) {
+    const a = +m[1], b = +m[2];
+    const dmy = a > 12 ? true : b > 12 ? false : !!opts.dmy;
+    [mo, d] = dmy ? [b, a] : [a, b];
+  } else return undefined;
+  const today = opts.today ?? new Date();
+  let y = today.getFullYear();
+  if (Date.UTC(y, mo - 1, d) < Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) - 86400000 * 30) y += 1;
+  return ok(y, mo, d);
 }
 /** 手で打った時刻を HH:MM に（9:30・930・9.30・9時30分・9h30・9:30pm・全角も）。読めなければ undefined */
 export function normTime(s?: string): string | undefined {
