@@ -58,7 +58,7 @@ export default {
   vault: 'Wichtige Dokumente', vaultOpen: 'Mit Face ID öffnen (Pass, Versicherung)', vaultHint: 'Kopien von Pass, Visum und Versicherung mit Face ID geschützt – falls etwas verloren geht', vaultPh: 'Name (z. B. Reisepass)',
   vaultNote: 'Nur auf diesem Gerät (weder geteilt noch gesichert). Papierkorb lange drücken zum Löschen', noMemories: 'Noch keine Erinnerungen', memoryBook: 'Erinnerungen', memoryBookMake: 'Erinnerungsbuch erstellen (PDF zum Drucken)',
   toBudgetApp: 'An Budget-App senden (World Budget Book)', toBudgetHint: 'Exportiert, was du bezahlt hast, als CSV – in World Budget Book unter Einstellungen → „Wise-CSV wählen“ importieren', findEsim: 'eSIM finden',
-  wxClear: 'Klar', wxPartly: 'Teils bewölkt', wxCloudy: 'Bewölkt', wxFog: 'Nebel', wxRain: 'Regen', wxSnow: 'Schnee', wxStorm: 'Gewitter',
+  wxBy: "Wetterdaten: {src}", wxClear: 'Klar', wxPartly: 'Teils bewölkt', wxCloudy: 'Bewölkt', wxFog: 'Nebel', wxRain: 'Regen', wxSnow: 'Schnee', wxStorm: 'Gewitter',
   mFlight: 'Flug', mTrain: 'Zug', mBus: 'Bus', mWalk: 'Zu Fuß', mCar: 'Auto', mRide: 'ÖPNV/Auto (Stadt)',
   sugFlight: 'Flüge suchen', sugTransfer: 'Flughafentransfer buchen', sugCar: 'Mietwagen suchen', sugLuggage: 'Gepäck nach dem Check-out abgeben', sugAirhelp: 'Entschädigung bei Verspätung oder Ausfall prüfen', inspireFind: 'Aktivitäten und Flüge für {city}', city_seoul: 'Seoul', city_taipei: 'Taipeh', city_bangkok: 'Bangkok', city_singapore: 'Singapur', city_paris: 'Paris', city_london: 'London', city_barcelona: 'Barcelona', city_honolulu: 'Honolulu', city_sydney: 'Sydney', city_newyork: 'New York',
   inspireSetting: 'Reiseideen auf der Startseite zeigen',

@@ -1,5 +1,8 @@
-// 日ごとの天気予報（Open-Meteo：キー不要・無料）。最後に取れた予報は保存して圏外でも出す
+// 日ごとの天気予報（ノルウェー気象局 MET Norway の Locationforecast：無料・商用可・キー不要。出典の表示とアプリ名の名乗りが条件）
+// 最後に取れた予報は保存して圏外でも出す。予報は約9日先まで
+// 利用条件：https://api.met.no/doc/TermsOfService（データは CC BY 4.0 / NLOD）
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { Trip, tripRange, todayStr, daysBetween, fetchTO } from './data';
 import { AIRPORT_NAME } from './airports';
@@ -9,7 +12,11 @@ import { geocode } from './geo';
 export type DayWx = { code: number; max: number; min: number; rain?: number };
 export type TripWx = { place: string; days: Record<string, DayWx>; at: number };
 
-const KEY = 'ts.wx.v1';
+const KEY = 'ts.wx.v2'; // v1 は Open-Meteo の予報（形がちがうので読み直す）
+const UA = `Tripfold/${Constants.expoConfig?.version ?? '1'} (+https://tripfold.net)`; // MET Norway の条件：アプリ名と連絡先を名乗る
+/** 予報の出典（画面と PDF に出す） */
+export const WX_CREDIT = 'MET Norway';
+export const WX_DAYS = 9;
 const FRESH = 3 * 3600 * 1000;
 let mem: Record<string, TripWx> | null = null;
 
@@ -41,49 +48,84 @@ export function wxPlaces(trip: Trip): string[] {
   return [...new Set(out.filter((x) => x && x.length >= 2))];
 }
 
-async function openMeteoGeo(q: string): Promise<{ lat: number; lng: number } | null> {
-  const name = q.split(/[,、]/)[0].trim();
-  try {
-    const r = await fetchTO(`https://geocoding-api.open-meteo.com/v1/search?count=1&language=ja&name=${encodeURIComponent(name)}`);
-    const j = await r.json();
-    const g = j?.results?.[0];
-    return g ? { lat: g.latitude, lng: g.longitude } : null;
-  } catch {
-    return null;
-  }
-}
-
 async function locate(trip: Trip) {
+  if (Platform.OS === 'web') return null;
   for (const q of wxPlaces(trip).slice(0, 4)) {
-    const g = (Platform.OS !== 'web' ? await geocode(q) : null) ?? (await openMeteoGeo(q));
+    const g = await geocode(q, true); // 端末の地図で調べる（タイムゾーンも。日ごとにまとめるのに使う）
     if (g) return { q, ...g };
   }
   return null;
 }
 
-/** 旅行の日の予報（16日先まで）。予報の範囲外なら null */
+/** MET Norway の天気記号 → 天気コード（アイコン用。WMO の番号に寄せる） */
+function codeOf(sym?: string): number {
+  const x = (sym ?? '').replace(/_(day|night|polartwilight)$/, '');
+  if (!x) return 3;
+  if (x.includes('thunder')) return 95;
+  if (x.includes('snow')) return 71;
+  if (x.includes('sleet') || x.includes('rain')) return 61;
+  if (x === 'fog') return 45;
+  if (x === 'cloudy') return 3;
+  if (x === 'partlycloudy') return 2;
+  if (x === 'fair') return 1;
+  if (x === 'clearsky') return 0;
+  return 3;
+}
+/** その場所の日付（タイムゾーンが分からなければ経度から近い時差で） */
+function localDay(iso: string, tz: string | undefined, lng: number): string {
+  const t = new Date(iso);
+  if (tz) {
+    try { return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(t); } catch {}
+  }
+  return new Date(t.getTime() + Math.round(lng / 15) * 3600000).toISOString().slice(0, 10);
+}
+function localHour(iso: string, tz: string | undefined, lng: number): number {
+  const t = new Date(iso);
+  if (tz) {
+    try { return Number(new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', hourCycle: 'h23' }).format(t)); } catch {}
+  }
+  return new Date(t.getTime() + Math.round(lng / 15) * 3600000).getUTCHours();
+}
+
+/** MET Norway の予報を日ごとにまとめる：最高・最低気温、昼ごろの天気、降水確率の最大（あれば） */
+export function metDaily(j: any, tz: string | undefined, lng: number): Record<string, DayWx> {
+  const acc: Record<string, { max: number; min: number; sym?: string; symGap: number; rain?: number }> = {};
+  for (const ts of j?.properties?.timeseries ?? []) {
+    const day = localDay(ts.time, tz, lng), h = localHour(ts.time, tz, lng);
+    const d = ts.data ?? {};
+    const a = (acc[day] = acc[day] ?? { max: -99, min: 99, symGap: 99 });
+    const temps = [d.instant?.details?.air_temperature, d.next_6_hours?.details?.air_temperature_max, d.next_6_hours?.details?.air_temperature_min].filter((x) => typeof x === 'number');
+    for (const v of temps) { a.max = Math.max(a.max, v); a.min = Math.min(a.min, v); }
+    const sym = d.next_6_hours?.summary?.symbol_code ?? d.next_1_hours?.summary?.symbol_code;
+    // 昼（12時）に近い時刻の天気を、その日の天気にする
+    const gap = Math.abs((d.next_6_hours ? h + 3 : h) - 12);
+    if (sym && gap < a.symGap) { a.sym = sym; a.symGap = gap; }
+    const p = d.next_6_hours?.details?.probability_of_precipitation ?? d.next_1_hours?.details?.probability_of_precipitation;
+    if (typeof p === 'number') a.rain = Math.max(a.rain ?? 0, Math.round(p));
+  }
+  const out: Record<string, DayWx> = {};
+  for (const [day, a] of Object.entries(acc)) if (a.max > -99) out[day] = { code: codeOf(a.sym), max: Math.round(a.max), min: Math.round(a.min), rain: a.rain };
+  return out;
+}
+
+/** 旅行の日の予報（約9日先まで）。予報の範囲外なら null */
 export async function tripWeather(trip: Trip, force = false): Promise<TripWx | null> {
   const { start, end } = tripRange(trip);
   const today = todayStr();
   if (!start) return null;
   const last = end ?? start;
-  if (last < today || daysBetween(today, start) > 15) return null;
+  if (last < today || daysBetween(today, start) > WX_DAYS) return null;
   const c = await load();
   const hit = c[trip.id];
   if (hit && !force && Date.now() - hit.at < FRESH) return hit;
   const loc = await locate(trip);
   if (!loc) return hit ?? null;
   try {
-    const r = await fetchTO(
-      `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lng}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=16`,
-    );
-    const j = await r.json();
-    const d = j?.daily;
-    if (!d?.time) return hit ?? null;
-    const days: Record<string, DayWx> = {};
-    d.time.forEach((day: string, i: number) => {
-      days[day] = { code: d.weather_code[i], max: Math.round(d.temperature_2m_max[i]), min: Math.round(d.temperature_2m_min[i]), rain: d.precipitation_probability_max?.[i] ?? undefined };
-    });
+    // 座標は小数4桁まで（条件。細かすぎると同じ場所でも別に問い合わせることになる）
+    const r = await fetchTO(`https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=${loc.lat.toFixed(4)}&lon=${loc.lng.toFixed(4)}`, 15000, { 'User-Agent': UA, Accept: 'application/json' });
+    if (!r.ok) return hit ?? null;
+    const days = metDaily(await r.json(), loc.tz, loc.lng);
+    if (!Object.keys(days).length) return hit ?? null;
     const out: TripWx = { place: loc.q, days, at: Date.now() };
     c[trip.id] = out;
     save();

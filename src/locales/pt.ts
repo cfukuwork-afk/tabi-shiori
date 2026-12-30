@@ -58,7 +58,7 @@ export default {
   vault: 'Documentos importantes', vaultOpen: 'Abrir com Face ID (cópias de passaporte e seguro)', vaultHint: 'Guarde cópias de passaporte, visto e seguro protegidas por Face ID, caso perca algo', vaultPh: 'Nome (ex.: Passaporte)',
   vaultNote: 'Só neste aparelho (não é compartilhado nem vai para o backup). Segure a lixeira para excluir', noMemories: 'Nenhuma memória ainda', memoryBook: 'memórias', memoryBookMake: 'Criar um livro de memórias (PDF para imprimir)',
   toBudgetApp: 'Enviar ao app de orçamento (World Budget Book)', toBudgetHint: 'Exporta o que você pagou em CSV; importe no World Budget Book em Ajustes → “Escolher CSV do Wise”', findEsim: 'Encontrar eSIM',
-  wxClear: 'Céu limpo', wxPartly: 'Parcialmente nublado', wxCloudy: 'Nublado', wxFog: 'Neblina', wxRain: 'Chuva', wxSnow: 'Neve', wxStorm: 'Tempestade',
+  wxBy: "Dados do tempo: {src}", wxClear: 'Céu limpo', wxPartly: 'Parcialmente nublado', wxCloudy: 'Nublado', wxFog: 'Neblina', wxRain: 'Chuva', wxSnow: 'Neve', wxStorm: 'Tempestade',
   mFlight: 'Avião', mTrain: 'Trem', mBus: 'Ônibus', mWalk: 'A pé', mCar: 'Carro', mRide: 'Transporte/carro (cidade)',
   sugFlight: 'Procurar voos', sugTransfer: 'Reservar transfer do aeroporto', sugCar: 'Procurar carro de aluguel', sugLuggage: 'Guardar a bagagem após o check-out', sugAirhelp: 'Ver compensação por atrasos ou cancelamentos', inspireFind: 'Atividades e voos para {city}', city_seoul: 'Seul', city_taipei: 'Taipé', city_bangkok: 'Bangkok', city_singapore: 'Singapura', city_paris: 'Paris', city_london: 'Londres', city_barcelona: 'Barcelona', city_honolulu: 'Honolulu', city_sydney: 'Sydney', city_newyork: 'Nova York',
   inspireSetting: 'Mostrar ideias de destinos no Início',

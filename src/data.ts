@@ -168,11 +168,11 @@ export async function loadRate(base: string): Promise<RateInfo> {
   return r && r.base === base ? r : fallbackRates(base);
 }
 /** 返事が来ないまま止まらないよう、ms で打ち切る fetch（1つ目が止まっても次を試せるように） */
-export async function fetchTO(url: string, ms = 15000): Promise<Response> {
+export async function fetchTO(url: string, ms = 15000, headers?: Record<string, string>): Promise<Response> {
   const ctl = new AbortController();
   const tm = setTimeout(() => ctl.abort(), ms);
   try {
-    return await fetch(url, { signal: ctl.signal });
+    return await fetch(url, { signal: ctl.signal, headers });
   } finally {
     clearTimeout(tm);
   }

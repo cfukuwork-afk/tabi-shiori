@@ -58,7 +58,7 @@ export default {
   vault: '중요 서류', vaultOpen: 'Face ID로 열기 (여권·보험 사본)', vaultHint: '여권·비자·여행자 보험 사본 등을 Face ID로 잠가 저장해요. 잃어버렸을 때 대비용', vaultPh: '서류 이름 (예: 여권)',
   vaultNote: '이 기기에만 저장돼요 (공유·백업에 포함되지 않음). 휴지통을 길게 눌러 삭제', noMemories: '아직 추억이 없어요', memoryBook: '추억', memoryBookMake: '추억을 한 권의 PDF로 (인쇄·포토북용)',
   toBudgetApp: '가계부로 보내기 (World Budget Book)', toBudgetHint: '내가 낸 예약과 지출을 CSV로 만들어요. World Budget Book의 설정 →「Wise CSV 선택」에서 불러올 수 있어요', findEsim: 'eSIM 찾기',
-  wxClear: '맑음', wxPartly: '구름 조금', wxCloudy: '흐림', wxFog: '안개', wxRain: '비', wxSnow: '눈', wxStorm: '뇌우',
+  wxBy: "날씨 예보: {src}", wxClear: '맑음', wxPartly: '구름 조금', wxCloudy: '흐림', wxFog: '안개', wxRain: '비', wxSnow: '눈', wxStorm: '뇌우',
   mFlight: '비행기', mTrain: '기차', mBus: '버스', mWalk: '도보', mCar: '자동차', mRide: '전철·차 (시내)',
   sugFlight: '항공권 찾기', sugTransfer: '공항 픽업 예약', sugCar: '렌터카 찾기', sugLuggage: '체크아웃 후 짐 맡기기', sugAirhelp: '지연·결항 보상 알아보기', inspireFind: '{city} 체험·항공권 보기', city_seoul: '서울', city_taipei: '타이베이', city_bangkok: '방콕', city_singapore: '싱가포르', city_paris: '파리', city_london: '런던', city_barcelona: '바르셀로나', city_honolulu: '호놀룰루', city_sydney: '시드니', city_newyork: '뉴욕',
   inspireSetting: '홈에 추천 여행지 표시',

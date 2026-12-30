@@ -98,7 +98,7 @@ import { askPermission, pushToken, rescheduleAll } from './src/notify';
 import { toMyTime, tzToMyTime, localToDate } from './src/airports';
 import { Directory, File as FSFile, Paths } from 'expo-file-system';
 import * as ExpoLinking from 'expo-linking';
-import { tripWeather, wxIcon, TripWx } from './src/weather';
+import { tripWeather, wxIcon, TripWx, WX_CREDIT } from './src/weather';
 import { exportBudgetCsv, exportMemoryBook, exportShioriPdf, exportSettleCsv, exportSettlePdf } from './src/exporters';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { exportBackup, importBackup, mergeBackup } from './src/backup';
@@ -2283,6 +2283,7 @@ function PlanTab({ trip, wx, onOpen, onJournal, onAddPlan, onChange }: { trip: T
           />
         </View>
       )}
+      {!!wx && Object.keys(wx.days).length > 0 && <Text style={[s.hint, { textAlign: 'right', marginBottom: 6 }]}>{t('wxBy', { src: WX_CREDIT })}</Text>}
       {days.map(({ date, items }) => (
         <View key={date} style={{ marginBottom: 22 }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, marginBottom: 10 }}>

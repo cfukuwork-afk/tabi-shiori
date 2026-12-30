@@ -2,7 +2,7 @@
 import { Trip, RateInfo, timeline, tripRange, daysBetween, fmtMoney, settle, expHome, toHome, tripTotal } from './data';
 import { prettyDate, t, typeName, getLang } from './i18n';
 import { csvCell, esc, sharePdf, shareTextFile } from './files';
-import { TripWx, wxIcon } from './weather';
+import { TripWx, wxIcon, WX_CREDIT } from './weather';
 
 const CSS = `
 @page{margin:14mm 12mm}*{box-sizing:border-box}body{font-family:-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif;color:#15171C;font-size:11pt;line-height:1.5;margin:0}
@@ -41,7 +41,7 @@ export function shioriHtml(trip: Trip, wx?: TripWx | null) {
   const packHtml = pack.length ? `<h2>${esc(t('tabPack'))}</h2><div class="sm">${pack.map((c) => `${c.done ? '☑' : '☐'} ${esc(c.text)}`).join('　')}</div>` : '';
   return wrap(
     trip.name,
-    `<h1>${esc(trip.name)}</h1><div class="range">${start ? esc(prettyDate(start)) : ''}${end && end !== start ? ' – ' + esc(prettyDate(end)) : ''}</div>${days || `<p>${esc(t('emptyPlan'))}</p>`}${packHtml}`,
+    `<h1>${esc(trip.name)}</h1><div class="range">${start ? esc(prettyDate(start)) : ''}${end && end !== start ? ' – ' + esc(prettyDate(end)) : ''}</div>${days || `<p>${esc(t('emptyPlan'))}</p>`}${wx && Object.keys(wx.days).length ? `<div class="sm" style="text-align:right">${esc(t('wxBy', { src: WX_CREDIT }))}</div>` : ''}${packHtml}`,
   );
 }
 

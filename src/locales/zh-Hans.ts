@@ -58,7 +58,7 @@ export default {
   vault: '重要证件', vaultOpen: '用 Face ID 打开（护照、保险复印件）', vaultHint: '用 Face ID 锁住保存护照、签证、旅行保险的复印件。丢失时可备用', vaultPh: '证件名称（例：护照）',
   vaultNote: '只保存在本设备（不会分享或备份）。长按垃圾桶删除', noMemories: '还没有回忆', memoryBook: '回忆', memoryBookMake: '把回忆做成一本 PDF（打印·相册用）',
   toBudgetApp: '发送到记账（World Budget Book）', toBudgetHint: '把你付的预订和花费导出为 CSV，可在 World Budget Book 的设置 →「选择 Wise CSV」导入', findEsim: '找 eSIM',
-  wxClear: '晴', wxPartly: '晴间多云', wxCloudy: '多云', wxFog: '雾', wxRain: '雨', wxSnow: '雪', wxStorm: '雷雨',
+  wxBy: "天气预报：{src}", wxClear: '晴', wxPartly: '晴间多云', wxCloudy: '多云', wxFog: '雾', wxRain: '雨', wxSnow: '雪', wxStorm: '雷雨',
   mFlight: '飞机', mTrain: '火车', mBus: '巴士', mWalk: '步行', mCar: '汽车', mRide: '电车·汽车（市内）',
   sugFlight: '查找机票', sugTransfer: '预订机场接送', sugCar: '查找租车', sugLuggage: '退房后寄存行李', sugAirhelp: '了解延误、取消的赔偿', inspireFind: '查看{city}的体验、机票', city_seoul: '首尔', city_taipei: '台北', city_bangkok: '曼谷', city_singapore: '新加坡', city_paris: '巴黎', city_london: '伦敦', city_barcelona: '巴塞罗那', city_honolulu: '檀香山', city_sydney: '悉尼', city_newyork: '纽约',
   inspireSetting: '在首页显示推荐目的地',
